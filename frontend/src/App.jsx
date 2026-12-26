@@ -9,9 +9,9 @@ import {
   Search, Eye, EyeOff, Copy, Trash, Edit, Check, Star, AlertTriangle,
   LogOut, Clock, Globe, Menu, X, ChevronRight, ChevronDown, Hash, RefreshCw, Palette, Sparkles, Loader2,
   Fingerprint, Folder, FolderPlus, ArrowLeft, Upload, FileText, ArrowLeftRight, Ellipsis, ExternalLink,
-  ShoppingCart, Landmark, Users, Tv, Music, Briefcase, Mail, Gamepad2, Plane, HeartPulse, GraduationCap,
-  House, Wifi, Car, Utensils, Camera, Cloud, Code, ShieldCheck, Smartphone, Newspaper, Gift, Building2, Dumbbell, Zap, Bitcoin
+  House, ShieldCheck
 } from 'lucide-react';
+import { CATEGORY_GLYPHS } from './categoryGlyphs';
 import vaultLock from './assets/vault-lock.webp';
 
 // ==========================================
@@ -781,39 +781,50 @@ const getCategoryStyle = (category) => {
 
 // Icon for a category, picked from keywords in its name (PT / EN / ES), falling back to a folder.
 const CATEGORY_ICON_RULES = [
-  [/shop|compra|loja|store|tienda|market|amazon/, ShoppingCart],
-  [/cripto|crypto|bitcoin|wallet|carteira/, Bitcoin],
-  [/financ|banc|bank|invest|dinheiro|money|dinero|imposto|tax|poupan|saving|segur[oa]s?\b/, Landmark],
-  [/cartao|cartoes|card|tarjeta/, CreditCard],
-  [/gov|estado|portal|public|autarqu|camara|tribunal/, Building2],
-  [/social|rede|facebook|instagram|twitter|tiktok|linkedin|amig|friends|familia|family/, Users],
-  [/stream|video|filme|movie|serie|tv\b|televis|netflix|cinema/, Tv],
-  [/music|musica|spotify|audio|podcast/, Music],
-  [/game|jogo|gaming|play|steam|xbox/, Gamepad2],
-  [/work|trabalho|emprego|job|office|escritorio|empresa|business|negocio|profission/, Briefcase],
-  [/mail|correio|inbox|outlook|gmail/, Mail],
-  [/viag|travel|ferias|vacation|hotel|voo|flight|booking|turismo/, Plane],
-  [/saude|health|medic|hospital|farmac|clinica|doctor|dentist/, HeartPulse],
-  [/edu|escola|school|uni|curso|course|estudo|study|formacao|learn/, GraduationCap],
-  [/casa|home|house|imobili|habita|rent|arrend/, House],
-  [/internet|wifi|router|network|telecom|operadora|isp\b|vpn/, Wifi],
-  [/carro|car\b|auto|veicul|vehicle|transporte|transport|uber|combust/, Car],
-  [/comida|food|restaur|delivery|cozinha|recipe|receita|cafe/, Utensils],
-  [/foto|photo|camera|imagem|image/, Camera],
-  [/cloud|nuvem|backup|storage|drive|hosting|dominio|domain/, Cloud],
-  [/dev|code|codigo|program|github|git\b|tech|server|servidor|api\b/, Code],
-  [/seguranca|security|privacy|privacidade|antivirus|2fa|auth/, ShieldCheck],
-  [/phone|telemovel|telefone|movil|mobile|app\b|apps\b/, Smartphone],
-  [/noticia|news|jornal|revista|magazine|blog/, Newspaper],
-  [/presente|gift|oferta|regalo|cupao|coupon|voucher/, Gift],
-  [/fitness|gym|ginasio|desporto|sport|treino|workout/, Dumbbell],
-  [/servic|utilit|energia|electric|luz\b|agua\b|gas\b|water|power/, Zap],
+  [/shop|compra|loja|store|tienda|market|amazon/, 'shopping-cart'],
+  [/cripto|crypto|bitcoin|wallet|carteira/, 'currency-btc'],
+  [/financ|banc|bank|invest|dinheiro|money|dinero|imposto|tax|poupan|saving|segur[oa]s?\b/, 'bank'],
+  [/cartao|cartoes|card|tarjeta/, 'credit-card'],
+  [/gov|estado|portal|public|autarqu|camara|tribunal/, 'buildings'],
+  [/social|rede|facebook|instagram|twitter|tiktok|linkedin|amig|friends|familia|family/, 'users'],
+  [/stream|video|filme|movie|serie|tv\b|televis|netflix|cinema/, 'monitor-play'],
+  [/music|musica|spotify|audio|podcast/, 'music-notes'],
+  [/game|jogo|gaming|play|steam|xbox/, 'game-controller'],
+  [/work|trabalho|emprego|job|office|escritorio|empresa|business|negocio|profission/, 'briefcase'],
+  [/mail|correio|inbox|outlook|gmail/, 'envelope-simple'],
+  [/viag|travel|ferias|vacation|hotel|voo|flight|booking|turismo/, 'airplane-tilt'],
+  [/saude|health|medic|hospital|farmac|clinica|doctor|dentist/, 'heartbeat'],
+  [/edu|escola|school|uni|curso|course|estudo|study|formacao|learn/, 'graduation-cap'],
+  [/casa|home|house|imobili|habita|rent|arrend/, 'house'],
+  [/internet|wifi|router|network|telecom|operadora|isp\b|vpn/, 'wifi-high'],
+  [/carro|car\b|auto|veicul|vehicle|transporte|transport|uber|combust/, 'car'],
+  [/comida|food|restaur|delivery|cozinha|recipe|receita|cafe/, 'fork-knife'],
+  [/foto|photo|camera|imagem|image/, 'camera'],
+  [/cloud|nuvem|backup|storage|drive|hosting|dominio|domain/, 'cloud'],
+  [/dev|code|codigo|program|github|git\b|tech|server|servidor|api\b/, 'code'],
+  [/seguranca|security|privacy|privacidade|antivirus|2fa|auth/, 'shield-check'],
+  [/phone|telemovel|telefone|movil|mobile|app\b|apps\b/, 'device-mobile'],
+  [/noticia|news|jornal|revista|magazine|blog/, 'newspaper'],
+  [/presente|gift|oferta|regalo|cupao|coupon|voucher/, 'gift'],
+  [/fitness|gym|ginasio|desporto|sport|treino|workout/, 'barbell'],
+  [/servic|utilit|energia|electric|luz\b|agua\b|gas\b|water|power/, 'lightning'],
 ];
 
-const getCategoryIcon = (name = '') => {
+const getCategoryGlyph = (name = '') => {
   const normalized = String(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const rule = CATEGORY_ICON_RULES.find(([pattern]) => pattern.test(normalized));
-  return rule ? rule[1] : Folder;
+  return CATEGORY_GLYPHS[rule ? rule[1] : 'folder'];
+};
+
+// Solid symbol of a category: plain text colour, or shaded with the category colour when given a tone.
+const CategoryIcon = ({ name, size = 24, tone, className = '' }) => {
+  const id = useId();
+  return (
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 256 256" className={`shrink-0 ${tone ? 'pv-glyph' : ''} ${className}`} style={tone ? { '--tone': tone.base } : undefined}>
+      {tone && <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0.1" className="pv-glyph-from" /><stop offset="0.95" className="pv-glyph-to" /></linearGradient></defs>}
+      <path fill={tone ? `url(#${id})` : 'currentColor'} d={getCategoryGlyph(name)} />
+    </svg>
+  );
 };
 
 const getCategoryName = (category) => (typeof category === 'string' ? category : category?.name || '');
@@ -2240,7 +2251,6 @@ const PasswordForm = ({ form, setForm, onSubmit, onCancel, onDelete }) => {
         <legend className="mb-2.5 pl-1 text-[15px] font-semibold text-[var(--text)]">{t('category')}</legend>
         <div className="flex flex-wrap gap-2">
           {sortCategoriesForDisplay(categories).filter((cat) => cat.name).map((cat) => {
-            const CategoryIcon = getCategoryIcon(cat.name);
             const selected = form.category === cat.name;
             return (
               <label key={cat.name} className="relative cursor-pointer">
@@ -2249,7 +2259,7 @@ const PasswordForm = ({ form, setForm, onSubmit, onCancel, onDelete }) => {
                   className={`flex h-11 items-center gap-2 rounded-[14px] px-3.5 text-sm font-semibold transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--primary)] ${selected ? 'text-white' : 'pv-key text-[var(--text)]'}`}
                   style={selected ? tileStyle(getCategoryTone(categories, cat.name)) : undefined}
                 >
-                  <CategoryIcon size={17} /> {cat.name}
+                  <CategoryIcon name={cat.name} size={18} /> {cat.name}
                 </span>
               </label>
             );
@@ -2443,7 +2453,6 @@ const CopyFieldButton = ({ label, onClick }) => (
 const EntryHero = ({ title, iconTitle = title, url, category, action, closeSpace = false }) => {
   const { categories } = useContext(AppContext);
   const tone = getCategoryTone(categories, category);
-  const CategoryIcon = getCategoryIcon(category);
   return (
     <div className="relative rounded-[22px] p-4 text-white transition-[background] duration-300" style={tileStyle(tone)}>
       <TileOrb tone={tone} large />
@@ -2453,7 +2462,7 @@ const EntryHero = ({ title, iconTitle = title, url, category, action, closeSpace
       <div className="relative mt-4 flex items-end justify-between gap-3">
         <div className="min-w-0">
           <h2 className="truncate font-display text-[26px] font-extrabold leading-tight tracking-tight">{title}</h2>
-          <p className="mt-0.5 flex items-center gap-1.5 text-[15px] text-white/90"><CategoryIcon size={16} className="shrink-0" /><span className="truncate">{category}</span></p>
+          <p className="mt-0.5 flex items-center gap-1.5 text-[15px] text-white/90"><CategoryIcon name={category} size={17} /><span className="truncate">{category}</span></p>
         </div>
         {action}
       </div>
@@ -3950,7 +3959,6 @@ const PasswordManager = () => {
   );
 
   const renderCategory = ({ cat, items }) => {
-    const CategoryIcon = getCategoryIcon(cat.name);
     const tone = getCategoryTone(categories, cat.name);
     const menuOpen = folderMenu === cat.name;
     const expanded = globalTerms.length > 0 || openCategories.has(cat.name);
@@ -3961,9 +3969,7 @@ const PasswordManager = () => {
         <div className="flex items-center">
           <h2 className="min-w-0 flex-1">
             <button type="button" onClick={() => toggleCategory(cat.name)} aria-expanded={expanded} className="pv-cat-head flex h-[82px] w-full min-w-0 items-center gap-3.5 rounded-[24px] pl-4 pr-3.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--primary)]">
-              <span aria-hidden="true" className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-[17px] text-white" style={tileStyle(tone)}>
-                <CategoryIcon size={25} fill="currentColor" fillOpacity={0.22} />
-              </span>
+              <span className="flex w-[46px] shrink-0 justify-center"><CategoryIcon name={cat.name} size={40} tone={tone} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-display text-[19px] font-bold leading-tight tracking-tight text-[var(--text)]">{cat.name}</span>
                 <span className="mt-0.5 block truncate text-[15px] text-[color-mix(in_srgb,var(--text)_74%,transparent)]">{items.length ? `${items.length} ${items.length === 1 ? t('setOnePassword') : t('passwords').toLowerCase()}` : t('listCategoryEmpty')}</span>
