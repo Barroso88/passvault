@@ -121,7 +121,7 @@ const TRANSLATIONS = {
     totalCards: 'Total de Cartões',
     favorites: 'Favoritos',
     quickActions: 'Ações Rápidas',
-    addPassword: 'Nova Password',
+    addPassword: 'Nova password',
     addCard: 'Novo Cartão',
     vaultOverview: 'Visão do Cofre',
     passwordsSubtitle: 'Uma biblioteca de credenciais com leitura rápida, filtros claros e acesso imediato.',
@@ -204,6 +204,7 @@ const TRANSLATIONS = {
     strong: 'Forte',
     noData: 'Nenhum registo encontrado.',
     confirmDelete: 'Tem a certeza que deseja apagar este registo?',
+    listPick: 'Escolhe uma password para veres o detalhe.',
     listAll: 'Todas',
     listFavorites: 'Favoritas',
     listEmpty: 'Ainda não tens passwords.',
@@ -412,6 +413,7 @@ const TRANSLATIONS = {
     strong: 'Strong',
     noData: 'No records found.',
     confirmDelete: 'Are you sure you want to delete this record?',
+    listPick: 'Pick a password to see its details.',
     listAll: 'All',
     listFavorites: 'Favourites',
     listEmpty: 'You have no passwords yet.',
@@ -620,6 +622,7 @@ const TRANSLATIONS = {
     strong: 'Fuerte',
     noData: 'No se encontraron registros.',
     confirmDelete: '¿Está seguro de que desea borrar este registro?',
+    listPick: 'Elige una contraseña para ver el detalle.',
     listAll: 'Todas',
     listFavorites: 'Favoritas',
     listEmpty: 'Todavía no tienes contraseñas.',
@@ -2355,15 +2358,15 @@ const AppLogo = ({ className = 'h-9 w-9' }) => (
   <img src={`${import.meta.env.BASE_URL}favicon.png`} alt="" className={`${className} shrink-0`} />
 );
 
-const EntryIcon = ({ url, title, tone, className = 'h-11 w-11', imgClassName = 'h-8 w-8' }) => {
+const EntryIcon = ({ url, title, tone, glass = false, className = 'h-11 w-11', imgClassName = 'h-8 w-8' }) => {
   const src = getFavicon(url);
   const [status, setStatus] = useState('loading');
   const initial = (title || '').trim().charAt(0).toUpperCase();
   const showTile = tone && status !== 'ok';
   return (
     <div
-      className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-[14px] font-display text-lg font-extrabold ${tone ? 'text-white' : 'text-[var(--primary)]'} ${className}`}
-      style={showTile ? tileStyle(tone) : undefined}
+      className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-[14px] font-display text-lg font-extrabold ${glass && !showTile ? 'pv-site' : ''} ${tone ? 'text-white' : 'text-[var(--primary)]'} ${className}`}
+      style={showTile ? tileStyle(tone) : glass ? { '--tone': tone.base } : undefined}
     >
       {status !== 'ok' && (initial || <Lock size={16} />)}
       {src && status !== 'failed' && (
@@ -2397,9 +2400,9 @@ const EntryRow = ({ item, onOpen, active = false, list = false }) => {
     copyTimer.current = setTimeout(() => setCopied(false), 1500);
   };
   return (
-    <div className={`flex items-center transition-colors ${list ? '-mx-2 rounded-[18px] px-2 sm:-mx-3 sm:px-3' : ''} ${active ? 'bg-[color-mix(in_srgb,var(--primary)_14%,transparent)]' : list ? 'hover:bg-[color-mix(in_srgb,var(--text)_5%,transparent)]' : ''}`} aria-current={active ? 'true' : undefined}>
+    <div className={`flex items-center transition-colors ${list ? 'rounded-[18px] px-2 sm:px-3' : ''} ${active ? 'bg-[color-mix(in_srgb,var(--primary)_14%,transparent)]' : list ? 'hover:bg-[color-mix(in_srgb,var(--text)_5%,transparent)]' : ''}`} aria-current={active ? 'true' : undefined}>
       <button type="button" onClick={onOpen} className={`flex min-w-0 flex-1 items-center gap-3.5 rounded-[16px] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)] ${list ? 'py-3' : 'py-2.5'}`}>
-        <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} tone={getCategoryTone(categories, item.category)} className={list ? 'h-12 w-12' : undefined} imgClassName={list ? 'h-10 w-10' : undefined} />
+        <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} tone={getCategoryTone(categories, item.category)} glass={list} className={list ? 'h-12 w-12' : undefined} imgClassName={list ? 'h-[30px] w-[30px]' : undefined} />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
             <span className={`truncate font-semibold text-[var(--text)] ${list ? 'text-[17px] leading-snug' : 'text-base'}`}>{item.title}</span>
@@ -3696,9 +3699,9 @@ const PasswordManager = () => {
   const isWide = useMediaQuery('(min-width: 1024px)');
   // Set when another screen (import) or a new category should be brought into view.
   const [focusCategory, setFocusCategory] = useState(() => sessionStorage.getItem(PASSWORDS_PENDING_CATEGORY_KEY) || null);
-  const [view, setView] = useState(focusCategory ? 'categories' : 'all'); // 'all' | 'favorites' | 'categories'
+  const [view, setView] = useState('categories'); // 'categories' | 'all' | 'favorites'
   const scrollerRef = useRef(null);
-  const [closedCategories, setClosedCategories] = useState(() => new Set());
+  const [openCategories, setOpenCategories] = useState(() => new Set(focusCategory ? [focusCategory] : []));
   const [detailItem, setDetailItem] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
@@ -3754,12 +3757,16 @@ const PasswordManager = () => {
       setIsCatModalOpen(false);
       return true;
     }
-    if (view !== 'all') {
-      setView('all');
+    if (view !== 'categories') {
+      setView('categories');
+      return true;
+    }
+    if (openCategories.size) {
+      setOpenCategories(new Set());
       return true;
     }
     return false;
-  }), [registerScreenBackHandler, detailItem, isModalOpen, isCatModalOpen, view]);
+  }), [registerScreenBackHandler, detailItem, isModalOpen, isCatModalOpen, view, openCategories]);
 
 
   const handleOpenModal = (item = null, category = 'Other') => {
@@ -3856,6 +3863,7 @@ const PasswordManager = () => {
       }));
       setCategories(nextCategories);
       setPasswords(prev => prev.map(p => p.category === editingCategory.name ? { ...p, category: trimmed } : p));
+      setOpenCategories((current) => new Set([...current].map((name) => (name === editingCategory.name ? trimmed : name))));
       const nextPasswords = passwords.map(p => p.category === editingCategory.name ? { ...p, category: trimmed } : p);
       persistVault(nextCategories, nextPasswords).catch(error => {
         showToast('Não foi possível gravar a alteração da pasta.');
@@ -3874,6 +3882,7 @@ const PasswordManager = () => {
       setCategories(nextCategories);
       setView('categories');
       setFocusCategory(trimmed);
+      setOpenCategories((current) => new Set(current).add(trimmed));
       persistVault(nextCategories, passwords).catch(error => {
         showToast('Não foi possível gravar a nova pasta.');
         console.error(error);
@@ -3915,10 +3924,8 @@ const PasswordManager = () => {
 
   const shown = view === 'favorites' ? matches.filter((item) => item.favorite) : matches;
   const openItem = detailItem ? activePasswords.find((item) => item.id === detailItem.id) || null : null;
-  const panelItem = shown.find((item) => item.id === openItem?.id)
-    || (view === 'categories' ? groups.find(({ cat, items }) => items.length && !closedCategories.has(cat.name))?.items[0] : shown[0])
-    || null;
-  const toggleCategory = (name) => setClosedCategories((current) => {
+  const panelItem = openItem || (view === 'categories' ? null : shown[0]) || null;
+  const toggleCategory = (name) => setOpenCategories((current) => {
     const next = new Set(current);
     if (!next.delete(name)) next.add(name);
     return next;
@@ -3937,46 +3944,69 @@ const PasswordManager = () => {
   };
 
   const renderRows = (items) => (
-    <div className="divide-y divide-[color-mix(in_srgb,var(--text)_8%,transparent)]">
-      {items.map((item) => <div key={item.id}><EntryRow list item={item} active={isWide && panelItem?.id === item.id} onOpen={() => openDetail(item)} /></div>)}
+    <div className="divide-y divide-[color-mix(in_srgb,var(--text)_9%,transparent)]">
+      {items.map((item) => <div key={item.id} className="py-0.5"><EntryRow list item={item} active={isWide && panelItem?.id === item.id} onOpen={() => openDetail(item)} /></div>)}
     </div>
   );
 
   const renderCategory = ({ cat, items }) => {
     const CategoryIcon = getCategoryIcon(cat.name);
+    const tone = getCategoryTone(categories, cat.name);
     const menuOpen = folderMenu === cat.name;
-    const expanded = globalTerms.length > 0 || !closedCategories.has(cat.name);
+    const expanded = globalTerms.length > 0 || openCategories.has(cat.name);
     const menuItem = 'flex min-h-[48px] w-full items-center gap-3 px-4 text-left text-[15px] font-medium hover:bg-[var(--surface-hover)]';
     const run = (action) => () => { setFolderMenu(null); action(); };
     return (
-      <section key={cat.name} id={`category-${cat.name}`} aria-label={cat.name} className="mt-3 first:mt-0">
-        <div className="flex items-center gap-1">
+      <section key={cat.name} id={`category-${cat.name}`} aria-label={cat.name} className={`pv-cat relative rounded-[24px] ${expanded ? 'is-open' : ''} ${menuOpen ? 'z-[5]' : ''}`} style={{ '--tone': tone.base }}>
+        <div className="flex items-center">
           <h2 className="min-w-0 flex-1">
-            <button type="button" onClick={() => toggleCategory(cat.name)} aria-expanded={expanded} className="flex min-h-[48px] w-full min-w-0 items-center gap-2.5 rounded-[14px] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)]">
-              <CategoryIcon size={22} aria-hidden="true" fill="currentColor" fillOpacity={0.2} className="shrink-0" style={{ color: `color-mix(in srgb, ${getCategoryTone(categories, cat.name).base} 68%, var(--text))` }} />
-              <span className="truncate font-display text-lg font-bold text-[var(--text)]">{cat.name}</span>
-              <span className="text-[15px] font-medium tabular-nums text-[var(--text-muted)]">{items.length}</span>
-              <ChevronRight size={18} aria-hidden="true" className={`shrink-0 text-[var(--text-muted)] transition-transform duration-200 motion-reduce:transition-none ${expanded ? 'rotate-90' : ''}`} />
+            <button type="button" onClick={() => toggleCategory(cat.name)} aria-expanded={expanded} className="pv-cat-head flex h-[82px] w-full min-w-0 items-center gap-3.5 rounded-[24px] pl-4 pr-3.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--primary)]">
+              <span aria-hidden="true" className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-[17px] text-white" style={tileStyle(tone)}>
+                <CategoryIcon size={25} fill="currentColor" fillOpacity={0.22} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-display text-[19px] font-bold leading-tight tracking-tight text-[var(--text)]">{cat.name}</span>
+                <span className="mt-0.5 block truncate text-[15px] text-[color-mix(in_srgb,var(--text)_74%,transparent)]">{items.length ? `${items.length} ${items.length === 1 ? t('setOnePassword') : t('passwords').toLowerCase()}` : t('listCategoryEmpty')}</span>
+              </span>
+              {!expanded && items.length > 0 && (
+                <span aria-hidden="true" className="flex shrink-0 pl-1">
+                  {items.slice(0, 3).map((item) => (
+                    <span key={item.id} className="pv-cat-peek -ml-1 rounded-[11px]">
+                      <EntryIcon key={getFavicon(item.url) || item.id} glass url={item.url} title={item.title} tone={tone} className="h-[34px] w-[34px] !rounded-[11px] !text-[15px]" imgClassName="h-[22px] w-[22px]" />
+                    </span>
+                  ))}
+                </span>
+              )}
+              {!expanded && <ChevronRight size={19} aria-hidden="true" className="shrink-0 text-[color-mix(in_srgb,var(--text)_60%,transparent)]" />}
             </button>
           </h2>
-          <div className="relative" data-folder-actions="true">
-            <button type="button" onClick={() => setFolderMenu((current) => (current === cat.name ? null : cat.name))} className={ICON_BUTTON} aria-label={`${t('listOptionsFor')} ${cat.name}`} aria-expanded={menuOpen}><Ellipsis size={21} /></button>
-            {menuOpen && (
-              <div className="absolute right-0 top-full z-40 w-60 overflow-hidden rounded-[18px] bg-[var(--surface)] py-1.5 text-[var(--text)] shadow-2xl shadow-black/50 ring-1 ring-[var(--border)]">
-                <button type="button" onClick={run(() => handleOpenModal(null, cat.name))} className={menuItem}><Plus size={18} /> {t('addPassword')}</button>
-                {isSystemCategory(cat.name) ? (
-                  <button type="button" onClick={run(handleRemoveOtherDuplicates)} className={menuItem}><Copy size={18} /> {t('listDedupe')}</button>
-                ) : (
-                  <>
-                    <button type="button" onClick={run(() => openEditCategory(cat))} className={menuItem}><Edit size={18} /> {t('editCategory')}</button>
-                    <button type="button" onClick={run(() => handleDeleteCategory(cat.name))} className={`${menuItem} text-[var(--danger)]`}><Trash size={18} /> {t('delete')}</button>
-                  </>
-                )}
-              </div>
-            )}
+          {expanded && (
+            <div className="relative flex shrink-0 pr-2" data-folder-actions="true">
+              <button type="button" onClick={() => setFolderMenu((current) => (current === cat.name ? null : cat.name))} className={ICON_BUTTON} aria-label={`${t('listOptionsFor')} ${cat.name}`} aria-expanded={menuOpen}><Ellipsis size={21} /></button>
+              {!globalTerms.length && <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => toggleCategory(cat.name)} className={ICON_BUTTON}><ChevronRight size={20} className="-rotate-90" /></button>}
+              {menuOpen && (
+                <div className="absolute right-2 top-full z-40 w-60 overflow-hidden rounded-[18px] bg-[var(--surface)] py-1.5 text-[var(--text)] shadow-2xl shadow-black/50 ring-1 ring-[var(--border)]">
+                  {isSystemCategory(cat.name) ? (
+                    <button type="button" onClick={run(handleRemoveOtherDuplicates)} className={menuItem}><Copy size={18} /> {t('listDedupe')}</button>
+                  ) : (
+                    <>
+                      <button type="button" onClick={run(() => openEditCategory(cat))} className={menuItem}><Edit size={18} /> {t('editCategory')}</button>
+                      <button type="button" onClick={run(() => handleDeleteCategory(cat.name))} className={`${menuItem} text-[var(--danger)]`}><Trash size={18} /> {t('delete')}</button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+        <div className="pv-cat-body" inert={!expanded}>
+          <div className="min-h-0 overflow-hidden">
+            <div className="px-2 pb-2.5">
+              {renderRows(items)}
+              <button type="button" onClick={() => handleOpenModal(null, cat.name)} className="pv-key mt-1.5 flex h-12 w-full items-center justify-center gap-2 rounded-[16px] text-[15px] font-semibold text-[var(--text)]"><Plus size={18} /> {t('addPassword')}</button>
+            </div>
           </div>
         </div>
-        {expanded && (items.length ? renderRows(items) : <p className="pb-2 pl-8 text-[15px] text-[var(--text-muted)]">{t('listCategoryEmpty')}</p>)}
       </section>
     );
   };
@@ -3994,7 +4024,7 @@ const PasswordManager = () => {
   return (
     <div className="relative mx-auto h-full min-h-0 max-w-6xl">
       <div ref={scrollerRef} className="-mx-4 h-full overflow-y-auto overscroll-contain px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] md:pb-10">
-        <div className={isWide && panelItem ? 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-start gap-10' : 'mx-auto max-w-3xl'}>
+        <div className={isWide && !empty ? 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-start gap-10' : 'mx-auto max-w-3xl'}>
           <div className="min-w-0">
             <div className="flex min-h-[44px] items-center justify-between gap-3">
               <h1 className="truncate font-display text-[28px] font-extrabold leading-tight tracking-tight text-[var(--text)] sm:text-3xl">{t('passwords')}</h1>
@@ -4005,18 +4035,23 @@ const PasswordManager = () => {
             </div>
 
             <div className="sticky -top-0.5 z-10 -mx-2 bg-[var(--bg)] px-2 pb-2 pt-3.5 sm:-mx-3 sm:px-3">
-              <SegmentedChoice name="passwords-view" label={t('listView')} options={[['all', t('listAll')], ['favorites', t('listFavorites')], ['categories', t('categoriesLabel')]]} value={view} onChange={(next) => { setFolderMenu(null); setView(next); scrollerRef.current?.scrollTo(0, 0); }} />
+              <SegmentedChoice quiet name="passwords-view" label={t('listView')} options={[['categories', t('categoriesLabel')], ['all', t('listAll')], ['favorites', t('listFavorites')]]} value={view} onChange={(next) => { setFolderMenu(null); setView(next); scrollerRef.current?.scrollTo(0, 0); }} />
             </div>
 
             {empty ? (
               <div className="flex min-h-[240px] flex-col items-center justify-center gap-4 px-6 text-center text-[var(--text-muted)]"><p>{empty.text}</p>{empty.action}</div>
-            ) : view === 'categories' ? groups.map(renderCategory) : renderRows(shown)}
+            ) : view === 'categories' ? <div className="space-y-2.5">{groups.map(renderCategory)}</div> : <div className="-mx-2 sm:-mx-3">{renderRows(shown)}</div>}
 
             {view === 'categories' && !globalTerms.length && (
-              <button type="button" onClick={openNewCategory} className="pv-key mt-5 flex h-[52px] w-full items-center justify-center gap-2.5 rounded-[17px] font-semibold text-[var(--text)]"><FolderPlus size={20} className="text-[var(--primary)]" /> {t('newCategory')}</button>
+              <button type="button" onClick={openNewCategory} className="pv-press mt-2.5 flex h-[68px] w-full items-center gap-3.5 rounded-[24px] px-4 text-left font-semibold text-[var(--text)] outline-dashed outline-[1.5px] -outline-offset-2 outline-[color-mix(in_srgb,var(--text)_22%,transparent)]">
+                <span className="flex h-11 w-[50px] items-center justify-center text-[var(--primary)]"><FolderPlus size={24} fill="currentColor" fillOpacity={0.18} /></span> {t('newCategory')}
+              </button>
             )}
           </div>
 
+          {isWide && !empty && !panelItem && (
+            <p className="sticky top-0 flex min-h-[320px] items-center justify-center rounded-[28px] px-10 text-center text-[var(--text-muted)] outline-dashed outline-[1.5px] -outline-offset-2 outline-[color-mix(in_srgb,var(--text)_16%,transparent)]">{t('listPick')}</p>
+          )}
           {isWide && panelItem && (
             <section aria-label={panelItem.title} className="pv-panel sticky top-0 rounded-[28px] p-6">
               <PasswordDetail key={panelItem.id} item={panelItem} onEdit={() => editFromDetail(panelItem)} onDelete={() => deleteFromDetail(panelItem)} />
@@ -4556,12 +4591,12 @@ const SettingsError = ({ children }) => (
   </p>
 );
 
-const SegmentedChoice = ({ name, label, options, value, onChange }) => (
+const SegmentedChoice = ({ name, label, options, value, onChange, quiet = false }) => (
   <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-[16px] bg-[color-mix(in_srgb,var(--text)_6%,transparent)] p-1">
     {options.map(([id, text]) => (
       <label key={id} className="min-w-0 flex-1 cursor-pointer">
         <input type="radio" name={name} checked={value === id} onChange={() => onChange(id)} className="peer sr-only" />
-        <span className={`flex h-11 items-center justify-center whitespace-nowrap rounded-[13px] text-[15px] font-semibold tracking-tight transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--primary)] ${value === id ? 'pv-primary text-[var(--on-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'}`}>{text}</span>
+        <span className={`flex h-11 items-center justify-center whitespace-nowrap rounded-[13px] text-[15px] font-semibold tracking-tight transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--primary)] ${value === id ? (quiet ? 'pv-panel text-[var(--text)]' : 'pv-primary text-[var(--on-primary)]') : 'text-[var(--text-muted)] hover:text-[var(--text)]'}`}>{text}</span>
       </label>
     ))}
   </div>
