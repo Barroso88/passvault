@@ -12,6 +12,7 @@ import {
   ShoppingCart, Landmark, Users, Tv, Music, Briefcase, Mail, Gamepad2, Plane, HeartPulse, GraduationCap,
   House, Wifi, Car, Utensils, Camera, Cloud, Code, ShieldCheck, Smartphone, Newspaper, Gift, Building2, Dumbbell, Zap, Bitcoin
 } from 'lucide-react';
+import vaultLock from './assets/vault-lock.webp';
 
 // ==========================================
 // CONFIGURAÇÃO DA API (Backend Unraid)
@@ -38,7 +39,7 @@ const textDecoder = new TextDecoder();
 // ==========================================
 
 const THEMES = {
-  passvault: { name: 'PassVault', vars: { '--bg': '#14242c', '--surface': '#1f343e', '--surface-hover': '#2c4551', '--primary': '#fb7833', '--primary-hover': '#ff8f52', '--on-primary': '#22130a', '--text': '#f4f8f9', '--text-muted': '#afc1c9', '--border': '#36505c', '--danger': '#ff9c94' } },
+  passvault: { name: 'PassVault', vars: { '--bg': '#14242c', '--surface': '#1f343e', '--surface-hover': '#2c4551', '--primary': '#fb7833', '--primary-hover': '#ff8f52', '--on-primary': '#22130a', '--hero-from': '#ff9d3b', '--hero-to': '#ea5a17', '--text': '#f4f8f9', '--text-muted': '#afc1c9', '--border': '#36505c', '--danger': '#ff9c94' } },
   dark: { name: 'Dark Minimal', vars: { '--bg': '#121212', '--surface': '#1e1e1e', '--surface-hover': '#2a2a2a', '--primary': '#3b82f6', '--primary-hover': '#2563eb', '--text': '#f8fafc', '--text-muted': '#94a3b8', '--border': '#334155', '--danger': '#ef4444' } },
   light: { name: 'Light Clean', vars: { '--bg': '#f8fafc', '--surface': '#ffffff', '--surface-hover': '#f1f5f9', '--primary': '#2563eb', '--primary-hover': '#1d4ed8', '--text': '#0f172a', '--text-muted': '#64748b', '--border': '#e2e8f0', '--danger': '#ef4444' } },
   midnight: { name: 'Midnight Blue', vars: { '--bg': '#020617', '--surface': '#0f172a', '--surface-hover': '#1e293b', '--primary': '#0ea5e9', '--primary-hover': '#0284c7', '--text': '#f0f9ff', '--text-muted': '#94a3b8', '--border': '#1e293b', '--danger': '#f43f5e' } },
@@ -81,6 +82,16 @@ const TRANSLATIONS = {
     recentlyUsed: 'Usadas há pouco',
     show: 'Mostrar',
     hide: 'Ocultar',
+    vaultTitle: 'O teu cofre',
+    vaultOf: 'de',
+    strongPasswords: 'palavras-passe fortes',
+    vaultAllGood: 'Está tudo em ordem',
+    vaultReview: 'Rever',
+    vaultEmpty: 'Ainda não tens palavras-passe guardadas',
+    reviewTitle: 'Palavras-passe a rever',
+    reviewRepeated: 'Repetidas em mais do que um sítio',
+    reviewWeak: 'Fracas',
+    reviewMedium: 'Podiam ser mais fortes',
     passwords: 'Palavras-passe',
     cards: 'Cartões',
     generator: 'Gerador',
@@ -215,6 +226,16 @@ const TRANSLATIONS = {
     recentlyUsed: 'Recently used',
     show: 'Show',
     hide: 'Hide',
+    vaultTitle: 'Your vault',
+    vaultOf: 'of',
+    strongPasswords: 'strong passwords',
+    vaultAllGood: 'Everything looks good',
+    vaultReview: 'Review',
+    vaultEmpty: 'You have no saved passwords yet',
+    reviewTitle: 'Passwords to review',
+    reviewRepeated: 'Used in more than one place',
+    reviewWeak: 'Weak',
+    reviewMedium: 'Could be stronger',
     passwords: 'Passwords',
     cards: 'Cards',
     generator: 'Generator',
@@ -349,6 +370,16 @@ const TRANSLATIONS = {
     recentlyUsed: 'Usadas hace poco',
     show: 'Mostrar',
     hide: 'Ocultar',
+    vaultTitle: 'Tu caja fuerte',
+    vaultOf: 'de',
+    strongPasswords: 'contraseñas fuertes',
+    vaultAllGood: 'Todo está en orden',
+    vaultReview: 'Revisar',
+    vaultEmpty: 'Aún no tienes contraseñas guardadas',
+    reviewTitle: 'Contraseñas para revisar',
+    reviewRepeated: 'Repetidas en más de un sitio',
+    reviewWeak: 'Débiles',
+    reviewMedium: 'Podrían ser más fuertes',
     passwords: 'Contraseñas',
     cards: 'Tarjetas',
     generator: 'Generador',
@@ -1466,6 +1497,8 @@ const AppProvider = ({ children }) => {
     const light = isLightColor(themeVars['--bg']);
     const vars = {
       '--on-primary': isLightColor(themeVars['--primary']) ? '#111111' : '#ffffff',
+      '--hero-from': `color-mix(in srgb, ${themeVars['--primary']} 88%, white)`,
+      '--hero-to': `color-mix(in srgb, ${themeVars['--primary']} 86%, black)`,
       '--pv-digit': light ? '#8a5a00' : '#ffd766',
       '--pv-symbol': light ? '#c2410c' : '#ff9a62',
       ...themeVars,
@@ -2802,9 +2835,79 @@ const AuthScreen = () => {
   );
 };
 
+// Groups the entries whose password should be changed. Entries without a password are ignored.
+const getVaultHealth = (items) => {
+  const withPassword = items.filter((item) => item.password);
+  const uses = new Map();
+  withPassword.forEach((item) => uses.set(item.password, (uses.get(item.password) || 0) + 1));
+  const groups = { repeated: [], weak: [], medium: [], strong: [] };
+  withPassword.forEach((item) => {
+    groups[uses.get(item.password) > 1 ? 'repeated' : checkPasswordStrength(item.password).label].push(item);
+  });
+  return { ...groups, total: withPassword.length };
+};
+
+const DIAL_TICKS = 60;
+
+// Vault dial: the share of lit marks around the padlock is the share of strong passwords.
+const VaultDial = ({ ratio }) => {
+  const lit = Math.round(ratio * DIAL_TICKS);
+  return (
+    <div className="relative h-[156px] w-[156px] shrink-0 md:h-[208px] md:w-[208px]" aria-hidden="true">
+      <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full">
+        <circle cx="100" cy="100" r="78" fill="currentColor" opacity="0.1" />
+        {Array.from({ length: DIAL_TICKS }, (_, index) => (
+          <line
+            key={index}
+            x1="100"
+            x2="100"
+            y1={index % 5 === 0 ? 3 : 6}
+            y2="15"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            opacity={index < lit ? 1 : 0.22}
+            transform={`rotate(${index * (360 / DIAL_TICKS)} 100 100)`}
+            className={index < lit ? 'pv-dial-tick' : undefined}
+            style={index < lit ? { animationDelay: `${index * 12}ms` } : undefined}
+          />
+        ))}
+      </svg>
+      <img src={vaultLock} alt="" className="absolute left-1/2 top-1/2 h-[68%] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_10px_12px_rgba(60,15,0,0.35)]" />
+    </div>
+  );
+};
+
+const FavoriteTile = ({ item, onOpen }) => {
+  const { categories, copyToClipboard, markUsed } = useContext(AppContext);
+  const tone = getCategoryTone(categories, item.category);
+  return (
+    <div className="relative h-[156px] w-[156px] shrink-0 snap-start rounded-[24px] text-white md:w-auto" style={tileStyle(tone)}>
+      <TileOrb tone={tone} />
+      <button type="button" onClick={onOpen} className="absolute inset-0 flex flex-col justify-between rounded-[24px] p-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]">
+        <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} className="h-12 w-12 bg-white/20 !text-white" />
+        <span className="block min-w-0">
+          <span className="block truncate font-display text-lg font-bold leading-tight">{item.title}</span>
+          <span className="block truncate text-sm text-white/90">{item.username || '—'}</span>
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={() => { markUsed(item.id); copyToClipboard(item.password); }}
+        className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-white/15"
+        title="Copiar password"
+        aria-label={`Copiar password de ${item.title}`}
+      >
+        <Copy size={19} />
+      </button>
+    </div>
+  );
+};
+
 const Dashboard = () => {
   const { passwords, setPasswords, cards, setActiveTab, setQuickEdit, setQuickCreate, t, globalSearch, recentIds, markUsed, registerScreenBackHandler } = useContext(AppContext);
   const [detailId, setDetailId] = useState(null);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const globalTerms = useMemo(() => splitSearchTerms(globalSearch), [globalSearch]);
   const activePasswords = useMemo(() => passwords.filter((item) => !isTrashedVaultEntry(item)), [passwords]);
   const activeCards = useMemo(() => cards.filter((item) => !isTrashedVaultEntry(item)), [cards]);
@@ -2822,10 +2925,16 @@ const Dashboard = () => {
   ), [recentIds, activePasswords, globalTerms]);
 
   useEffect(() => registerScreenBackHandler(() => {
-    if (!detailId) return false;
-    setDetailId(null);
-    return true;
-  }), [registerScreenBackHandler, detailId]);
+    if (detailId) {
+      setDetailId(null);
+      return true;
+    }
+    if (reviewOpen) {
+      setReviewOpen(false);
+      return true;
+    }
+    return false;
+  }), [registerScreenBackHandler, detailId, reviewOpen]);
 
   const openDetail = (item) => {
     markUsed(item.id);
@@ -2842,43 +2951,98 @@ const Dashboard = () => {
     { tab: 'passwords', label: t('passwords'), count: activePasswords.length, icon: Key },
     { tab: 'cards', label: t('cards'), count: activeCards.length, icon: CreditCard },
   ];
-  const sections = [
-    { title: t('favorites'), items: favorites },
-    { title: t('recentlyUsed'), items: recent },
-  ].filter((section) => section.items.length > 0);
+  const health = useMemo(() => getVaultHealth(activePasswords), [activePasswords]);
+  const strongCount = health.strong.length;
+  const reviewCount = health.total - strongCount;
+  const reviewGroups = [
+    { title: t('reviewRepeated'), items: health.repeated },
+    { title: t('reviewWeak'), items: health.weak },
+    { title: t('reviewMedium'), items: health.medium },
+  ].filter((group) => group.items.length > 0);
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-7">
-      <h1 className="sr-only md:not-sr-only md:font-display md:text-3xl md:font-extrabold md:tracking-tight">{t('dashboard')}</h1>
+      <h1 className="sr-only">{t('dashboard')}</h1>
 
-      <div className="grid grid-cols-2 gap-2.5 md:gap-4">
-        {stats.map((stat) => (
-          <button key={stat.tab} type="button" onClick={() => setActiveTab(stat.tab)} className="flex items-center justify-between gap-2 rounded-[20px] bg-[var(--surface)] px-4 py-3.5 text-left transition-colors hover:bg-[var(--surface-hover)]">
-            <span className="min-w-0">
-              <span className="block font-display text-3xl font-extrabold leading-tight text-[var(--text)]">{stat.count}</span>
-              <span className="block truncate text-sm text-[var(--text-muted)]">{stat.label}</span>
-            </span>
-            <stat.icon size={24} className="shrink-0 text-[var(--primary)]" />
-          </button>
-        ))}
-      </div>
+      <section
+        className="relative overflow-hidden rounded-[30px] text-[var(--on-primary)]"
+        style={{ background: 'linear-gradient(140deg, var(--hero-from), var(--primary) 48%, var(--hero-to))' }}
+      >
+        <div className="flex items-center justify-between gap-2 py-5 pl-5 pr-4 md:px-9 md:py-8">
+          <div className="min-w-0">
+            <h2 className="font-display text-base font-bold md:text-lg">{t('vaultTitle')}</h2>
+            {health.total === 0 ? (
+              <p className="mt-2 text-base font-medium">{t('vaultEmpty')}</p>
+            ) : (
+              <>
+                <p className="mt-2 font-display font-extrabold leading-none tracking-tight">
+                  <span className="text-[52px] md:text-[76px]">{strongCount}</span>
+                  <span className="ml-1.5 whitespace-nowrap text-xl md:text-2xl">{t('vaultOf')} {health.total}</span>
+                </p>
+                <p className="mt-1 text-[15px] font-medium leading-snug md:text-lg">{t('strongPasswords')}</p>
+                {reviewCount > 0 ? (
+                  <button type="button" onClick={() => setReviewOpen(true)} className="mt-3.5 inline-flex h-11 items-center gap-1 rounded-full bg-[var(--on-primary)] pl-4 pr-3 text-sm font-bold text-[var(--primary)] transition-opacity hover:opacity-90">
+                    {t('vaultReview')} {reviewCount} <ChevronRight size={17} />
+                  </button>
+                ) : (
+                  <p className="mt-3.5 flex items-center gap-1.5 text-sm font-bold"><Check size={17} /> {t('vaultAllGood')}</p>
+                )}
+              </>
+            )}
+          </div>
+          <VaultDial ratio={health.total ? strongCount / health.total : 0} />
+        </div>
 
-      <section className="space-y-3">
-        <h2 className="font-display text-lg font-bold">{t('quickActions')}</h2>
-        <div className="grid grid-cols-2 gap-2.5 md:gap-4">
-          <Button onClick={() => setQuickCreate('password')} icon={Plus} className="h-[52px] !px-2">{t('addPassword')}</Button>
-          <Button variant="secondary" onClick={() => setQuickCreate('card')} icon={Plus} className="h-[52px] !px-2">{t('addCard')}</Button>
+        <div className="relative grid grid-cols-[1.2fr_1fr] divide-x divide-[color-mix(in_srgb,var(--on-primary)_22%,transparent)] border-t border-[color-mix(in_srgb,var(--on-primary)_22%,transparent)]">
+          {stats.map((stat) => (
+            <button key={stat.tab} type="button" onClick={() => setActiveTab(stat.tab)} className="flex min-h-[68px] items-center gap-3 pl-5 pr-2 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--on-primary)_8%,transparent)] md:pl-9">
+              <stat.icon size={20} className="shrink-0" />
+              <span className="min-w-0"><span className="block font-display text-xl font-extrabold leading-tight">{stat.count}</span><span className="block truncate text-sm font-semibold">{stat.label}</span></span>
+            </button>
+          ))}
         </div>
       </section>
 
-      <div className="grid gap-x-12 gap-y-7 lg:grid-cols-2">
-        {sections.map((section) => (
-          <section key={section.title} className="min-w-0">
-            <h2 className="mb-1 font-display text-lg font-bold">{section.title}</h2>
-            {section.items.map((item) => <EntryRow key={item.id} item={item} onOpen={() => openDetail(item)} />)}
-          </section>
+      <section aria-label={t('quickActions')} className="grid grid-cols-2 gap-3 md:gap-4">
+        {[
+          { kind: 'password', label: t('addPassword') },
+          { kind: 'card', label: t('addCard') },
+        ].map((action) => (
+          <button key={action.kind} type="button" onClick={() => setQuickCreate(action.kind)} className="flex h-[60px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[20px] bg-[var(--surface)] px-1 text-[15px] font-semibold sm:gap-2 sm:text-base text-[var(--text)] transition-colors hover:bg-[var(--surface-hover)]">
+            <Plus size={21} strokeWidth={2.4} className="shrink-0 text-[var(--primary)]" /> {action.label}
+          </button>
         ))}
-      </div>
+      </section>
+
+      {favorites.length > 0 && (
+        <section className="min-w-0">
+          <h2 className="mb-3 font-display text-xl font-extrabold tracking-tight">{t('favorites')}</h2>
+          <div className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 xl:grid-cols-4 [&::-webkit-scrollbar]:hidden">
+            {favorites.map((item) => <FavoriteTile key={item.id} item={item} onOpen={() => openDetail(item)} />)}
+          </div>
+        </section>
+      )}
+
+      {recent.length > 0 && (
+        <section className="min-w-0">
+          <h2 className="mb-3 font-display text-xl font-extrabold tracking-tight">{t('recentlyUsed')}</h2>
+          <div className="divide-y divide-[var(--border)] rounded-[24px] bg-[var(--surface)] px-4 py-1 [&>*]:rounded-none">
+            {recent.map((item) => <EntryRow key={item.id} item={item} onOpen={() => openDetail(item)} />)}
+          </div>
+        </section>
+      )}
+
+      <Modal isOpen={reviewOpen} onClose={() => setReviewOpen(false)} title={t('reviewTitle')}>
+        <div className="space-y-6">
+          {reviewGroups.length === 0 && <p className="text-[var(--text-muted)]">{t('vaultAllGood')}</p>}
+          {reviewGroups.map((group) => (
+            <section key={group.title}>
+              <h3 className="mb-1 text-[15px] font-semibold text-[var(--text-muted)]">{group.title} ({group.items.length})</h3>
+              {group.items.map((item) => <EntryRow key={item.id} item={item} onOpen={() => openDetail(item)} />)}
+            </section>
+          ))}
+        </div>
+      </Modal>
 
       <Modal isOpen={!!detailItem} onClose={() => setDetailId(null)} title={detailItem?.title}>
         {detailItem && (
@@ -5293,7 +5457,7 @@ const MainLayout = () => {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 flex min-h-0 flex-col h-full relative">
+      <main className="flex-1 flex min-w-0 min-h-0 flex-col h-full relative">
         {/* Mobile Header */}
         <header className="sticky top-0 z-20 flex items-center gap-2.5 bg-[var(--bg)] pb-1 pl-4 pr-2 pt-3 md:hidden">
           <AppLogo />
