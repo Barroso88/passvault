@@ -1,3 +1,25 @@
+@import '@fontsource-variable/red-hat-display/wght.css';
+@import '@fontsource-variable/red-hat-text/wght.css';
+@import '@fontsource-variable/red-hat-mono/wght.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* PassVault theme, so the page has colours before the app starts. App.jsx replaces them with the chosen theme. */
+:root {
+  --bg: #14242c;
+  --surface: #1f343e;
+  --surface-hover: #2c4551;
+  --primary: #fb7833;
+  --primary-hover: #ff8f52;
+  --on-primary: #22130a;
+  --text: #f4f8f9;
+  --text-muted: #afc1c9;
+  --border: #36505c;
+  --danger: #ff9c94;
+}
+
+body {
+  background: var(--bg);
+}

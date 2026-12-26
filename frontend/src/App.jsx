@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext, createContext, useMemo, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useContext, createContext, useMemo, useRef, useCallback } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { startRegistration, startAuthentication, base64URLStringToBuffer } from '@simplewebauthn/browser';
@@ -38,6 +38,7 @@ const textDecoder = new TextDecoder();
 // ==========================================
 
 const THEMES = {
+  passvault: { name: 'PassVault', vars: { '--bg': '#14242c', '--surface': '#1f343e', '--surface-hover': '#2c4551', '--primary': '#fb7833', '--primary-hover': '#ff8f52', '--on-primary': '#22130a', '--text': '#f4f8f9', '--text-muted': '#afc1c9', '--border': '#36505c', '--danger': '#ff9c94' } },
   dark: { name: 'Dark Minimal', vars: { '--bg': '#121212', '--surface': '#1e1e1e', '--surface-hover': '#2a2a2a', '--primary': '#3b82f6', '--primary-hover': '#2563eb', '--text': '#f8fafc', '--text-muted': '#94a3b8', '--border': '#334155', '--danger': '#ef4444' } },
   light: { name: 'Light Clean', vars: { '--bg': '#f8fafc', '--surface': '#ffffff', '--surface-hover': '#f1f5f9', '--primary': '#2563eb', '--primary-hover': '#1d4ed8', '--text': '#0f172a', '--text-muted': '#64748b', '--border': '#e2e8f0', '--danger': '#ef4444' } },
   midnight: { name: 'Midnight Blue', vars: { '--bg': '#020617', '--surface': '#0f172a', '--surface-hover': '#1e293b', '--primary': '#0ea5e9', '--primary-hover': '#0284c7', '--text': '#f0f9ff', '--text-muted': '#94a3b8', '--border': '#1e293b', '--danger': '#f43f5e' } },
@@ -76,7 +77,10 @@ const TRANSLATIONS = {
     unlockVault: 'Desbloquear Cofre',
     passwordsMismatch: 'As palavras-passe não coincidem.',
     invalidPassword: 'Palavra-passe incorreta ou cofre não encontrado.',
-    dashboard: 'Painel',
+    dashboard: 'Início',
+    recentlyUsed: 'Usadas há pouco',
+    show: 'Mostrar',
+    hide: 'Ocultar',
     passwords: 'Palavras-passe',
     cards: 'Cartões',
     generator: 'Gerador',
@@ -207,7 +211,10 @@ const TRANSLATIONS = {
     unlockVault: 'Unlock Vault',
     passwordsMismatch: 'Passwords do not match.',
     invalidPassword: 'Invalid password or server error.',
-    dashboard: 'Dashboard',
+    dashboard: 'Home',
+    recentlyUsed: 'Recently used',
+    show: 'Show',
+    hide: 'Hide',
     passwords: 'Passwords',
     cards: 'Cards',
     generator: 'Generator',
@@ -338,7 +345,10 @@ const TRANSLATIONS = {
     unlockVault: 'Desbloquear Bóveda',
     passwordsMismatch: 'Las contraseñas no coinciden.',
     invalidPassword: 'Contraseña inválida o error de servidor.',
-    dashboard: 'Panel',
+    dashboard: 'Inicio',
+    recentlyUsed: 'Usadas hace poco',
+    show: 'Mostrar',
+    hide: 'Ocultar',
     passwords: 'Contraseñas',
     cards: 'Tarjetas',
     generator: 'Generador',
@@ -487,19 +497,21 @@ const createFolderColor = (order = 0) => {
   };
 };
 
-// Frosted-glass surface tinted with a category colour. Follows the theme through CSS variables.
-const glassStyle = (tone, strength = 1) => ({
-  background: `linear-gradient(135deg, ${tone.glow} 0%, color-mix(in srgb, ${tone.base} 14%, transparent) 55%, color-mix(in srgb, var(--surface) ${Math.round(40 * strength)}%, transparent) 100%)`,
-  border: `1px solid color-mix(in srgb, ${tone.base} 55%, color-mix(in srgb, var(--text) 12%, transparent))`,
-  boxShadow: `inset 0 1px 0 color-mix(in srgb, var(--text) 22%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--text) 5%, transparent), 0 12px 32px -14px color-mix(in srgb, ${tone.base} 60%, transparent)`,
-  backdropFilter: 'blur(18px) saturate(180%)',
-  WebkitBackdropFilter: 'blur(18px) saturate(180%)',
+const getCategoryTone = (categories, name) => {
+  const meta = categories.find((cat) => cat.name === name);
+  return !meta || name === 'Other' ? CATEGORY_NEUTRAL : createFolderColor(meta.order);
+};
+
+// Deep category colour with a thin bright edge; white text stays readable on it in every theme.
+const tileStyle = (tone) => ({
+  background: `color-mix(in srgb, ${tone.dark} 85%, black)`,
+  boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${tone.base} 75%, white 10%)`,
 });
 
-// Soft coloured orb clipped to the card, so the glass has something to refract.
-const GlassOrb = ({ tone }) => (
-  <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
-    <span className="absolute -right-8 -top-12 h-32 w-32 rounded-full blur-2xl" style={{ background: tone.base, opacity: 0.5 }} />
+// Blurred light in the corner of a category tile, clipped to the tile.
+const TileOrb = ({ tone, large = false }) => (
+  <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+    <span className={`absolute rounded-full ${large ? '-right-8 -top-12 h-48 w-48 blur-[30px]' : '-right-7 -top-9 h-32 w-32 blur-[22px]'}`} style={{ background: `color-mix(in srgb, ${tone.base} 78%, black)` }} />
   </span>
 );
 
@@ -1265,9 +1277,24 @@ const mapBitwardenRecordToPassword = (record = {}) => {
 // ==========================================
 const AppContext = createContext();
 
+// The PassVault theme is applied once to every device; after that the user's choice is kept.
+const getInitialTheme = () => {
+  if (localStorage.getItem('pv_theme_intro') !== '1') {
+    localStorage.setItem('pv_theme_intro', '1');
+    localStorage.setItem('pv_theme', 'passvault');
+  }
+  const saved = localStorage.getItem('pv_theme');
+  return THEMES[saved] ? saved : 'passvault';
+};
+
+const isLightColor = (hex) => {
+  const [red, green, blue] = [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16));
+  return red * 0.299 + green * 0.587 + blue * 0.114 > 150;
+};
+
 const AppProvider = ({ children }) => {
   // Settings visuais (mantemos no localStorage para persistência do browser)
-  const [theme, setTheme] = useState(localStorage.getItem('pv_theme') || 'dark');
+  const [theme, setTheme] = useState(getInitialTheme);
   const [lang, setLang] = useState(localStorage.getItem('pv_lang') || 'pt');
   const [timeoutMinutes, setTimeoutMinutes] = useState(Number(localStorage.getItem('pv_timeout')) || 5);
 
@@ -1309,6 +1336,16 @@ const AppProvider = ({ children }) => {
   const [quickEdit, setQuickEdit] = useState(null);
   const [toast, setToast] = useState(null);
   const screenBackHandlerRef = useRef(null);
+
+  // Ids of the entries last used on this device. Only ids are stored, never vault contents.
+  const [recentIds, setRecentIds] = useState(() => {
+    const stored = readStoredState('pv_recent_ids', []);
+    return Array.isArray(stored) ? stored : [];
+  });
+  const markUsed = useCallback((id) => {
+    setRecentIds((current) => [id, ...current.filter((other) => other !== id)].slice(0, 20));
+  }, []);
+  useEffect(() => { localStorage.setItem('pv_recent_ids', JSON.stringify(recentIds)); }, [recentIds]);
 
   // Guardar apenas configs no localstorage
   useEffect(() => { localStorage.setItem('pv_theme', theme); }, [theme]);
@@ -1422,10 +1459,17 @@ const AppProvider = ({ children }) => {
     syncVault().catch(err => console.error("Falha ao sincronizar com Postgres:", err));
   }, [categories, passwords, cards, isLocked, masterHash, vaultKey, vaultSalt, syncVault, userId]);
 
-  // Apply Theme CSS Variables
-  useEffect(() => {
+  // Apply Theme CSS Variables before the first paint
+  useLayoutEffect(() => {
     const root = document.documentElement;
-    const vars = THEMES[theme].vars;
+    const themeVars = THEMES[theme].vars;
+    const light = isLightColor(themeVars['--bg']);
+    const vars = {
+      '--on-primary': isLightColor(themeVars['--primary']) ? '#111111' : '#ffffff',
+      '--pv-digit': light ? '#8a5a00' : '#ffd766',
+      '--pv-symbol': light ? '#c2410c' : '#ff9a62',
+      ...themeVars,
+    };
     Object.entries(vars).forEach(([key, value]) => {
       root.style.setProperty(key, value);
     });
@@ -1504,6 +1548,7 @@ const AppProvider = ({ children }) => {
     registerScreenBackHandler,
     triggerScreenBackHandler,
     syncVault,
+    recentIds, markUsed,
     t, showToast, copyToClipboard
   };
 
@@ -1511,7 +1556,7 @@ const AppProvider = ({ children }) => {
     <AppContext.Provider value={contextValue}>
       {children}
       {toast && (
-        <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-[var(--primary)] text-white px-4 py-2 rounded-full shadow-lg flex items-center z-50 animate-bounce">
+        <div role="status" className="fixed bottom-24 left-1/2 z-[60] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center rounded-2xl bg-[var(--text)] px-5 py-3 text-[var(--bg)] shadow-lg md:bottom-8">
           <Check size={16} className="mr-2" />
           <span className="font-medium">{toast}</span>
         </div>
@@ -1635,26 +1680,6 @@ const generateRandomPassword = (length = 18) => {
 };
 
 const STRENGTH_LABELS = { weak: 'Fraca', medium: 'Média', strong: 'Forte' };
-
-const EntryIcon = ({ url, title, className = 'h-10 w-10', imgClassName = 'h-6 w-6' }) => {
-  const src = getFavicon(url);
-  const [status, setStatus] = useState('loading');
-  const initial = (title || '').trim().charAt(0).toUpperCase();
-  return (
-    <div className={`relative flex shrink-0 items-center justify-center overflow-hidden text-sm font-black text-[var(--primary)] ${className}`}>
-      {status !== 'ok' && (initial || <Lock size={16} />)}
-      {src && status !== 'failed' && (
-        <img
-          src={src}
-          alt=""
-          className={`${imgClassName} rounded-md object-contain ${status === 'ok' ? '' : 'absolute opacity-0'}`}
-          onLoad={() => setStatus('ok')}
-          onError={() => setStatus('failed')}
-        />
-      )}
-    </div>
-  );
-};
 
 const getCardType = (number) => {
   const clean = number.replace(/\D/g, '');
@@ -1865,11 +1890,11 @@ const CustomFieldsEditor = ({ fields, onChange }) => {
 
 // Button Component
 const Button = ({ children, variant = 'primary', icon: Icon, className = '', disabled, ...props }) => {
-  const baseStyle = "flex items-center justify-center font-medium rounded-xl py-2.5 px-4 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed";
+  const baseStyle = "flex items-center justify-center font-semibold rounded-2xl py-2.5 px-4 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed";
   const variants = {
-    primary: "bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)] shadow-md shadow-[var(--primary)]/20",
-    secondary: "bg-[var(--surface-hover)] text-[var(--text)] border border-[var(--border)] hover:bg-[var(--border)]",
-    danger: "bg-[var(--danger)]/10 text-[var(--danger)] hover:bg-[var(--danger)] hover:text-white",
+    primary: "bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-hover)]",
+    secondary: "bg-[var(--surface-hover)] text-[var(--text)] hover:bg-[var(--border)]",
+    danger: "border border-[var(--danger)] text-[var(--danger)] hover:bg-[var(--danger)] hover:text-[var(--bg)]",
     ghost: "text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)]"
   };
   return (
@@ -1901,13 +1926,13 @@ const SecretText = ({
   return (
     <div className={`flex items-center space-x-2 ${containerClassName}`}>
       <span className={`font-mono text-[var(--text)] tracking-wider ${textClassName}`}>
-        {revealed ? text : mask}
+        {revealed ? <ColoredSecret text={text} /> : mask}
       </span>
-      <button onClick={handleReveal} className={`p-1 text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors ${toggleClassName}`}>
+      <button type="button" aria-label={revealed ? 'Ocultar' : 'Mostrar'} onClick={handleReveal} className={`p-1 text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors ${toggleClassName}`}>
         {revealed ? <EyeOff size={16} /> : <Eye size={16} />}
       </button>
       {showCopy && (
-        <button onClick={() => copyToClipboard(text)} className={`p-1 text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors ${copyClassName}`}>
+        <button type="button" aria-label="Copiar" onClick={() => copyToClipboard(text)} className={`p-1 text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors ${copyClassName}`}>
           <Copy size={16} />
         </button>
       )}
@@ -1919,16 +1944,212 @@ const SecretText = ({
 const Modal = ({ isOpen, onClose, title, children }) => {
   if (!isOpen) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl animate-in zoom-in-95 duration-200">
-        <div className="flex justify-between items-center p-4 border-b border-[var(--border)] sticky top-0 bg-[var(--surface)] z-10">
-          <h2 className="text-lg font-semibold text-[var(--text)]">{title}</h2>
-          <button onClick={onClose} className="text-[var(--text-muted)] hover:text-[var(--text)]"><X size={20} /></button>
+    <div className="fixed inset-0 z-50 !m-0 flex items-end justify-center bg-black/60 sm:items-center sm:p-4 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-[var(--surface)] rounded-t-[28px] sm:rounded-[28px] w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl animate-in zoom-in-95 duration-200">
+        <div className="flex justify-between items-center gap-3 pl-5 pr-2.5 py-2.5 sticky top-0 bg-[var(--surface)] z-10">
+          <h2 className="min-w-0 truncate font-display text-xl font-extrabold text-[var(--text)]">{title}</h2>
+          <button type="button" aria-label="Fechar" onClick={onClose} className={ICON_BUTTON}><X size={22} /></button>
         </div>
-        <div className="p-4">{children}</div>
+        <div className="px-5 pt-1 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]">{children}</div>
       </div>
     </div>
   );
+};
+
+// Colours each character by kind so digits and symbols are easy to tell apart.
+const ColoredSecret = ({ text = '' }) => Array.from(String(text)).map((ch, index) => (
+  <span
+    key={index}
+    style={/\p{L}|\s/u.test(ch) ? undefined : { color: /\d/.test(ch) ? 'var(--pv-digit)' : 'var(--pv-symbol)' }}
+  >
+    {ch}
+  </span>
+));
+
+const AppLogo = ({ className = 'h-9 w-9' }) => (
+  <img src={`${import.meta.env.BASE_URL}favicon.png`} alt="" className={`${className} shrink-0`} />
+);
+
+const EntryIcon = ({ url, title, tone, className = 'h-11 w-11', imgClassName = 'h-8 w-8' }) => {
+  const src = getFavicon(url);
+  const [status, setStatus] = useState('loading');
+  const initial = (title || '').trim().charAt(0).toUpperCase();
+  const showTile = tone && status !== 'ok';
+  return (
+    <div
+      className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-[14px] font-display text-lg font-extrabold ${tone ? 'text-white' : 'text-[var(--primary)]'} ${className}`}
+      style={showTile ? tileStyle(tone) : undefined}
+    >
+      {status !== 'ok' && (initial || <Lock size={16} />)}
+      {src && status !== 'failed' && (
+        <img
+          src={src}
+          alt=""
+          className={`${imgClassName} rounded-md object-contain ${status === 'ok' ? '' : 'absolute opacity-0'}`}
+          onLoad={() => setStatus('ok')}
+          onError={() => setStatus('failed')}
+        />
+      )}
+    </div>
+  );
+};
+
+const toExternalUrl = (url) => (url.startsWith('http') ? url : `https://${url}`);
+
+const ICON_BUTTON = 'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)]';
+
+// One password in a list: opens the detail, with quick actions on the right.
+const EntryRow = ({ item, onOpen, active = false }) => {
+  const { categories, copyToClipboard, markUsed } = useContext(AppContext);
+  return (
+    <div className={`flex items-center rounded-2xl transition-colors ${active ? 'bg-[var(--surface)] px-3' : ''}`}>
+      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3.5 py-2.5 text-left">
+        <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} tone={getCategoryTone(categories, item.category)} />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2">
+            <span className="truncate text-base font-semibold text-[var(--text)]">{item.title}</span>
+            {item.favorite && <Star size={14} className="shrink-0 fill-current text-yellow-500" />}
+          </span>
+          <span className="block truncate text-sm text-[var(--text-muted)]">{item.username || '—'}</span>
+        </span>
+      </button>
+      {item.url && (
+        <a href={toExternalUrl(item.url)} target="_blank" rel="noopener noreferrer" className={`${ICON_BUTTON} hidden sm:inline-flex`} title="Abrir site" aria-label={`Abrir site de ${item.title}`}>
+          <ExternalLink size={18} />
+        </a>
+      )}
+      <button
+        type="button"
+        onClick={() => { markUsed(item.id); copyToClipboard(item.password); }}
+        className={`${ICON_BUTTON} ${active ? '' : '-mr-2.5'}`}
+        title="Copiar password"
+        aria-label={`Copiar password de ${item.title}`}
+      >
+        <Copy size={19} />
+      </button>
+    </div>
+  );
+};
+
+const DetailField = ({ label, children, action }) => (
+  <div className="flex min-h-[64px] items-center gap-2 border-b border-[var(--border)] py-2">
+    <div className="min-w-0 flex-1">
+      <p className="text-sm text-[var(--text-muted)]">{label}</p>
+      <div className="break-words text-base font-medium text-[var(--text)]">{children}</div>
+    </div>
+    {action}
+  </div>
+);
+
+const CopyFieldButton = ({ label, onClick }) => (
+  <button type="button" onClick={onClick} className={`${ICON_BUTTON} -mr-2.5`} title={`Copiar ${label}`} aria-label={`Copiar ${label}`}>
+    <Copy size={19} />
+  </button>
+);
+
+// Everything about one password. Used in the mobile sheet, the desktop panel and the home screen.
+const PasswordDetail = ({ item, onEdit, onDelete, heading = true }) => {
+  const { categories, copyToClipboard, markUsed, t } = useContext(AppContext);
+  const [revealed, setRevealed] = useState(false);
+
+  useEffect(() => {
+    if (!revealed) return undefined;
+    const timer = setTimeout(() => setRevealed(false), 8000);
+    return () => clearTimeout(timer);
+  }, [revealed]);
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center gap-3.5">
+        <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} tone={getCategoryTone(categories, item.category)} className="h-12 w-12" imgClassName="h-10 w-10" />
+        <div className="min-w-0">
+          {heading && <h2 className="truncate font-display text-2xl font-extrabold tracking-tight text-[var(--text)]">{item.title}</h2>}
+          <p className="truncate text-sm text-[var(--text-muted)]">{item.category}</p>
+        </div>
+      </div>
+
+      <div className="space-y-4 rounded-3xl bg-[var(--surface-hover)] p-5">
+        <div className="flex min-h-[64px] items-center">
+          <p className="w-full break-all font-mono text-[26px] font-semibold leading-tight text-[var(--text)]" aria-label={revealed ? undefined : 'Palavra-passe oculta'}>
+            {revealed ? <ColoredSecret text={item.password} /> : <span className="text-[var(--text-muted)]">••••••••••</span>}
+          </p>
+        </div>
+        <div className="flex gap-2.5">
+          <Button type="button" onClick={() => { markUsed(item.id); copyToClipboard(item.password); }} icon={Copy} className="h-12 flex-1">{t('copy')}</Button>
+          <Button type="button" variant="secondary" onClick={() => { markUsed(item.id); setRevealed((value) => !value); }} icon={revealed ? EyeOff : Eye} className="h-12 flex-1 !bg-[var(--surface)]">{revealed ? t('hide') : t('show')}</Button>
+        </div>
+      </div>
+
+      <div>
+        <DetailField label={t('username')} action={item.username && <CopyFieldButton label={t('username')} onClick={() => copyToClipboard(item.username)} />}>
+          {item.username || '—'}
+        </DetailField>
+        {item.url && (
+          <DetailField
+            label={t('url')}
+            action={(
+              <a href={toExternalUrl(item.url)} target="_blank" rel="noopener noreferrer" className={`${ICON_BUTTON} -mr-2.5`} title="Abrir site" aria-label={`Abrir site de ${item.title}`}>
+                <ExternalLink size={19} />
+              </a>
+            )}
+          >
+            {item.url}
+          </DetailField>
+        )}
+        {Array.isArray(item.customFields) && item.customFields.map((field, index) => (
+          <DetailField
+            key={field.id || `${field.label}-${index}`}
+            label={field.label}
+            action={!field.secret && field.value && <CopyFieldButton label={field.label} onClick={() => copyToClipboard(field.value)} />}
+          >
+            {field.secret ? <SecretText text={field.value} textClassName="min-w-0 flex-1 break-all" /> : (field.value || '—')}
+          </DetailField>
+        ))}
+        {item.notes && (
+          <DetailField label="Notas"><span className="whitespace-pre-wrap">{item.notes}</span></DetailField>
+        )}
+      </div>
+
+      {item.date && (
+        <p className="text-sm text-[var(--text-muted)]">
+          Última alteração: {new Date(item.date).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' })}
+        </p>
+      )}
+
+      <div className="flex gap-2.5">
+        <Button type="button" variant="secondary" icon={Edit} onClick={onEdit} className="h-12 flex-1">{t('edit')}</Button>
+        <Button type="button" variant="danger" icon={Trash} onClick={onDelete} className="h-12 flex-1">{t('delete')}</Button>
+      </div>
+    </div>
+  );
+};
+
+const VisualCard = ({ card, onClick }) => {
+  const content = (
+    <>
+      <svg aria-hidden="true" viewBox="0 0 230 230" className="absolute -bottom-20 -right-12 h-60 w-60 text-white/10">
+        <path d="M65 110V78a50 50 0 0 1 100 0v32" fill="none" stroke="currentColor" strokeWidth="24" />
+        <rect x="38" y="112" width="154" height="118" rx="20" fill="currentColor" />
+      </svg>
+      <span className="relative flex h-full flex-col justify-between">
+        <span className="flex items-start justify-between gap-3">
+          <span className="min-w-0 truncate font-display text-lg font-bold">{card.name || 'My Card'}</span>
+          <span className="font-display text-lg font-extrabold">{getCardType(card.number || '')}</span>
+        </span>
+        <span className="block whitespace-nowrap font-mono text-[21px] font-semibold tracking-wide">
+          {card.number ? formatCardNumber(card.number).replace(/\d(?=\d{4})/g, '•').replace(/\d(?=.*\d{4}$)/g, '•') : '•••• •••• •••• ••••'}
+        </span>
+        <span className="flex justify-between gap-3 text-sm font-medium text-white/90">
+          <span className="truncate">{card.holder || 'NAME'}</span>
+          <span>{card.expiry || 'MM/YY'}</span>
+        </span>
+      </span>
+    </>
+  );
+  const className = `relative block h-52 w-full overflow-hidden rounded-3xl bg-gradient-to-br p-6 text-left text-white ${card.color}`;
+  return onClick
+    ? <button type="button" onClick={onClick} className={className}>{content}</button>
+    : <div className={className}>{content}</div>;
 };
 
 // ==========================================
@@ -2445,9 +2666,7 @@ const AuthScreen = () => {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-[var(--bg)] text-[var(--text)]">
       <div className="max-w-md w-full bg-[var(--surface)] p-8 rounded-3xl shadow-2xl border border-[var(--border)] text-center">
-        <div className="mx-auto w-16 h-16 bg-[var(--primary)]/20 rounded-2xl flex items-center justify-center mb-6 text-[var(--primary)]">
-          <Shield size={32} />
-        </div>
+        <AppLogo className="mx-auto mb-6 h-20 w-20" />
         <h1 className="text-2xl font-bold mb-2">{t('welcome')}</h1>
         <p className="text-[var(--text-muted)] mb-8 text-sm">
           {isLoading ? "A ligar à Base de Dados..." : (isSetupState ? t('createMasterDesc') : t('unlockDesc'))}
@@ -2584,89 +2803,113 @@ const AuthScreen = () => {
 };
 
 const Dashboard = () => {
-  const { passwords, cards, setQuickEdit, setQuickCreate, t, globalSearch } = useContext(AppContext);
+  const { passwords, setPasswords, cards, setActiveTab, setQuickEdit, setQuickCreate, t, globalSearch, recentIds, markUsed, registerScreenBackHandler } = useContext(AppContext);
+  const [detailId, setDetailId] = useState(null);
   const globalTerms = useMemo(() => splitSearchTerms(globalSearch), [globalSearch]);
   const activePasswords = useMemo(() => passwords.filter((item) => !isTrashedVaultEntry(item)), [passwords]);
   const activeCards = useMemo(() => cards.filter((item) => !isTrashedVaultEntry(item)), [cards]);
+  const detailItem = detailId ? activePasswords.find((item) => item.id === detailId) : null;
 
   const favorites = useMemo(() => (
     activePasswords.filter((item) => item.favorite && matchesSearchTerms(passwordSearchFields(item), globalTerms))
   ), [activePasswords, globalTerms]);
 
+  const recent = useMemo(() => (
+    recentIds
+      .map((id) => activePasswords.find((item) => item.id === id))
+      .filter((item) => item && !item.favorite && matchesSearchTerms(passwordSearchFields(item), globalTerms))
+      .slice(0, 4)
+  ), [recentIds, activePasswords, globalTerms]);
+
+  useEffect(() => registerScreenBackHandler(() => {
+    if (!detailId) return false;
+    setDetailId(null);
+    return true;
+  }), [registerScreenBackHandler, detailId]);
+
+  const openDetail = (item) => {
+    markUsed(item.id);
+    setDetailId(item.id);
+  };
+
+  const handleDelete = (item) => {
+    if (!window.confirm(t('confirmDelete'))) return;
+    setDetailId(null);
+    setPasswords((prev) => prev.map((p) => (p.id === item.id ? { ...p, deletedAt: Date.now() } : p)));
+  };
+
+  const stats = [
+    { tab: 'passwords', label: t('passwords'), count: activePasswords.length, icon: Key },
+    { tab: 'cards', label: t('cards'), count: activeCards.length, icon: CreditCard },
+  ];
+  const sections = [
+    { title: t('favorites'), items: favorites },
+    { title: t('recentlyUsed'), items: recent },
+  ].filter((section) => section.items.length > 0);
+
   return (
-    <div className="space-y-6 animate-in fade-in">
-      <h1 className="text-2xl font-bold text-[var(--text)]">{t('dashboard')}</h1>
+    <div className="mx-auto flex max-w-5xl flex-col gap-7">
+      <h1 className="sr-only md:not-sr-only md:font-display md:text-3xl md:font-extrabold md:tracking-tight">{t('dashboard')}</h1>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 gap-4">
-        <div className="bg-[var(--surface)] p-4 rounded-2xl border border-[var(--border)] flex items-center justify-between shadow-sm">
-          <div>
-            <p className="text-[var(--text-muted)] text-sm font-medium">{t('totalPasswords')}</p>
-            <p className="text-3xl font-bold text-[var(--text)] mt-1">{activePasswords.length}</p>
-          </div>
-          <div className="w-12 h-12 rounded-full bg-[var(--primary)]/10 flex items-center justify-center text-[var(--primary)]">
-            <Key size={24} />
-          </div>
-        </div>
-        <div className="bg-[var(--surface)] p-4 rounded-2xl border border-[var(--border)] flex items-center justify-between shadow-sm">
-          <div>
-            <p className="text-[var(--text-muted)] text-sm font-medium">{t('totalCards')}</p>
-            <p className="text-3xl font-bold text-[var(--text)] mt-1">{activeCards.length}</p>
-          </div>
-          <div className="w-12 h-12 rounded-full bg-[var(--primary)]/10 flex items-center justify-center text-[var(--primary)]">
-            <CreditCard size={24} />
-          </div>
-        </div>
+      <div className="grid grid-cols-2 gap-2.5 md:gap-4">
+        {stats.map((stat) => (
+          <button key={stat.tab} type="button" onClick={() => setActiveTab(stat.tab)} className="flex items-center justify-between gap-2 rounded-[20px] bg-[var(--surface)] px-4 py-3.5 text-left transition-colors hover:bg-[var(--surface-hover)]">
+            <span className="min-w-0">
+              <span className="block font-display text-3xl font-extrabold leading-tight text-[var(--text)]">{stat.count}</span>
+              <span className="block truncate text-sm text-[var(--text-muted)]">{stat.label}</span>
+            </span>
+            <stat.icon size={24} className="shrink-0 text-[var(--primary)]" />
+          </button>
+        ))}
       </div>
 
-      {/* Quick Actions */}
-      <div>
-        <h2 className="text-sm font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-3">{t('quickActions')}</h2>
-        <div className="grid grid-cols-2 gap-3">
-          <Button
-            variant="secondary"
-            onClick={() => setQuickCreate('password')}
-            icon={Plus}
-            className="text-sm border-sky-500/30 bg-sky-500/20 text-sky-100 hover:border-sky-400/50 hover:bg-sky-500/30 hover:text-white"
-          >
-            {t('addPassword')}
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() => setQuickCreate('card')}
-            icon={Plus}
-            className="text-sm border-emerald-500/30 bg-emerald-500/20 text-emerald-100 hover:border-emerald-400/50 hover:bg-emerald-500/30 hover:text-white"
-          >
-            {t('addCard')}
-          </Button>
+      <section className="space-y-3">
+        <h2 className="font-display text-lg font-bold">{t('quickActions')}</h2>
+        <div className="grid grid-cols-2 gap-2.5 md:gap-4">
+          <Button onClick={() => setQuickCreate('password')} icon={Plus} className="h-[52px] !px-2">{t('addPassword')}</Button>
+          <Button variant="secondary" onClick={() => setQuickCreate('card')} icon={Plus} className="h-[52px] !px-2">{t('addCard')}</Button>
         </div>
+      </section>
+
+      <div className="grid gap-x-12 gap-y-7 lg:grid-cols-2">
+        {sections.map((section) => (
+          <section key={section.title} className="min-w-0">
+            <h2 className="mb-1 font-display text-lg font-bold">{section.title}</h2>
+            {section.items.map((item) => <EntryRow key={item.id} item={item} onOpen={() => openDetail(item)} />)}
+          </section>
+        ))}
       </div>
 
-      {/* Favorites */}
-      {favorites.length > 0 && (
-        <div>
-          <h2 className="text-sm font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-3 flex items-center"><Star size={16} className="mr-2 text-yellow-500" /> {t('favorites')}</h2>
-          <div className="grid sm:grid-cols-2 gap-3">
-            {favorites.map(fav => (
-              <div key={fav.id} className="bg-[var(--surface)] p-3 rounded-xl border border-[var(--border)] flex items-center space-x-3 cursor-pointer hover:border-[var(--primary)] transition-colors" onClick={() => setQuickEdit({ type: 'password', item: fav })}>
-                <img src={getFavicon(fav.url)} alt="" className="w-8 h-8 rounded-full bg-[var(--bg)] p-1 object-contain" onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'flex'; }} />
-                <div className="w-8 h-8 rounded-full bg-[var(--primary)]/20 text-[var(--primary)] hidden items-center justify-center font-bold text-sm">{fav.title.charAt(0)}</div>
-                <div>
-                  <p className="font-medium text-[var(--text)]">{fav.title}</p>
-                  <p className="text-xs text-[var(--text-muted)] truncate max-w-[150px]">{fav.username}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
+      <Modal isOpen={!!detailItem} onClose={() => setDetailId(null)} title={detailItem?.title}>
+        {detailItem && (
+          <PasswordDetail
+            key={detailItem.id}
+            item={detailItem}
+            heading={false}
+            onEdit={() => { setDetailId(null); setQuickEdit({ type: 'password', item: detailItem }); }}
+            onDelete={() => handleDelete(detailItem)}
+          />
+        )}
+      </Modal>
     </div>
   );
 };
 
+const useMediaQuery = (query) => {
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const update = () => setMatches(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, [query]);
+  return matches;
+};
+
 const PasswordManager = () => {
-  const { passwords, setPasswords, cards, categories, setCategories, syncVault, t, copyToClipboard, showToast, globalSearch, registerScreenBackHandler } = useContext(AppContext);
+  const { passwords, setPasswords, cards, categories, setCategories, syncVault, t, showToast, globalSearch, registerScreenBackHandler, markUsed } = useContext(AppContext);
+  const isWide = useMediaQuery('(min-width: 1024px)');
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(() => sessionStorage.getItem(PASSWORDS_PENDING_CATEGORY_KEY) || null);
   const [detailItem, setDetailItem] = useState(null);
@@ -2989,409 +3232,194 @@ const PasswordManager = () => {
     orderedCategories.filter((cat) => categoryMatchesSearch(cat.name))
   ), [orderedCategories, categoryMatchesSearch]);
 
-  const selectedCategoryMeta = selectedCategory ? orderedCategories.find((cat) => cat.name === selectedCategory) : null;
-  const selectedTone = !selectedCategoryMeta || selectedCategory === 'Other' ? CATEGORY_NEUTRAL : createFolderColor(selectedCategoryMeta.order);
+  const selectedTone = getCategoryTone(categories, selectedCategory);
   const SelectedCategoryIcon = getCategoryIcon(selectedCategory || '');
-  return (
-    <div className="relative h-full min-h-0 overflow-hidden bg-transparent">
-      <div className="relative flex h-full min-h-0 flex-col p-2 sm:p-6 lg:p-8">
-        {!selectedCategory && (
-          <div className="flex w-full items-center justify-between gap-3 px-1 pt-1 sm:pt-2">
-            <h1 className="min-w-0 truncate text-[22px] font-black tracking-tight text-[var(--text)] sm:text-3xl">
-              {t('passwords')}
-            </h1>
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={openNewCategory}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-hover)] text-[var(--text)] transition-colors hover:bg-[var(--border)]"
-                aria-label={t('newCategory')}
-                title={t('newCategory')}
-              >
-                <FolderPlus size={18} />
-              </button>
-              <button
-                type="button"
-                onClick={() => handleOpenModal()}
-                className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--primary)] px-3 text-sm font-medium text-white shadow-md shadow-[var(--primary)]/20 transition-colors hover:bg-[var(--primary-hover)] sm:px-4"
-                aria-label={t('addPassword')}
-              >
-                <Plus size={18} />
-                <span className="hidden sm:inline">{t('addPassword')}</span>
-              </button>
-            </div>
-          </div>
-        )}
+  const countLabel = (count) => `${count} ${count === 1 ? ({ itens: 'item', items: 'item', elementos: 'elemento' }[t('items')] || t('items')) : t('items')}`;
+  const openItem = detailItem ? activePasswords.find((item) => item.id === detailItem.id) || null : null;
+  const panelItem = openItem && openItem.category === selectedCategory ? openItem : filtered[0] || null;
 
-        {!selectedCategory ? (
-          <div className="mt-4 flex-1 min-h-0 overflow-y-auto overscroll-contain pb-2 sm:pb-10">
-            <div className="w-full">
-              <div className="space-y-2.5">
-                {visibleCategories.map(cat => {
-                  const tone = cat.name === 'Other' ? CATEGORY_NEUTRAL : createFolderColor(cat.order);
-                  const CategoryIcon = getCategoryIcon(cat.name);
-                  return (
-                    <div
-                      key={cat.name}
-                      role="button"
-                      tabIndex={0}
-                      onClick={(e) => {
-                        if (e.target.closest('[data-folder-actions="true"]')) return;
-                        setDetailItem(null);
-                        setSelectedCategory(cat.name);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setDetailItem(null);
-                          setSelectedCategory(cat.name);
-                        }
-                      }}
-                      style={glassStyle(tone)}
-                      className={`group relative flex w-full cursor-pointer items-center gap-3.5 rounded-2xl px-3.5 py-3 text-left transition-all duration-200 hover:-translate-y-px focus-visible:border-[var(--primary)] focus-visible:outline-none sm:px-4 sm:py-3.5 ${folderMenu === cat.name ? 'z-20' : ''}`}
-                    >
-                      <GlassOrb tone={tone} />
-                      <div
-                        className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ring-white/20 sm:h-12 sm:w-12"
-                        style={{ background: `linear-gradient(145deg, ${tone.base}, ${tone.dark})`, boxShadow: `0 8px 18px -8px ${tone.base}` }}
-                      >
-                        <CategoryIcon size={21} strokeWidth={1.75} className="text-white drop-shadow-sm" />
-                      </div>
+  const openCategory = (name) => {
+    setFolderMenu(null);
+    setDetailItem(null);
+    setSearch('');
+    setSelectedCategory(name);
+  };
+  const closeCategory = () => {
+    setDetailItem(null);
+    setSelectedCategory(null);
+    setSearch('');
+  };
+  const openDetail = (item) => {
+    markUsed(item.id);
+    setDetailItem(item);
+  };
+  const editFromDetail = (item) => {
+    setDetailItem(null);
+    handleOpenModal(item);
+  };
+  const deleteFromDetail = (item) => {
+    setDetailItem(null);
+    handleDelete(item.id);
+  };
 
-                      <div className="relative min-w-0 flex-1">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <h3 className="truncate text-[17px] font-semibold leading-tight tracking-tight text-[var(--text)] sm:text-base">{cat.name}</h3>
-                          {isSystemCategory(cat.name) && (
-                            <span className="rounded-full border border-white/10 bg-white/5 px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
-                              Sistema
-                            </span>
-                          )}
-                        </div>
-                        <p className={`mt-0.5 text-xs ${getCatCount(cat.name) === 0 ? 'text-[var(--text-muted)]/60' : 'text-[var(--text-muted)]'}`}>
-                          {getCatCount(cat.name)} {getCatCount(cat.name) === 1 ? ({ itens: 'item', items: 'item', elementos: 'elemento' }[t('items')] || t('items')) : t('items')}
-                        </p>
-                      </div>
+  const renderCategoryTile = (cat) => {
+    const tone = getCategoryTone(categories, cat.name);
+    const CategoryIcon = getCategoryIcon(cat.name);
+    const menuOpen = folderMenu === cat.name;
+    return (
+      <div key={cat.name} className={`relative h-[136px] rounded-[22px] text-white ${menuOpen ? 'z-20' : ''}`} style={tileStyle(tone)}>
+        <TileOrb tone={tone} />
+        <button type="button" onClick={() => openCategory(cat.name)} className="absolute inset-0 flex flex-col justify-between rounded-[22px] p-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]">
+          <span className="flex h-[46px] w-[46px] items-center justify-center self-end rounded-[15px] bg-white/20 ring-1 ring-inset ring-white/40">
+            <CategoryIcon size={24} strokeWidth={2} />
+          </span>
+          <span className={`block min-w-0 ${isSystemCategory(cat.name) ? '' : 'pr-8'}`}>
+            <span className="block truncate font-display text-[19px] font-bold leading-tight">{cat.name}</span>
+            <span className="block truncate text-sm text-white/90">{countLabel(getCatCount(cat.name))}{isSystemCategory(cat.name) ? ' (sistema)' : ''}</span>
+          </span>
+        </button>
 
-                      <div className={`relative flex shrink-0 items-center ${folderMenu === cat.name ? 'z-50' : 'z-10'}`} data-folder-actions="true">
-                        {!isSystemCategory(cat.name) && (
-                          <>
-                            <button
-                              type="button"
-                              onMouseDown={(e) => e.stopPropagation()}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setFolderMenu((current) => (current === cat.name ? null : cat.name));
-                              }}
-                              className="rounded-full p-2 text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
-                              aria-label={`Opções de ${cat.name}`}
-                              aria-expanded={folderMenu === cat.name}
-                            >
-                              <Ellipsis size={18} />
-                            </button>
-                            {folderMenu === cat.name && (
-                              <>
-                                <div className="absolute right-0 top-full z-40 mt-1 w-40 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] py-1 shadow-xl shadow-black/40">
-                                  <button
-                                    type="button"
-                                    onClick={(e) => { e.stopPropagation(); setFolderMenu(null); openEditCategory(cat); }}
-                                    className="flex w-full items-center gap-2 px-3 py-2.5 text-sm text-[var(--text)] hover:bg-white/5"
-                                  >
-                                    <Edit size={14} className="text-sky-400" /> Editar
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => { e.stopPropagation(); setFolderMenu(null); handleDeleteCategory(cat.name); }}
-                                    className="flex w-full items-center gap-2 px-3 py-2.5 text-sm text-[var(--danger)] hover:bg-white/5"
-                                  >
-                                    <Trash size={14} /> Apagar
-                                  </button>
-                                </div>
-                              </>
-                            )}
-                          </>
-                        )}
-                      </div>
-
-                      <ChevronRight size={16} className="relative shrink-0 text-[var(--text-muted)] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[var(--text)]" />
-                    </div>
-                  );
-                })}
-                {visibleCategories.length === 0 && (
-                  <div className="px-0 py-5 text-center text-sm text-[var(--text-muted)]">
-                    {t('noData')}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="mt-6 flex-1 min-h-0 overflow-y-auto overscroll-contain pb-2 sm:pb-10">
+        {!isSystemCategory(cat.name) && (
+          <div className="absolute bottom-1.5 right-1.5" data-folder-actions="true">
             <button
               type="button"
-              onClick={() => {
-                setDetailItem(null);
-                setSelectedCategory(null);
-                setSearch('');
-              }}
-              className="mb-3 inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-sm font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--primary)]"
+              onClick={() => setFolderMenu((current) => (current === cat.name ? null : cat.name))}
+              className="flex h-11 w-11 items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/15"
+              aria-label={`Opções de ${cat.name}`}
+              aria-expanded={menuOpen}
             >
-              <ArrowLeft size={16} />
-              {t('passwords')}
+              <Ellipsis size={20} />
             </button>
-
-            <div
-              className="relative mb-4 flex items-center gap-3.5 rounded-2xl px-3.5 py-3 sm:px-4 sm:py-3.5"
-              style={glassStyle(selectedTone)}
-            >
-              <GlassOrb tone={selectedTone} />
-              <div
-                className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ring-white/20 sm:h-12 sm:w-12"
-                style={{ background: `linear-gradient(145deg, ${selectedTone.base}, ${selectedTone.dark})`, boxShadow: `0 8px 18px -8px ${selectedTone.base}` }}
-              >
-                <SelectedCategoryIcon size={21} strokeWidth={1.75} className="text-white drop-shadow-sm" />
-              </div>
-              <div className="relative min-w-0 flex-1">
-                <h2 className="truncate text-[17px] font-semibold leading-tight tracking-tight text-[var(--text)] sm:text-lg">{selectedCategory}</h2>
-                <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                  {selectedCategoryCount} {selectedCategoryCount === 1 ? ({ itens: 'item', items: 'item', elementos: 'elemento' }[t('items')] || t('items')) : t('items')}
-                </p>
-              </div>
-
-              <div className="relative flex shrink-0 items-center gap-2">
-                {selectedCategory === 'Other' && (
-                  <Button onClick={handleRemoveOtherDuplicates} variant="secondary" icon={Trash} className="h-10 rounded-xl px-3" title={t('removeOtherDuplicates')} aria-label={t('removeOtherDuplicates')} />
-                )}
-                <button
-                  type="button"
-                  onClick={() => handleOpenModal()}
-                  className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--primary)] px-3 text-sm font-medium text-white shadow-md shadow-[var(--primary)]/20 transition-colors hover:bg-[var(--primary-hover)] sm:px-4"
-                  aria-label={t('addPassword')}
-                >
-                  <Plus size={18} />
-                  <span className="hidden sm:inline">{t('addPassword')}</span>
+            {menuOpen && (
+              <div className="absolute bottom-[calc(100%-12px)] right-0 z-40 w-36 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] py-1 shadow-xl shadow-black/40">
+                <button type="button" onClick={() => { setFolderMenu(null); openEditCategory(cat); }} className="flex w-full items-center gap-2.5 px-3 py-2.5 text-sm text-[var(--text)] hover:bg-[var(--surface-hover)]">
+                  <Edit size={16} /> {t('edit')}
+                </button>
+                <button type="button" onClick={() => { setFolderMenu(null); handleDeleteCategory(cat.name); }} className="flex w-full items-center gap-2.5 px-3 py-2.5 text-sm text-[var(--danger)] hover:bg-[var(--surface-hover)]">
+                  <Trash size={16} /> {t('delete')}
                 </button>
               </div>
-            </div>
-
-            <div className="rounded-2xl px-4 py-3" style={glassStyle(CATEGORY_NEUTRAL, 0.7)}>
-              <div className="flex items-center gap-3">
-                <Search size={18} className="text-[var(--text-muted)] shrink-0" />
-                <input
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  placeholder={t('search')}
-                  className="w-full bg-transparent text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] outline-none"
-                />
-              </div>
-            </div>
-
-            <div className="mt-5 pb-8 sm:pb-0">
-              {filtered.length === 0 ? (
-                <div className="flex h-[200px] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[var(--border)] text-center text-[var(--text-muted)]">
-                  <Lock size={28} className="opacity-50" />
-                  <span className="text-sm">{search || globalTerms.length ? t('noData') : `Ainda não tens passwords em ${selectedCategory}`}</span>
-                  {!search && !globalTerms.length && (
-                    <Button onClick={() => handleOpenModal()} icon={Plus} variant="secondary" className="rounded-xl px-4">
-                      {t('addPassword')}
-                    </Button>
-                  )}
-                </div>
-              ) : (
-                <div className="space-y-2.5">
-                  {filtered.map(item => (
-                    <div
-                      key={item.id}
-                      style={glassStyle(selectedTone, 0.8)}
-                      className="group relative flex items-center gap-1 rounded-2xl px-3.5 py-1.5 transition-all duration-200 hover:-translate-y-px sm:px-4"
-                    >
-                      <GlassOrb tone={selectedTone} />
-                      <button
-                        type="button"
-                        onClick={() => setDetailItem(item)}
-                        className="relative flex min-w-0 flex-1 items-center gap-3 py-2 text-left"
-                      >
-                        <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} />
-
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <h3 className="truncate text-sm font-semibold text-[var(--text)]">
-                              {item.title}
-                            </h3>
-                            {item.favorite && <Star size={14} className="shrink-0 fill-current text-yellow-500" />}
-                          </div>
-                          <p className="mt-0.5 truncate text-xs text-[var(--text-muted)]">
-                            {item.username || '—'}
-                          </p>
-                        </div>
-                      </button>
-
-                      <div className="relative flex shrink-0 items-center gap-1">
-                        {item.url && (
-                          <a
-                            href={item.url.startsWith('http') ? item.url : `https://${item.url}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="hidden h-9 w-9 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-white/8 hover:text-[var(--primary)] sm:inline-flex"
-                            title="Abrir site"
-                            aria-label={`Abrir site de ${item.title}`}
-                          >
-                            <ExternalLink size={15} />
-                          </a>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => copyToClipboard(item.password)}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-white/8 hover:text-[var(--primary)]"
-                          title="Copiar password"
-                          aria-label={`Copiar password de ${item.title}`}
-                        >
-                          <Copy size={15} />
-                        </button>
-                        <ChevronRight size={15} className="text-[var(--text-muted)]" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            )}
           </div>
         )}
+      </div>
+    );
+  };
 
-        <Modal isOpen={!!detailItem} onClose={() => setDetailItem(null)} title={detailItem?.title || t('passwords')}>
-          {detailItem && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                <EntryIcon key={getFavicon(detailItem.url) || detailItem.id} url={detailItem.url} title={detailItem.title} className="h-14 w-14" imgClassName="h-8 w-8" />
-                <div className="min-w-0">
-                  <h3 className="truncate text-lg font-semibold text-[var(--text)]">{detailItem.title}</h3>
-                  <p className="truncate text-sm text-[var(--text-muted)]">{selectedCategory}</p>
-                </div>
+  return (
+    <div className="relative mx-auto flex h-full min-h-0 max-w-6xl flex-col">
+      {!selectedCategory ? (
+        <>
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="min-w-0 truncate font-display text-[26px] font-extrabold tracking-tight text-[var(--text)] sm:text-3xl">{t('passwords')}</h1>
+            <div className="flex shrink-0 items-center gap-2">
+              <button type="button" onClick={openNewCategory} className="inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-xl bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface-hover)]" aria-label={t('newCategory')} title={t('newCategory')}>
+                <FolderPlus size={20} />
+                <span className="hidden sm:inline">{t('newCategory')}</span>
+              </button>
+              <Button onClick={() => handleOpenModal()} icon={Plus} className="hidden h-11 sm:flex">{t('addPassword')}</Button>
+            </div>
+          </div>
+
+          <div className="mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2 sm:pb-10">
+            {visibleCategories.length === 0 ? (
+              <p className="py-5 text-center text-sm text-[var(--text-muted)]">{t('noData')}</p>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:gap-4 xl:grid-cols-4">
+                {visibleCategories.map(renderCategoryTile)}
               </div>
-
-              <div className="space-y-3">
-                {detailItem.url && (
-                  <a
-                    href={detailItem.url.startsWith('http') ? detailItem.url : `https://${detailItem.url}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3 rounded-2xl border border-white/8 bg-black/10 px-3 py-3 transition-colors hover:border-[var(--primary)]"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--text-muted)]">Website</p>
-                      <p className="mt-1 truncate text-sm text-[var(--primary)]">{detailItem.url}</p>
-                    </div>
-                    <ExternalLink size={14} className="shrink-0 text-[var(--text-muted)]" />
-                  </a>
-                )}
-
-                <div className="flex items-center gap-3 rounded-2xl border border-white/8 bg-black/10 px-3 py-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--text-muted)]">User</p>
-                    <p className="mt-1 truncate text-sm text-[var(--text)]">{detailItem.username || '—'}</p>
-                  </div>
+            )}
+          </div>
+        </>
+      ) : (
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2 sm:pb-10">
+          {isWide && (
+            <nav aria-label={t('categoriesLabel')} className="mb-6 flex flex-wrap gap-2.5">
+              {visibleCategories.map((cat) => {
+                const tone = getCategoryTone(categories, cat.name);
+                const CategoryIcon = getCategoryIcon(cat.name);
+                const current = cat.name === selectedCategory;
+                return (
                   <button
+                    key={cat.name}
                     type="button"
-                    onClick={() => copyToClipboard(detailItem.username)}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/8 bg-white/5 px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
-                    title="Copiar utilizador"
+                    onClick={() => openCategory(cat.name)}
+                    aria-current={current ? 'true' : undefined}
+                    className={`flex h-11 items-center gap-2 rounded-xl px-3.5 text-sm font-semibold text-white transition-opacity ${current ? 'ring-2 ring-[var(--text)] ring-offset-2 ring-offset-[var(--bg)]' : 'opacity-80 hover:opacity-100'}`}
+                    style={tileStyle(tone)}
                   >
-                    <Copy size={13} /> Copiar
+                    <CategoryIcon size={18} /> {cat.name}
                   </button>
-                </div>
+                );
+              })}
+            </nav>
+          )}
 
-                <div className="rounded-2xl border border-[var(--primary)]/40 bg-[linear-gradient(135deg,rgba(124,92,255,0.18),rgba(255,255,255,0.03))] px-4 py-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--primary)]/90">Password</p>
-                  <div className="mt-2 flex items-center gap-3">
-                    <div className="min-w-0 flex-1">
-                      <SecretText
-                        text={detailItem.password}
-                        showCopy={false}
-                        containerClassName="min-w-0"
-                        textClassName="truncate text-base font-semibold tracking-[0.12em] text-[var(--text)]"
-                        toggleClassName="rounded-full border border-[var(--primary)]/20 bg-black/10 p-1.5 text-[var(--primary)] hover:bg-[var(--primary)]/12"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => copyToClipboard(detailItem.password)}
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--primary)] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--primary-hover)]"
-                      title="Copiar password"
-                    >
-                      <Copy size={13} /> Copiar
+          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-start lg:gap-9">
+            <div className="min-w-0">
+              <div className="relative rounded-[26px] px-4 pb-5 pt-3 text-white" style={tileStyle(selectedTone)}>
+                <TileOrb tone={selectedTone} large />
+                <div className="relative flex items-center justify-between">
+                  <button type="button" onClick={closeCategory} className="-ml-2 flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-white/15" aria-label={`Voltar a ${t('passwords')}`}>
+                    <ArrowLeft size={24} />
+                  </button>
+                  <SelectedCategoryIcon size={32} className="mr-1" />
+                </div>
+                <div className="relative mt-4 flex items-end justify-between gap-3">
+                  <div className="min-w-0">
+                    <h1 className="truncate font-display text-3xl font-extrabold tracking-tight">{selectedCategory}</h1>
+                    <p className="text-[15px] text-white/90">{countLabel(selectedCategoryCount)}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {selectedCategory === 'Other' && (
+                      <button type="button" onClick={handleRemoveOtherDuplicates} className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/20 ring-1 ring-inset ring-white/40 transition-colors hover:bg-white/30" title={t('removeOtherDuplicates')} aria-label={t('removeOtherDuplicates')}>
+                        <Trash size={20} />
+                      </button>
+                    )}
+                    <button type="button" onClick={() => handleOpenModal()} className="flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-xl bg-white/20 px-2.5 text-sm font-semibold ring-1 ring-inset ring-white/40 transition-colors hover:bg-white/30" title={t('addPassword')} aria-label={t('addPassword')}>
+                      <Plus size={22} />
                     </button>
                   </div>
                 </div>
+              </div>
 
-                {detailItem.notes && (
-                  <div className="rounded-2xl border border-white/8 bg-black/8 px-3 py-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--text-muted)]">Notas</p>
-                    <p className="mt-1 text-sm leading-relaxed text-[var(--text)] whitespace-pre-wrap">{detailItem.notes}</p>
+              <label className="mt-4 flex h-12 items-center gap-3 rounded-2xl bg-[var(--surface)] px-4">
+                <Search size={19} className="shrink-0 text-[var(--text-muted)]" />
+                <input
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  placeholder={`${t('search').replace(/\.+$/, '')} (${selectedCategory})`}
+                  className="w-full min-w-0 bg-transparent text-base text-[var(--text)] placeholder:text-[var(--text-muted)] outline-none"
+                />
+              </label>
+
+              <div className="mt-3">
+                {filtered.length === 0 ? (
+                  <div className="flex min-h-[200px] flex-col items-center justify-center gap-4 text-center text-[var(--text-muted)]">
+                    <span>{search || globalTerms.length ? t('noData') : `Ainda não tens passwords em ${selectedCategory}`}</span>
+                    {!search && !globalTerms.length && (
+                      <Button onClick={() => handleOpenModal()} icon={Plus} variant="secondary">{t('addPassword')}</Button>
+                    )}
                   </div>
+                ) : (
+                  filtered.map((item) => <EntryRow key={item.id} item={item} active={isWide && panelItem?.id === item.id} onOpen={() => openDetail(item)} />)
                 )}
-
-                {Array.isArray(detailItem.customFields) && detailItem.customFields.map((field, index) => (
-                  <div key={field.id || `${field.label}-${index}`} className="rounded-2xl border border-white/8 bg-black/10 px-3 py-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--text-muted)]">{field.label}</p>
-                    <div className="mt-1 flex items-center gap-2">
-                      {field.secret ? (
-                        <SecretText
-                          text={field.value}
-                          containerClassName="min-w-0 flex-1"
-                          textClassName="truncate text-sm font-semibold"
-                          toggleClassName="rounded-full border border-white/8 bg-white/5 p-1.5"
-                          copyClassName="rounded-full border border-white/8 bg-white/5 p-1.5"
-                        />
-                      ) : (
-                        <>
-                          <p className="min-w-0 flex-1 break-words text-sm text-[var(--text)]">{field.value || '—'}</p>
-                          {field.value && (
-                            <button
-                              type="button"
-                              onClick={() => copyToClipboard(field.value)}
-                              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/8 bg-white/5 px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
-                              title={`Copiar ${field.label}`}
-                            >
-                              <Copy size={13} /> Copiar
-                            </button>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </div>
-                ))}
-
-                {detailItem.date && (
-                  <p className="px-1 text-xs text-[var(--text-muted)]">
-                    Última alteração: {new Date(detailItem.date).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' })}
-                  </p>
-                )}
-
-                <div className="flex flex-col gap-2 pt-1 sm:flex-row">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDetailItem(null);
-                      handleOpenModal(detailItem);
-                    }}
-                    className="inline-flex w-full flex-1 items-center justify-center gap-1.5 rounded-full border border-white/8 bg-white/5 px-4 py-2 text-[11px] font-medium text-[var(--text-muted)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)] sm:w-auto"
-                  >
-                    <Edit size={14} className="text-sky-400" />
-                    <span>Editar</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDetailItem(null);
-                      handleDelete(detailItem.id);
-                    }}
-                    className="inline-flex w-full flex-1 items-center justify-center gap-1.5 rounded-full border border-white/8 bg-white/5 px-4 py-2 text-[11px] font-medium text-[var(--text-muted)] transition-colors hover:border-[var(--danger)] hover:text-[var(--danger)] sm:w-auto"
-                  >
-                    <Trash size={14} className="text-rose-400" />
-                    <span>Apagar</span>
-                  </button>
-                </div>
               </div>
             </div>
+
+            {isWide && panelItem && (
+              <section aria-label={panelItem.title} className="sticky top-0 rounded-[26px] bg-[var(--surface)] p-6">
+                <PasswordDetail key={panelItem.id} item={panelItem} onEdit={() => editFromDetail(panelItem)} onDelete={() => deleteFromDetail(panelItem)} />
+              </section>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div>
+        <Modal isOpen={!isWide && !!openItem} onClose={() => setDetailItem(null)} title={openItem?.title || t('passwords')}>
+          {openItem && (
+            <PasswordDetail key={openItem.id} item={openItem} heading={false} onEdit={() => editFromDetail(openItem)} onDelete={() => deleteFromDetail(openItem)} />
           )}
         </Modal>
 
@@ -3486,7 +3514,7 @@ const PasswordManager = () => {
 };
 
 const CardManager = () => {
-  const { cards, setCards, t, copyToClipboard, globalSearch, registerScreenBackHandler } = useContext(AppContext);
+  const { cards, setCards, t, globalSearch, registerScreenBackHandler } = useContext(AppContext);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [detailCard, setDetailCard] = useState(null);
@@ -3534,37 +3562,10 @@ const CardManager = () => {
     return false;
   }), [registerScreenBackHandler, isModalOpen, detailCard]);
 
-  // Visual Card Component
-  const VisualCard = ({ card, onClick }) => {
-    const type = getCardType(card.number);
-    return (
-      <div onClick={onClick} className={`relative h-48 rounded-2xl p-6 text-white shadow-xl cursor-pointer transform transition-transform hover:scale-[1.02] bg-gradient-to-br ${card.color} overflow-hidden group border border-white/10`}>
-        <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10"></div>
-        <div className="absolute bottom-0 left-0 w-24 h-24 bg-black/20 rounded-full blur-xl -ml-5 -mb-5"></div>
-
-        <div className="relative z-10 flex flex-col justify-between h-full">
-          <div className="flex justify-between items-start">
-            <h3 className="font-semibold tracking-wider text-white/90">{card.name || 'My Card'}</h3>
-            <span className="font-bold italic text-lg opacity-80">{type}</span>
-          </div>
-          <div>
-            <div className="font-mono text-xl tracking-widest mb-2 flex items-center group-hover:text-white text-white/80 transition-colors">
-              {card.number ? formatCardNumber(card.number).replace(/\d(?=\d{4})/g, "•") : '•••• •••• •••• ••••'}
-            </div>
-            <div className="flex justify-between text-sm text-white/70">
-              <span className="uppercase tracking-widest">{card.holder || 'NAME'}</span>
-              <span className="font-mono">{card.expiry || 'MM/YY'}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
   return (
     <div className="space-y-4 animate-in fade-in h-full flex flex-col">
       <div className="flex justify-between items-center mb-4">
-        <h1 className="text-2xl font-bold text-[var(--text)]">{t('cards')}</h1>
+        <h1 className="font-display text-[26px] font-extrabold tracking-tight text-[var(--text)] sm:text-3xl">{t('cards')}</h1>
         <Button onClick={() => handleOpenModal()} icon={Plus}>{t('addCard')}</Button>
       </div>
 
@@ -3572,7 +3573,7 @@ const CardManager = () => {
         {filteredCards.length === 0 ? (
           <div className="text-center text-[var(--text-muted)] py-10">{t('noData')}</div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {filteredCards.map(card => <VisualCard key={card.id} card={card} onClick={() => setDetailCard(card)} />)}
           </div>
         )}
@@ -3583,48 +3584,23 @@ const CardManager = () => {
           <div className="space-y-4">
             <VisualCard card={detailCard} />
 
-            <div className="space-y-3">
+            <div>
               {[
-                { label: t('cardNumber'), value: detailCard.number ? formatCardNumber(detailCard.number) : '', mask: '•••• •••• •••• ••••', copyValue: detailCard.number },
-                { label: t('cvv'), value: detailCard.cvv, mask: '•••', copyValue: detailCard.cvv },
-                { label: t('pin'), value: detailCard.pin, mask: '••••', copyValue: detailCard.pin },
+                { label: t('cardNumber'), value: detailCard.number ? formatCardNumber(detailCard.number) : '', mask: '•••• •••• •••• ••••' },
+                { label: t('cvv'), value: detailCard.cvv, mask: '•••' },
+                { label: t('pin'), value: detailCard.pin, mask: '••••' },
               ].map((field) => (
-                <div key={field.label} className="rounded-2xl border border-white/8 bg-black/10 px-3 py-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--text-muted)]">{field.label}</p>
-                  <div className="mt-1">
-                    {field.value ? (
-                      <SecretText
-                        text={field.value}
-                        mask={field.mask}
-                        textClassName="text-base font-semibold"
-                        toggleClassName="rounded-full border border-white/8 bg-white/5 p-1.5"
-                        copyClassName="rounded-full border border-white/8 bg-white/5 p-1.5"
-                      />
-                    ) : (
-                      <span className="text-sm text-[var(--text-muted)]">—</span>
-                    )}
-                  </div>
-                </div>
+                <DetailField key={field.label} label={field.label}>
+                  {field.value
+                    ? <SecretText text={field.value} mask={field.mask} containerClassName="-my-1" textClassName="min-w-0 flex-1 text-lg font-semibold" toggleClassName="flex h-11 w-11 items-center justify-center" copyClassName="-mr-2.5 flex h-11 w-11 items-center justify-center" />
+                    : '—'}
+                </DetailField>
               ))}
             </div>
 
-            <div className="flex flex-col gap-2 pt-1 sm:flex-row">
-              <button
-                type="button"
-                onClick={() => { const card = detailCard; setDetailCard(null); handleOpenModal(card); }}
-                className="inline-flex w-full flex-1 items-center justify-center gap-1.5 rounded-full border border-white/8 bg-white/5 px-4 py-2 text-[11px] font-medium text-[var(--text-muted)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)] sm:w-auto"
-              >
-                <Edit size={14} className="text-sky-400" />
-                <span>Editar</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => { const id = detailCard.id; setDetailCard(null); handleDelete(id); }}
-                className="inline-flex w-full flex-1 items-center justify-center gap-1.5 rounded-full border border-white/8 bg-white/5 px-4 py-2 text-[11px] font-medium text-[var(--text-muted)] transition-colors hover:border-[var(--danger)] hover:text-[var(--danger)] sm:w-auto"
-              >
-                <Trash size={14} className="text-rose-400" />
-                <span>Apagar</span>
-              </button>
+            <div className="flex gap-2.5">
+              <Button type="button" variant="secondary" icon={Edit} onClick={() => { const card = detailCard; setDetailCard(null); handleOpenModal(card); }} className="h-12 flex-1">{t('edit')}</Button>
+              <Button type="button" variant="danger" icon={Trash} onClick={() => { const { id } = detailCard; setDetailCard(null); handleDelete(id); }} className="h-12 flex-1">{t('delete')}</Button>
             </div>
           </div>
         )}
@@ -3637,7 +3613,7 @@ const CardManager = () => {
           <Input label={t('cardNumber')} value={formatCardNumber(form.number)} onChange={e => setForm({ ...form, number: e.target.value.replace(/\D/g, '') })} maxLength={19} required />
           <Input label={t('cardHolder')} value={form.holder} onChange={e => setForm({ ...form, holder: e.target.value.toUpperCase() })} />
 
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-3 items-end gap-3">
             <Input label={t('expiry')} value={form.expiry} onChange={e => setForm({ ...form, expiry: e.target.value })} placeholder="MM/YY" />
             <Input label={t('cvv')} type="password" value={form.cvv} onChange={e => setForm({ ...form, cvv: e.target.value.replace(/\D/g, '') })} maxLength={4} />
             <Input label={t('pin')} type="password" value={form.pin} onChange={e => setForm({ ...form, pin: e.target.value.replace(/\D/g, '') })} maxLength={6} />
@@ -3734,7 +3710,6 @@ const GlobalQuickCreateModals = () => {
   };
 
   const passwordPreview = passwordForm.url ? getFavicon(passwordForm.url) : null;
-  const cardType = getCardType(cardForm.number || '');
 
   return (
     <>
@@ -3786,31 +3761,14 @@ const GlobalQuickCreateModals = () => {
 
       <Modal isOpen={quickCreate === 'card'} onClose={() => setQuickCreate(null)} title={t('addCard')}>
         <div className="mb-6">
-          <div className={`relative h-48 rounded-2xl p-6 text-white shadow-xl bg-gradient-to-br ${cardForm.color} overflow-hidden border border-white/10`}>
-            <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10"></div>
-            <div className="relative z-10 flex flex-col justify-between h-full">
-              <div className="flex justify-between items-start">
-                <h3 className="font-semibold tracking-wider text-white/90">{cardForm.name || 'My Card'}</h3>
-                <span className="font-bold italic text-lg opacity-80">{cardType}</span>
-              </div>
-              <div>
-                <div className="font-mono text-xl tracking-widest mb-2 text-white/80">
-                  {cardForm.number ? formatCardNumber(cardForm.number).replace(/\d(?=\d{4})/g, "•") : '•••• •••• •••• ••••'}
-                </div>
-                <div className="flex justify-between text-sm text-white/70">
-                  <span className="uppercase tracking-widest">{cardForm.holder || 'NAME'}</span>
-                  <span className="font-mono">{cardForm.expiry || 'MM/YY'}</span>
-                </div>
-              </div>
-            </div>
-          </div>
+          <VisualCard card={cardForm} />
         </div>
 
         <form onSubmit={handleSaveCard} className="space-y-4">
           <Input label={t('serviceName')} value={cardForm.name} onChange={e => setCardForm({ ...cardForm, name: e.target.value })} placeholder="e.g. Personal Visa" required />
           <Input label={t('cardNumber')} value={formatCardNumber(cardForm.number)} onChange={e => setCardForm({ ...cardForm, number: e.target.value.replace(/\D/g, '') })} maxLength={19} required />
           <Input label={t('cardHolder')} value={cardForm.holder} onChange={e => setCardForm({ ...cardForm, holder: e.target.value.toUpperCase() })} />
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-3 items-end gap-3">
             <Input label={t('expiry')} value={cardForm.expiry} onChange={e => setCardForm({ ...cardForm, expiry: e.target.value })} placeholder="MM/YY" />
             <Input label={t('cvv')} type="password" value={cardForm.cvv} onChange={e => setCardForm({ ...cardForm, cvv: e.target.value.replace(/\D/g, '') })} maxLength={4} />
             <Input label={t('pin')} type="password" value={cardForm.pin} onChange={e => setCardForm({ ...cardForm, pin: e.target.value.replace(/\D/g, '') })} maxLength={6} />
@@ -3878,7 +3836,6 @@ const GlobalQuickEditModals = () => {
   };
 
   const passwordPreview = passwordForm?.url ? getFavicon(passwordForm.url) : null;
-  const cardType = getCardType(cardForm?.number || '');
 
   return (
     <>
@@ -3920,31 +3877,14 @@ const GlobalQuickEditModals = () => {
         {cardForm && (
           <>
             <div className="mb-6">
-              <div className={`relative h-48 rounded-2xl p-6 text-white shadow-xl bg-gradient-to-br ${cardForm.color} overflow-hidden border border-white/10`}>
-                <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10"></div>
-                <div className="relative z-10 flex flex-col justify-between h-full">
-                  <div className="flex justify-between items-start">
-                    <h3 className="font-semibold tracking-wider text-white/90">{cardForm.name || 'My Card'}</h3>
-                    <span className="font-bold italic text-lg opacity-80">{cardType}</span>
-                  </div>
-                  <div>
-                    <div className="font-mono text-xl tracking-widest mb-2 text-white/80">
-                      {cardForm.number ? formatCardNumber(cardForm.number).replace(/\d(?=\d{4})/g, "•") : '•••• •••• •••• ••••'}
-                    </div>
-                    <div className="flex justify-between text-sm text-white/70">
-                      <span className="uppercase tracking-widest">{cardForm.holder || 'NAME'}</span>
-                      <span className="font-mono">{cardForm.expiry || 'MM/YY'}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <VisualCard card={cardForm} />
             </div>
 
             <form onSubmit={handleSaveCard} className="space-y-4">
               <Input label={t('serviceName')} value={cardForm.name} onChange={e => setCardForm({ ...cardForm, name: e.target.value })} placeholder="e.g. Personal Visa" required />
               <Input label={t('cardNumber')} value={formatCardNumber(cardForm.number)} onChange={e => setCardForm({ ...cardForm, number: e.target.value.replace(/\D/g, '') })} maxLength={19} required />
               <Input label={t('cardHolder')} value={cardForm.holder} onChange={e => setCardForm({ ...cardForm, holder: e.target.value.toUpperCase() })} />
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-3 items-end gap-3">
                 <Input label={t('expiry')} value={cardForm.expiry} onChange={e => setCardForm({ ...cardForm, expiry: e.target.value })} placeholder="MM/YY" />
                 <Input label={t('cvv')} type="password" value={cardForm.cvv} onChange={e => setCardForm({ ...cardForm, cvv: e.target.value.replace(/\D/g, '') })} maxLength={4} />
                 <Input label={t('pin')} type="password" value={cardForm.pin} onChange={e => setCardForm({ ...cardForm, pin: e.target.value.replace(/\D/g, '') })} maxLength={6} />
@@ -3971,6 +3911,14 @@ const GlobalQuickEditModals = () => {
   );
 };
 
+// Unbiased random index from the browser's cryptographic generator.
+const randomIndex = (size) => {
+  const limit = Math.floor(0x100000000 / size) * size;
+  const buffer = new Uint32Array(1);
+  do crypto.getRandomValues(buffer); while (buffer[0] >= limit);
+  return buffer[0] % size;
+};
+
 const PasswordGenerator = () => {
   const { t, copyToClipboard, showToast } = useContext(AppContext);
   const [length, setLength] = useState(16);
@@ -3992,7 +3940,7 @@ const PasswordGenerator = () => {
 
     let pwd = '';
     for (let i = 0; i < length; i++) {
-      pwd += chars.charAt(Math.floor(Math.random() * chars.length));
+      pwd += chars.charAt(randomIndex(chars.length));
     }
     setGenerated(pwd);
   }, [length, opts]);
@@ -4031,27 +3979,34 @@ const PasswordGenerator = () => {
 
   return (
     <div className="space-y-6 animate-in fade-in max-w-2xl mx-auto pb-20">
-      <h1 className="text-2xl font-bold text-[var(--text)]">{t('generator')}</h1>
+      <h1 className="font-display text-[26px] font-extrabold tracking-tight text-[var(--text)] sm:text-3xl">{t('generator')}</h1>
 
-      <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-sm">
-        <div className="relative mb-6">
-          <div className="bg-[var(--bg)] border border-[var(--border)] rounded-xl p-4 font-mono text-center text-2xl text-[var(--text)] break-all tracking-wider min-h-[4rem] flex items-center justify-center">
-            {generated || '---'}
+      <div>
+        <div className="mb-3 rounded-3xl bg-[var(--surface)] p-5">
+          <div className="flex min-h-[110px] items-center">
+            <p className="w-full break-all font-mono text-[28px] font-semibold leading-tight text-[var(--text)]">{generated ? <ColoredSecret text={generated} /> : '---'}</p>
           </div>
-          <div className="absolute -bottom-1 left-0 w-full h-1 bg-[var(--surface-hover)] rounded-full overflow-hidden">
-            <div className={`h-full transition-all duration-300 ${strength.color}`} style={{ width: `${(strength.score / 5) * 100}%` }}></div>
+          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-[var(--surface-hover)]">
+            <div className={`h-full rounded-full transition-all duration-300 ${strength.color}`} style={{ width: `${(strength.score / 5) * 100}%` }} />
+          </div>
+          <div className="mt-2.5 flex flex-wrap justify-between gap-x-4 text-sm text-[var(--text-muted)]">
+            <span>{t(strength.label)}</span>
+            <span className="flex gap-4">
+              <span style={{ color: 'var(--pv-digit)' }}>{t('numbers').replace(/ \(.*/, '')}</span>
+              <span style={{ color: 'var(--pv-symbol)' }}>{t('symbols').replace(/ \(.*/, '')}</span>
+            </span>
           </div>
         </div>
 
         <div className="flex space-x-3 mb-8">
-          <Button onClick={generate} icon={RefreshCw} className="flex-1 py-3">{t('generate')}</Button>
-          <Button onClick={() => copyToClipboard(generated)} variant="secondary" icon={Copy} className="flex-1 py-3">{t('copy')}</Button>
+          <Button onClick={() => copyToClipboard(generated)} icon={Copy} className="h-[52px] flex-1">{t('copy')}</Button>
+          <Button onClick={generate} variant="secondary" icon={RefreshCw} className="h-[52px] flex-1">{t('generate')}</Button>
         </div>
 
         {/* AI Generator Section */}
-        <div className="mb-8 p-4 rounded-xl border border-purple-500/30 bg-gradient-to-br from-purple-500/5 to-pink-500/5">
-          <h3 className="text-sm font-semibold flex items-center mb-3 text-purple-500">
-            <Sparkles size={16} className="mr-2" /> {t('smartPassphrase')}
+        <div className="mb-8 rounded-3xl bg-[var(--surface)] p-5">
+          <h3 className="mb-3 flex items-center font-display text-lg font-bold text-[var(--text)]">
+            {t('smartPassphrase')}
           </h3>
           <div className="flex space-x-2">
             <input
@@ -4059,13 +4014,14 @@ const PasswordGenerator = () => {
               placeholder={t('themePrompt')}
               value={themePrompt}
               onChange={e => setThemePrompt(e.target.value)}
-              className="flex-1 bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm"
+              className="h-12 min-w-0 flex-1 rounded-2xl bg-[var(--surface-hover)] px-4 text-base text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
               onKeyDown={(e) => e.key === 'Enter' && handleSmartPassphrase()}
             />
             <Button
               onClick={handleSmartPassphrase}
               disabled={isGeneratingAI || !themePrompt}
-              className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 border-none px-4 text-white shadow-lg shadow-purple-500/20"
+              aria-label={t('smartPassphrase')}
+              className="h-12"
             >
               {isGeneratingAI ? <Loader2 size={18} className="animate-spin" /> : <Sparkles size={18} />}
             </Button>
@@ -4087,18 +4043,18 @@ const PasswordGenerator = () => {
             <input type="range" min="8" max="64" value={length} onChange={e => setLength(Number(e.target.value))} className="w-full accent-[var(--primary)]" />
           </div>
 
-          <div className="space-y-3">
+          <div className="relative">
             {[
               { id: 'upper', label: t('uppercase') },
               { id: 'lower', label: t('lowercase') },
               { id: 'numbers', label: t('numbers') },
               { id: 'symbols', label: t('symbols') }
             ].map(opt => (
-              <label key={opt.id} className="flex items-center space-x-3 cursor-pointer group">
-                <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${opts[opt.id] ? 'bg-[var(--primary)] border-[var(--primary)] text-white' : 'border-[var(--text-muted)] text-transparent group-hover:border-[var(--primary)]'}`}>
+              <label key={opt.id} className="group flex min-h-[52px] cursor-pointer flex-row-reverse items-center justify-between gap-3 border-b border-[var(--border)]">
+                <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors group-focus-within:ring-2 group-focus-within:ring-[var(--text)] ${opts[opt.id] ? 'bg-[var(--primary)] border-[var(--primary)] text-[var(--on-primary)]' : 'border-[var(--text-muted)] text-transparent group-hover:border-[var(--primary)]'}`}>
                   <Check size={14} />
                 </div>
-                <input type="checkbox" className="hidden" checked={opts[opt.id]} onChange={() => {
+                <input type="checkbox" className="sr-only" checked={opts[opt.id]} onChange={() => {
                   const newOpts = { ...opts, [opt.id]: !opts[opt.id] };
                   if (!Object.values(newOpts).some(Boolean)) return; // Prevent unchecking all
                   setOpts(newOpts);
@@ -4767,7 +4723,7 @@ const SettingsScreen = () => {
         <h2 className="text-lg font-semibold text-[var(--text)] flex items-center"><Globe size={20} className="mr-2 text-[var(--primary)]" /> {t('language')}</h2>
         <div className="grid grid-cols-3 gap-3">
           {['pt', 'en', 'es'].map(l => (
-            <button key={l} onClick={() => setLang(l)} className={`py-2 px-4 rounded-xl border text-sm font-medium uppercase transition-all ${lang === l ? 'border-[var(--primary)] bg-[var(--primary)] text-white' : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-hover)]'}`}>
+            <button key={l} onClick={() => setLang(l)} className={`py-2 px-4 rounded-xl border text-sm font-medium uppercase transition-all ${lang === l ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--on-primary)]' : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-hover)]'}`}>
               {l === 'pt' ? 'Português' : l === 'en' ? 'English' : 'Español'}
             </button>
           ))}
@@ -5233,8 +5189,10 @@ const MainLayout = () => {
     }
   }, [activeTab, cards, categories, globalTerms, passwords, setActiveTab]);
 
+  const [addOpen, setAddOpen] = useState(false);
+
   const navItems = [
-    { id: 'dashboard', icon: LayoutDashboard, label: t('dashboard') },
+    { id: 'dashboard', icon: House, label: t('dashboard') },
     { id: 'passwords', icon: Key, label: t('passwords') },
     { id: 'cards', icon: CreditCard, label: t('cards') },
     { id: 'generator', icon: Hash, label: t('generator') },
@@ -5259,6 +5217,10 @@ const MainLayout = () => {
 
     const registerBackButton = async () => {
       listenerHandle = await CapacitorApp.addListener('backButton', () => {
+        if (addOpen) {
+          setAddOpen(false);
+          return;
+        }
         if (quickCreate) {
           setQuickCreate(null);
           return;
@@ -5292,30 +5254,31 @@ const MainLayout = () => {
         listenerHandle.remove();
       }
     };
-  }, [activeTab, quickCreate, quickEdit, setActiveTab, setQuickCreate, setQuickEdit, triggerScreenBackHandler]);
+  }, [activeTab, addOpen, quickCreate, quickEdit, setActiveTab, setQuickCreate, setQuickEdit, triggerScreenBackHandler]);
 
   return (
     <div className="flex h-screen bg-[var(--bg)] text-[var(--text)] overflow-hidden font-sans">
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-64 border-r border-[var(--border)] bg-[var(--surface)]">
-        <div className="p-6 flex items-center space-x-3 text-[var(--primary)]">
-          <Shield size={28} />
-          <span className="text-xl font-bold tracking-wide text-[var(--text)]">PassVault</span>
+      <aside className="hidden md:flex flex-col w-64 bg-[var(--surface)]">
+        <div className="flex items-center gap-3 px-6 py-6">
+          <AppLogo />
+          <span className="font-display text-[21px] font-extrabold text-[var(--text)]">PassVault</span>
         </div>
         <div className="px-4 pb-2">
-          <div className="flex items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg)]/70 px-3 py-2.5">
+          <div className="flex items-center gap-2 h-12 rounded-2xl bg-[var(--bg)] px-4">
             <Search size={16} className="shrink-0 text-[var(--text-muted)]" />
             <input
               value={globalSearch}
               onChange={(e) => setGlobalSearch(e.target.value)}
               placeholder={t('search')}
-              className="w-full bg-transparent text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] outline-none"
+              aria-label={t('search')}
+              className="w-full min-w-0 bg-transparent text-base text-[var(--text)] placeholder:text-[var(--text-muted)] outline-none"
             />
           </div>
         </div>
-        <nav className="flex-1 px-4 space-y-2 mt-4">
+        <nav className="flex-1 px-4 space-y-1 mt-4">
           {navItems.map(item => (
-            <button key={item.id} onClick={() => setActiveTab(item.id)} className={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all ${activeTab === item.id ? 'bg-[var(--primary)] text-white shadow-md' : 'text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'}`}>
+            <button key={item.id} onClick={() => setActiveTab(item.id)} className={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all ${activeTab === item.id ? 'bg-[var(--surface-hover)] text-[var(--text)]' : 'text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'}`}>
               <item.icon size={20} />
               <span className="font-medium">{item.label}</span>
             </button>
@@ -5332,22 +5295,22 @@ const MainLayout = () => {
       {/* Main Content Area */}
       <main className="flex-1 flex min-h-0 flex-col h-full relative">
         {/* Mobile Header */}
-        <header className="md:hidden flex items-center justify-between p-4 border-b border-[var(--border)] bg-[var(--surface)] sticky top-0 z-20">
-          <div className="flex items-center space-x-2 text-[var(--primary)]">
-            <Shield size={24} />
-            <span className="text-lg font-bold text-[var(--text)]">PassVault</span>
-          </div>
-          <button onClick={handleLock} className="text-[var(--text-muted)] p-2"><LogOut size={20} /></button>
+        <header className="sticky top-0 z-20 flex items-center gap-2.5 bg-[var(--bg)] pb-1 pl-4 pr-2 pt-3 md:hidden">
+          <AppLogo />
+          <span className="flex-1 font-display text-xl font-extrabold text-[var(--text)]">PassVault</span>
+          <button type="button" onClick={() => setActiveTab('settings')} aria-label={t('settings')} aria-current={activeTab === 'settings' ? 'page' : undefined} className={`${ICON_BUTTON} ${activeTab === 'settings' ? '!text-[var(--primary)]' : ''}`}><Settings size={22} /></button>
+          <button type="button" onClick={handleLock} aria-label={t('logout')} className={ICON_BUTTON}><Lock size={22} /></button>
         </header>
 
-        <div className="md:hidden px-4 pt-4">
-          <div className="flex items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5">
+        <div className="md:hidden px-4 pt-2">
+          <div className="flex h-[52px] items-center gap-3 rounded-2xl bg-[var(--surface)] px-4">
             <Search size={16} className="shrink-0 text-[var(--text-muted)]" />
             <input
               value={globalSearch}
               onChange={(e) => setGlobalSearch(e.target.value)}
               placeholder={t('search')}
-              className="w-full bg-transparent text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] outline-none"
+              aria-label={t('search')}
+              className="w-full min-w-0 bg-transparent text-base text-[var(--text)] placeholder:text-[var(--text-muted)] outline-none"
             />
           </div>
         </div>
@@ -5361,17 +5324,28 @@ const MainLayout = () => {
         </div>
 
         {/* Mobile Bottom Nav */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-[var(--surface)]/90 backdrop-blur-lg border-t border-[var(--border)] flex justify-around p-2 pb-safe z-30">
-          {navItems.map(item => (
-            <button key={item.id} onClick={() => setActiveTab(item.id)} className={`flex flex-col items-center justify-center p-2 min-w-[4rem] rounded-xl transition-colors ${activeTab === item.id ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]'}`}>
-              <div className={`p-1.5 rounded-full mb-1 ${activeTab === item.id ? 'bg-[var(--primary)]/10' : ''}`}>
-                <item.icon size={20} />
-              </div>
-              <span className="text-[10px] font-medium">{item.label}</span>
-            </button>
+        <nav className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-between bg-[var(--surface)] px-3.5 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] md:hidden">
+          {navItems.filter((item) => item.id !== 'settings').map((item, index) => (
+            <React.Fragment key={item.id}>
+              {index === 2 && (
+                <button type="button" onClick={() => setAddOpen(true)} aria-label={t('quickActions')} className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--primary)] text-[var(--on-primary)]">
+                  <Plus size={28} strokeWidth={2.4} />
+                </button>
+              )}
+              <button type="button" onClick={() => setActiveTab(item.id)} aria-current={activeTab === item.id ? 'page' : undefined} className={`flex h-14 min-w-[58px] flex-col items-center justify-center gap-1 whitespace-nowrap transition-colors ${activeTab === item.id ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]'}`}>
+                <item.icon size={22} />
+                <span className="text-xs font-semibold">{item.label}</span>
+              </button>
+            </React.Fragment>
           ))}
         </nav>
       </main>
+      <Modal isOpen={addOpen} onClose={() => setAddOpen(false)} title={t('quickActions')}>
+        <div className="space-y-2.5">
+          <Button type="button" icon={Key} onClick={() => { setAddOpen(false); setQuickCreate('password'); }} className="h-[52px] w-full">{t('addPassword')}</Button>
+          <Button type="button" variant="secondary" icon={CreditCard} onClick={() => { setAddOpen(false); setQuickCreate('card'); }} className="h-[52px] w-full">{t('addCard')}</Button>
+        </div>
+      </Modal>
       <GlobalQuickCreateModals />
       <GlobalQuickEditModals />
     </div>
