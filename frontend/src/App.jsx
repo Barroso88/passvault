@@ -3825,6 +3825,23 @@ const useMediaQuery = (query) => {
   return matches;
 };
 
+// While another category closes above it, keeps this one where it is on the screen instead of sliding away.
+const holdCategoryInPlace = (scroller, name) => {
+  const category = document.getElementById(`category-${name}`);
+  if (!scroller || !category) return;
+  const top = category.getBoundingClientRect().top;
+  const until = performance.now() + 420; // slightly longer than the .pv-cat-body transition
+  const release = new AbortController();
+  ['pointerdown', 'wheel', 'touchstart'].forEach((type) => scroller.addEventListener(type, () => release.abort(), { passive: true, signal: release.signal }));
+  const follow = () => {
+    if (release.signal.aborted) return;
+    scroller.scrollTop += category.getBoundingClientRect().top - top;
+    if (performance.now() < until) requestAnimationFrame(follow);
+    else release.abort();
+  };
+  requestAnimationFrame(follow);
+};
+
 const PasswordManager = () => {
   const { passwords, setPasswords, cards, categories, setCategories, syncVault, t, showToast, globalSearch, registerScreenBackHandler, markUsed } = useContext(AppContext);
   const isWide = useMediaQuery('(min-width: 1024px)');
@@ -3832,7 +3849,7 @@ const PasswordManager = () => {
   const [focusCategory, setFocusCategory] = useState(() => sessionStorage.getItem(PASSWORDS_PENDING_CATEGORY_KEY) || null);
   const [view, setView] = useState('categories'); // 'categories' | 'all' | 'favorites'
   const scrollerRef = useRef(null);
-  const [openCategories, setOpenCategories] = useState(() => new Set(focusCategory ? [focusCategory] : []));
+  const [openCategory, setOpenCategory] = useState(focusCategory); // only one at a time
   const [detailItem, setDetailItem] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
@@ -3860,6 +3877,7 @@ const PasswordManager = () => {
     if (!focusCategory) return;
     sessionStorage.removeItem(PASSWORDS_PENDING_CATEGORY_KEY);
     document.getElementById(`category-${focusCategory}`)?.scrollIntoView({ block: 'center' });
+    holdCategoryInPlace(scrollerRef.current, focusCategory);
   }, [focusCategory]);
 
   const matches = useMemo(() => {
@@ -3893,12 +3911,12 @@ const PasswordManager = () => {
       setView('categories');
       return true;
     }
-    if (openCategories.size) {
-      setOpenCategories(new Set());
+    if (openCategory) {
+      setOpenCategory(null);
       return true;
     }
     return false;
-  }), [registerScreenBackHandler, detailItem, isModalOpen, isCatModalOpen, view, openCategories]);
+  }), [registerScreenBackHandler, detailItem, isModalOpen, isCatModalOpen, view, openCategory]);
 
 
   const handleOpenModal = (item = null, category = 'Other') => {
@@ -4000,7 +4018,7 @@ const PasswordManager = () => {
       }));
       setCategories(nextCategories);
       setPasswords(prev => prev.map(p => p.category === editingCategory.name ? { ...p, category: trimmed } : p));
-      setOpenCategories((current) => new Set([...current].map((name) => (name === editingCategory.name ? trimmed : name))));
+      setOpenCategory((current) => (current === editingCategory.name ? trimmed : current));
       const nextPasswords = passwords.map(p => p.category === editingCategory.name ? { ...p, category: trimmed } : p);
       persistVault(nextCategories, nextPasswords).catch(error => {
         showToast('Não foi possível gravar a alteração da pasta.');
@@ -4012,7 +4030,7 @@ const PasswordManager = () => {
       setCategories(nextCategories);
       setView('categories');
       setFocusCategory(trimmed);
-      setOpenCategories((current) => new Set(current).add(trimmed));
+      setOpenCategory(trimmed);
       persistVault(nextCategories, passwords).catch(error => {
         showToast('Não foi possível gravar a nova pasta.');
         console.error(error);
@@ -4055,11 +4073,10 @@ const PasswordManager = () => {
   const shown = view === 'favorites' ? matches.filter((item) => item.favorite) : matches;
   const openItem = detailItem ? activePasswords.find((item) => item.id === detailItem.id) || null : null;
   const panelItem = openItem || (view === 'categories' ? null : shown[0]) || null;
-  const toggleCategory = (name) => setOpenCategories((current) => {
-    const next = new Set(current);
-    if (!next.delete(name)) next.add(name);
-    return next;
-  });
+  const toggleCategory = (name) => {
+    if (openCategory && openCategory !== name) holdCategoryInPlace(scrollerRef.current, name);
+    setOpenCategory(openCategory === name ? null : name);
+  };
   const openDetail = (item) => {
     markUsed(item.id);
     setDetailItem(item);
@@ -4082,7 +4099,7 @@ const PasswordManager = () => {
   const renderCategory = ({ cat, items }) => {
     const tone = getCategoryTone(categories, cat.name);
     const menuOpen = folderMenu === cat.name;
-    const expanded = globalTerms.length > 0 || openCategories.has(cat.name);
+    const expanded = globalTerms.length > 0 || openCategory === cat.name;
     const menuItem = 'flex min-h-[48px] w-full items-center gap-3 px-4 text-left text-[15px] font-medium hover:bg-[var(--surface-hover)]';
     const run = (action) => () => { setFolderMenu(null); action(); };
     return (
