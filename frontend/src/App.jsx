@@ -143,11 +143,21 @@ const TRANSLATIONS = {
     copy: 'Copiar',
     copied: 'Copiado!',
     generate: 'Gerar',
-    length: 'Comprimento',
-    uppercase: 'Letras Maiúsculas (A-Z)',
-    lowercase: 'Letras Minúsculas (a-z)',
-    numbers: 'Números (0-9)',
-    symbols: 'Símbolos (!@#$)',
+    genLength: 'Tamanho',
+    genCharacters: 'caracteres',
+    genTypes: 'Que caracteres usar',
+    genUpper: 'Maiúsculas',
+    genLower: 'Minúsculas',
+    genNumbers: 'Números',
+    genSymbols: 'Símbolos',
+    genSave: 'Guardar como nova password',
+    genPhrase: 'Frase fácil de memorizar',
+    genPhraseTheme: 'Tema, ex.: viagens',
+    genPhraseCreate: 'Criar',
+    genKeepOne: 'Tem de ficar pelo menos um tipo de caracteres.',
+    genPhraseLocal: 'IA indisponível. A frase foi criada neste dispositivo.',
+    genLess: 'Menos um',
+    genMore: 'Mais um',
     cardNumber: 'Número do Cartão',
     cardHolder: 'Nome do Titular',
     expiry: 'Validade (MM/AA)',
@@ -183,8 +193,6 @@ const TRANSLATIONS = {
     smartFill: 'Autopreencher (IA)',
     smartFillShort: 'Sugerir',
     generateShort: 'Gerar',
-    smartPassphrase: '✨ Passphrase Temática',
-    themePrompt: 'Tema (ex: Espaço, Cinema)',
     generating: 'A gerar...',
     loginWithBiometrics: 'Entrar com biometria',
     registerBiometrics: 'Registar Biometria',
@@ -315,11 +323,21 @@ const TRANSLATIONS = {
     copy: 'Copy',
     copied: 'Copied!',
     generate: 'Generate',
-    length: 'Length',
-    uppercase: 'Uppercase (A-Z)',
-    lowercase: 'Lowercase (a-z)',
-    numbers: 'Numbers (0-9)',
-    symbols: 'Symbols (!@#$)',
+    genLength: 'Length',
+    genCharacters: 'characters',
+    genTypes: 'Characters to use',
+    genUpper: 'Uppercase',
+    genLower: 'Lowercase',
+    genNumbers: 'Numbers',
+    genSymbols: 'Symbols',
+    genSave: 'Save as a new password',
+    genPhrase: 'Phrase that is easy to remember',
+    genPhraseTheme: 'Theme, e.g. travel',
+    genPhraseCreate: 'Create',
+    genKeepOne: 'At least one type of character has to stay on.',
+    genPhraseLocal: 'AI unavailable. The phrase was created on this device.',
+    genLess: 'One less',
+    genMore: 'One more',
     cardNumber: 'Card Number',
     cardHolder: 'Cardholder Name',
     expiry: 'Expiry (MM/YY)',
@@ -355,8 +373,6 @@ const TRANSLATIONS = {
     smartFill: 'Smart Fill (AI)',
     smartFillShort: 'Suggest',
     generateShort: 'Generate',
-    smartPassphrase: '✨ Thematic Passphrase',
-    themePrompt: 'Theme (e.g., Space, Movies)',
     generating: 'Generating...',
     loginWithBiometrics: 'Sign in with Biometrics',
     registerBiometrics: 'Register Biometrics',
@@ -487,11 +503,21 @@ const TRANSLATIONS = {
     copy: 'Copiar',
     copied: '¡Copiado!',
     generate: 'Generar',
-    length: 'Longitud',
-    uppercase: 'Mayúsculas (A-Z)',
-    lowercase: 'Minúsculas (a-z)',
-    numbers: 'Números (0-9)',
-    symbols: 'Símbolos (!@#$)',
+    genLength: 'Longitud',
+    genCharacters: 'caracteres',
+    genTypes: 'Qué caracteres usar',
+    genUpper: 'Mayúsculas',
+    genLower: 'Minúsculas',
+    genNumbers: 'Números',
+    genSymbols: 'Símbolos',
+    genSave: 'Guardar como nueva contraseña',
+    genPhrase: 'Frase fácil de recordar',
+    genPhraseTheme: 'Tema, ej.: viajes',
+    genPhraseCreate: 'Crear',
+    genKeepOne: 'Debe quedar al menos un tipo de caracteres.',
+    genPhraseLocal: 'IA no disponible. La frase se creó en este dispositivo.',
+    genLess: 'Uno menos',
+    genMore: 'Uno más',
     cardNumber: 'Número de Tarjeta',
     cardHolder: 'Titular de la Tarjeta',
     expiry: 'Caducidad (MM/AA)',
@@ -527,8 +553,6 @@ const TRANSLATIONS = {
     smartFill: 'Autocompletar (IA)',
     smartFillShort: 'Sugerir',
     generateShort: 'Generar',
-    smartPassphrase: '✨ Frase de Contraseña Temática',
-    themePrompt: 'Tema (ej: Espacio, Cine)',
     generating: 'Generando...',
     loginWithBiometrics: 'Entrar con Biometría',
     registerBiometrics: 'Registrar Biometría',
@@ -1448,6 +1472,8 @@ const AppProvider = ({ children }) => {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [globalSearch, setGlobalSearch] = useState('');
   const [quickCreate, setQuickCreate] = useState(null);
+  // Generated password to start the next "new password" form with.
+  const [draftPassword, setDraftPassword] = useState('');
   const [quickEdit, setQuickEdit] = useState(null);
   const [toast, setToast] = useState(null);
   const screenBackHandlerRef = useRef(null);
@@ -1660,7 +1686,7 @@ const AppProvider = ({ children }) => {
     passwords, setPasswords, cards, setCards,
     activeTab, setActiveTab,
     globalSearch, setGlobalSearch,
-    quickCreate, setQuickCreate,
+    quickCreate, setQuickCreate, draftPassword, setDraftPassword,
     quickEdit, setQuickEdit,
     nativeBiometricsEnabled, setNativeBiometricsEnabled,
     registerScreenBackHandler,
@@ -1721,19 +1747,35 @@ const getHostname = (url = '') => {
   }
 };
 
-const buildFallbackPassphrase = (themePrompt = '') => {
-  const rawWords = normalizeText(themePrompt)
-    .split(/[^a-z0-9]+/i)
-    .map(word => word.trim())
-    .filter(word => word.length > 3 && !['para', 'com', 'uma', 'tema', 'tema', 'the', 'and', 'for', 'with'].includes(word));
+// Short words without accents, so a phrase types the same on any keyboard.
+const PHRASE_WORDS = `
+  abelha abrigo acorde aldeia alecrim alface almofada amora ancora andorinha anel anzol apito aquario arado areia
+  armario arroz asa atlas aveia avenida azeite azulejo bacia balde baleia banco bandeira barco barro batata
+  baunilha beijo berlinde bigode bilhete bola bolota bosque botao brisa bronze bule bussola cabana cabide cacau
+  cadeira caderno caixa calhau camelo campo canela caneta canoa capa caracol caravela carimbo carvalho casaco
+  castelo cavalo cebola cegonha cereja cesto chapeu chave chinelo chuva cidra cinza cisne clarim cobre coelho
+  cometa concha coral corda cortina corvo cravo cristal cubo damasco dedal degrau delta diamante disco dragao duna
+  eco eixo elefante enxada escada escudo espelho espiga esponja estante estrela falcao farol favo feijao ferro
+  figo fita flauta flecha floresta foca fogueira folha forno fraga funil furacao gaivota galo ganso garfo gaveta
+  gelo girafa girassol globo golfinho gralha granito grilo groselha gruta harpa hera horta iglu ilha janela
+  jangada jardim jarra jasmim javali joaninha lagarto lago lampada lanterna laranja leme lenha leque limao lince
+  linho lirio livro lobo lontra louro lua lupa luva macaco madeira malha manta mapa marfim martelo melro mesa
+  milho mocho moinho montanha morango mosaico musgo navio neve ninho nogueira novelo nuvem oceano oliveira onda
+  orvalho ostra ouro ovelha padaria palha panda papel pardal pedra pena pente pera piano pinhal pipoca pirata
+  planeta poco pomar ponte porto prata prego quadro queijo quinta radio raiz raposa rebanho relva remo rio rocha
+  roda roma rubi sabao safira sal sapato serra sino sobreiro sofa sombra tambor tapete tartaruga telhado tigre
+  tijolo tinta tomate torre trevo trigo trilho tulipa uva vale varanda vela veludo vento vespa viola violino
+  vulcao xadrez zebra
+`.trim().split(/\s+/);
 
-  const seeds = rawWords.slice(0, 4);
-  const defaults = ['Chave', 'Segura', 'Nuvem', 'Lisboa'];
-  const chosen = (seeds.length ? seeds : defaults).map(word => word.charAt(0).toUpperCase() + word.slice(1));
-  const number = Math.floor(10 + Math.random() * 90);
-  const symbols = ['!', '@', '#', '$', '%', '&'];
-  const symbol = symbols[Math.floor(Math.random() * symbols.length)];
-  return `${chosen.join('-')}-${number}${symbol}`;
+// The theme alone would be easy to guess, so the strength comes from four words drawn at random.
+const buildFallbackPassphrase = (themePrompt = '') => {
+  const themeWord = normalizeText(themePrompt)
+    .split(/[^a-z0-9]+/i)
+    .find((word) => word.length > 3 && !['para', 'tema', 'with'].includes(word));
+  const drawn = Array.from({ length: 4 }, () => PHRASE_WORDS[randomIndex(PHRASE_WORDS.length)]);
+  const words = [themeWord, ...drawn].filter(Boolean).map((word) => word.charAt(0).toUpperCase() + word.slice(1));
+  return `${words.join('-')}-${10 + randomIndex(90)}${'!@#$%&'.charAt(randomIndex(6))}`;
 };
 
 const inferUrlFallback = (title = '', url = '') => {
@@ -4276,17 +4318,19 @@ const CardManager = () => {
 };
 
 const GlobalQuickCreateModals = () => {
-  const { quickCreate, setQuickCreate, setPasswords, setCards, t } = useContext(AppContext);
+  const { quickCreate, setQuickCreate, draftPassword, setDraftPassword, setPasswords, setCards, t } = useContext(AppContext);
   const [passwordForm, setPasswordForm] = useState({ title: '', url: '', username: '', password: '', notes: '', category: 'Other', favorite: false });
   const [cardForm, setCardForm] = useState(EMPTY_CARD);
 
   useEffect(() => {
     if (quickCreate === 'password') {
-      setPasswordForm({ title: '', url: '', username: '', password: '', notes: '', category: 'Other', favorite: false });
+      setPasswordForm({ title: '', url: '', username: '', password: draftPassword, notes: '', category: 'Other', favorite: false });
+      setDraftPassword('');
     }
     if (quickCreate === 'card') {
       setCardForm(EMPTY_CARD);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the draft is only read when the form opens
   }, [quickCreate]);
 
   if (!quickCreate) return null;
@@ -4374,36 +4418,43 @@ const randomIndex = (size) => {
   return buffer[0] % size;
 };
 
+const GENERATOR_MIN = 8;
+const GENERATOR_MAX = 64;
+const GENERATOR_TYPES = [
+  { id: 'upper', label: 'genUpper', sample: 'ABC', color: 'var(--text)', chars: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' },
+  { id: 'lower', label: 'genLower', sample: 'abc', color: 'var(--text)', chars: 'abcdefghijklmnopqrstuvwxyz' },
+  { id: 'numbers', label: 'genNumbers', sample: '123', color: 'var(--pv-digit)', chars: '0123456789' },
+  { id: 'symbols', label: 'genSymbols', sample: '#$&', color: 'var(--pv-symbol)', chars: '!@#$%^&*()_+~`|}{[]:;?><,./-=' },
+];
+
 const PasswordGenerator = () => {
-  const { t, copyToClipboard, showToast } = useContext(AppContext);
+  const { t, copyToClipboard, showToast, setDraftPassword, setQuickCreate } = useContext(AppContext);
   const [length, setLength] = useState(16);
   const [opts, setOpts] = useState({ upper: true, lower: true, numbers: true, symbols: true });
   const [generated, setGenerated] = useState('');
+  const [rolls, setRolls] = useState(0);
+  const panelRef = useRef(null);
 
   const [themePrompt, setThemePrompt] = useState('');
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const [aiFallbackNotice, setAiFallbackNotice] = useState('');
 
   const generate = useCallback(() => {
-    let chars = '';
-    if (opts.upper) chars += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    if (opts.lower) chars += 'abcdefghijklmnopqrstuvwxyz';
-    if (opts.numbers) chars += '0123456789';
-    if (opts.symbols) chars += '!@#$%^&*()_+~`|}{[]:;?><,./-=';
-
-    if (chars === '') { setGenerated(''); return; }
-
+    const sets = GENERATOR_TYPES.filter(({ id }) => opts[id]).map(({ chars }) => chars);
+    const chars = sets.join('');
+    // Draw again until every chosen type is in, so the options always match the result.
     let pwd = '';
-    for (let i = 0; i < length; i++) {
-      pwd += chars.charAt(randomIndex(chars.length));
-    }
+    do {
+      pwd = Array.from({ length }, () => chars.charAt(randomIndex(chars.length))).join('');
+    } while (!sets.every((set) => [...pwd].some((ch) => set.includes(ch))));
     setGenerated(pwd);
   }, [length, opts]);
 
   useEffect(() => { generate(); }, [generate]);
 
-  const handleSmartPassphrase = async () => {
-    if (!themePrompt) return;
+  const handleSmartPassphrase = async (event) => {
+    event.preventDefault();
+    if (!themePrompt.trim()) return;
     setIsGeneratingAI(true);
     try {
       const prompt = `Gere uma passphrase altamente segura mas fácil de memorizar baseada exclusivamente no tema: "${themePrompt}". A passphrase deve consistir em 3 a 4 palavras (separadas por hífen). DEVE conter pelo menos uma letra maiúscula, um número e um símbolo especial (ex: !@#$%). A língua deve ser adequada ao tema sugerido. Exemplo de formato: Foguete-Espacial-99!.`;
@@ -4419,105 +4470,102 @@ const PasswordGenerator = () => {
         setAiFallbackNotice('');
       } else {
         setGenerated(buildFallbackPassphrase(themePrompt));
-        setAiFallbackNotice('Modo sem IA ativo: passphrase gerada localmente.');
+        setAiFallbackNotice(t('genPhraseLocal'));
       }
-    } catch (error) {
+    } catch {
       setGenerated(buildFallbackPassphrase(themePrompt));
-      setAiFallbackNotice('Modo sem IA ativo: passphrase gerada localmente.');
-      showToast("IA indisponível, foi gerada uma alternativa local.");
+      setAiFallbackNotice(t('genPhraseLocal'));
     } finally {
+      setRolls((value) => value + 1);
       setIsGeneratingAI(false);
+      // The form sits below the display, which may be out of view on a phone.
+      panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
   };
 
-  const strength = checkPasswordStrength(generated);
+  const roll = () => { generate(); setAiFallbackNotice(''); setRolls((value) => value + 1); };
+
+  const toggleType = (id) => {
+    const next = { ...opts, [id]: !opts[id] };
+    if (!Object.values(next).some(Boolean)) { showToast(t('genKeepOne')); return; }
+    setOpts(next);
+  };
+
+  const changeLength = (value) => setLength(Math.min(GENERATOR_MAX, Math.max(GENERATOR_MIN, value)));
+  const characters = [...generated];
+  const textSize = characters.length <= 16 ? 'text-[26px] min-[380px]:text-[29px]' : characters.length <= 32 ? 'text-[23px]' : 'text-[18px]';
 
   return (
-    <div className="space-y-6 animate-in fade-in max-w-2xl mx-auto pb-20">
-      <h1 className="font-display text-[26px] font-extrabold tracking-tight text-[var(--text)] sm:text-3xl">{t('generator')}</h1>
+    <div className="mx-auto max-w-5xl pb-6 animate-in fade-in">
+      <h1 className="mb-4 font-display text-[28px] font-extrabold leading-tight tracking-tight text-[var(--text)] sm:text-3xl">{t('generator')}</h1>
 
-      <div>
-        <div className="mb-3 rounded-3xl bg-[var(--surface)] p-5">
-          <div className="flex min-h-[110px] items-center">
-            <p className="w-full break-all font-mono text-[28px] font-semibold leading-tight text-[var(--text)]">{generated ? <ColoredSecret text={generated} /> : '---'}</p>
-          </div>
-          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-[var(--surface-hover)]">
-            <div className={`h-full rounded-full transition-all duration-300 ${strength.color}`} style={{ width: `${(strength.score / 5) * 100}%` }} />
-          </div>
-          <div className="mt-2.5 flex flex-wrap justify-between gap-x-4 text-sm text-[var(--text-muted)]">
-            <span>{t(strength.label)}</span>
-            <span className="flex gap-4">
-              <span style={{ color: 'var(--pv-digit)' }}>{t('numbers').replace(/ \(.*/, '')}</span>
-              <span style={{ color: 'var(--pv-symbol)' }}>{t('symbols').replace(/ \(.*/, '')}</span>
-            </span>
-          </div>
-        </div>
-
-        <div className="flex space-x-3 mb-8">
-          <Button onClick={() => copyToClipboard(generated)} icon={Copy} className="h-[52px] flex-1">{t('copy')}</Button>
-          <Button onClick={generate} variant="secondary" icon={RefreshCw} className="h-[52px] flex-1">{t('generate')}</Button>
-        </div>
-
-        {/* AI Generator Section */}
-        <div className="mb-8 rounded-3xl bg-[var(--surface)] p-5">
-          <h3 className="mb-3 flex items-center font-display text-lg font-bold text-[var(--text)]">
-            {t('smartPassphrase')}
-          </h3>
-          <div className="flex space-x-2">
-            <input
-              type="text"
-              placeholder={t('themePrompt')}
-              value={themePrompt}
-              onChange={e => setThemePrompt(e.target.value)}
-              className="h-12 min-w-0 flex-1 rounded-2xl bg-[var(--surface-hover)] px-4 text-base text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-              onKeyDown={(e) => e.key === 'Enter' && handleSmartPassphrase()}
-            />
-            <Button
-              onClick={handleSmartPassphrase}
-              disabled={isGeneratingAI || !themePrompt}
-              aria-label={t('smartPassphrase')}
-              className="h-12"
-            >
-              {isGeneratingAI ? <Loader2 size={18} className="animate-spin" /> : <Sparkles size={18} />}
-            </Button>
-          </div>
-          {aiFallbackNotice && (
-            <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/8 px-3 py-2 text-xs text-amber-200/90 flex items-center gap-2">
-              <AlertTriangle size={14} className="shrink-0" />
-              <span>{aiFallbackNotice}</span>
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-start lg:gap-6">
+        <section ref={panelRef} className="pv-gen-panel rounded-[28px] p-3">
+          <div className="pv-gen-display rounded-[20px] px-4 pb-4 pt-3">
+            <p className={`flex min-h-[112px] items-center font-mono font-semibold leading-[1.3] text-[var(--text)] ${textSize}`}>
+              <span className="sr-only">{generated}</span>
+              <span aria-hidden="true" className="w-full break-all text-center [text-wrap:balance]">
+                {characters.map((ch, index) => (
+                  <span key={`${rolls}-${index}`} className={rolls ? 'pv-gen-char' : undefined} style={{ animationDelay: `${Math.min(index * 14, 320)}ms`, color: /\p{L}|\s/u.test(ch) ? undefined : /\d/.test(ch) ? 'var(--pv-digit)' : 'var(--pv-symbol)' }}>{ch}</span>
+                ))}
+              </span>
+            </p>
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <StrengthMeter password={generated} />
+              <span className="shrink-0 text-sm text-[var(--text-muted)]">{characters.length} {t('genCharacters')}</span>
             </div>
-          )}
-        </div>
+          </div>
 
-        <div className="space-y-6">
-          <div>
-            <div className="flex justify-between text-sm font-medium text-[var(--text)] mb-2">
-              <span>{t('length')}</span>
-              <span className="text-[var(--primary)]">{length}</span>
+          <div className="mt-3 flex gap-2.5">
+            <button type="button" onClick={() => copyToClipboard(generated)} className="pv-press flex h-14 flex-1 items-center justify-center gap-2.5 rounded-[18px] bg-white text-[17px] font-bold text-[#1a2328]"><Copy size={20} /> {t('copy')}</button>
+            <button type="button" onClick={roll} className="pv-press flex h-14 flex-1 items-center justify-center gap-2.5 rounded-[18px] bg-black/[0.18] text-[17px] font-bold text-[var(--on-primary)] shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.28)]">
+              <RefreshCw size={20} className="transition-transform duration-500 ease-out motion-reduce:transition-none" style={{ transform: `rotate(${rolls * 180}deg)` }} /> {t('generate')}
+            </button>
+          </div>
+          <button type="button" onClick={() => { setDraftPassword(generated); setQuickCreate('password'); }} className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-[16px] text-[15px] font-semibold text-[var(--on-primary)] hover:bg-black/[0.08]"><Plus size={18} /> {t('genSave')}</button>
+        </section>
+
+        <div className="space-y-5">
+          <section className="pv-well rounded-[24px] px-4 pb-3 pt-4">
+            <div className="flex items-baseline justify-between">
+              <label htmlFor="generator-length" className="text-[15px] font-semibold text-[var(--text)]">{t('genLength')}</label>
+              <output htmlFor="generator-length" className="font-display text-[28px] font-extrabold leading-none tabular-nums text-[var(--text)]">{length}</output>
             </div>
-            <input type="range" min="8" max="64" value={length} onChange={e => setLength(Number(e.target.value))} className="w-full accent-[var(--primary)]" />
-          </div>
+            <div className="mt-2 flex items-center gap-2">
+              <button type="button" onClick={() => changeLength(length - 1)} disabled={length <= GENERATOR_MIN} aria-label={t('genLess')} className="pv-key flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] text-2xl font-semibold leading-none text-[var(--text)] disabled:opacity-40">−</button>
+              <input id="generator-length" type="range" min={GENERATOR_MIN} max={GENERATOR_MAX} value={length} onChange={(e) => changeLength(Number(e.target.value))} className="pv-range min-w-0 flex-1" style={{ '--fill': `${((length - GENERATOR_MIN) / (GENERATOR_MAX - GENERATOR_MIN)) * 100}%` }} />
+              <button type="button" onClick={() => changeLength(length + 1)} disabled={length >= GENERATOR_MAX} aria-label={t('genMore')} className="pv-key flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] text-2xl font-semibold leading-none text-[var(--text)] disabled:opacity-40">+</button>
+            </div>
+          </section>
 
-          <div className="relative">
-            {[
-              { id: 'upper', label: t('uppercase') },
-              { id: 'lower', label: t('lowercase') },
-              { id: 'numbers', label: t('numbers') },
-              { id: 'symbols', label: t('symbols') }
-            ].map(opt => (
-              <label key={opt.id} className="group flex min-h-[52px] cursor-pointer flex-row-reverse items-center justify-between gap-3 border-b border-[var(--border)]">
-                <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors group-focus-within:ring-2 group-focus-within:ring-[var(--text)] ${opts[opt.id] ? 'bg-[var(--primary)] border-[var(--primary)] text-[var(--on-primary)]' : 'border-[var(--text-muted)] text-transparent group-hover:border-[var(--primary)]'}`}>
-                  <Check size={14} />
-                </div>
-                <input type="checkbox" className="sr-only" checked={opts[opt.id]} onChange={() => {
-                  const newOpts = { ...opts, [opt.id]: !opts[opt.id] };
-                  if (!Object.values(newOpts).some(Boolean)) return; // Prevent unchecking all
-                  setOpts(newOpts);
-                }} />
-                <span className="text-[var(--text)]">{opt.label}</span>
-              </label>
-            ))}
-          </div>
+          <fieldset>
+            <legend className="mb-2.5 pl-1 text-[15px] font-semibold text-[var(--text)]">{t('genTypes')}</legend>
+            <div className="grid grid-cols-2 gap-2.5">
+              {GENERATOR_TYPES.map(({ id, label, sample, color }) => (
+                <label key={id} className={`pv-gen-type relative flex min-h-[76px] cursor-pointer items-center justify-between gap-2 rounded-[20px] px-4 py-3 ${opts[id] ? 'is-on' : ''}`}>
+                  <input type="checkbox" className="sr-only" checked={opts[id]} onChange={() => toggleType(id)} />
+                  <span className="min-w-0">
+                    <span aria-hidden="true" className="block font-mono text-[21px] font-bold leading-tight" style={{ color: opts[id] ? color : 'var(--text-muted)' }}>{sample}</span>
+                    <span className={`block text-[15px] font-medium ${opts[id] ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}>{t(label)}</span>
+                  </span>
+                  <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${opts[id] ? 'bg-[var(--primary)] text-[var(--on-primary)]' : 'shadow-[inset_0_0_0_2px_color-mix(in_srgb,var(--text)_28%,transparent)]'}`}>
+                    {opts[id] && <Check size={15} strokeWidth={3} />}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <form onSubmit={handleSmartPassphrase}>
+            <h2 className="mb-2.5 pl-1 text-[15px] font-semibold text-[var(--text)]">{t('genPhrase')}</h2>
+            <div className="pv-field flex h-[58px] items-center gap-2 rounded-[20px] pl-4 pr-1.5">
+              <input type="text" value={themePrompt} onChange={(e) => setThemePrompt(e.target.value)} placeholder={t('genPhraseTheme')} aria-label={t('genPhraseTheme')} className="h-full min-w-0 flex-1 bg-transparent text-base font-medium text-[var(--text)] outline-none placeholder:font-normal placeholder:text-[var(--text-muted)]" />
+              <button type="submit" disabled={isGeneratingAI || !themePrompt.trim()} className="pv-key flex h-[46px] shrink-0 items-center gap-2 rounded-[15px] px-4 text-[15px] font-semibold text-[var(--text)] disabled:opacity-50">
+                {isGeneratingAI ? <Loader2 size={18} className="animate-spin" /> : <Sparkles size={18} className="text-[var(--primary)]" />} {t('genPhraseCreate')}
+              </button>
+            </div>
+            {aiFallbackNotice && <p role="status" className="mt-2.5 pl-1 text-sm text-[var(--text-muted)]">{aiFallbackNotice}</p>}
+          </form>
         </div>
       </div>
     </div>

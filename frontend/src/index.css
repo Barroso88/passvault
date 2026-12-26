@@ -216,3 +216,88 @@ button.pv-card:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .pv-auth-dial.is-turning { animation: none; }
 }
+
+/* Password generator: a combination display set into the theme's vault panel. */
+.pv-gen-panel {
+  background:
+    radial-gradient(90% 80% at 15% 0%, rgb(255 255 255 / 0.28), transparent 65%),
+    linear-gradient(155deg, var(--hero-from), var(--hero-to));
+}
+
+.pv-gen-display {
+  --text: #ffffff;
+  --text-muted: #b9c6cc;
+  --pv-digit: #ffd766;
+  --pv-symbol: #ffa271;
+  background: linear-gradient(180deg, #0c1519, #17242b);
+  box-shadow:
+    inset 0 3px 8px rgb(0 0 0 / 0.55),
+    0 1px 0 rgb(255 255 255 / 0.28);
+}
+
+/* Characters drop into place only when the person asks for a new password. */
+.pv-gen-char {
+  display: inline-block;
+  animation: pv-gen-drop 300ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+
+@keyframes pv-gen-drop {
+  from { opacity: 0; transform: translateY(-65%); }
+}
+
+.pv-gen-type {
+  background: color-mix(in srgb, var(--bg) 55%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent);
+  transition: background-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+.pv-gen-type.is-on {
+  background: color-mix(in srgb, var(--primary) 13%, var(--surface));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--primary) 60%, transparent);
+}
+
+.pv-gen-type:focus-within { outline: 2px solid var(--text); outline-offset: 2px; }
+.pv-gen-type:not(:has(:focus-visible)) { outline: none; }
+
+.pv-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 44px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pv-range::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--hero-from), var(--primary)) 0 / var(--fill) 100% no-repeat, color-mix(in srgb, var(--text) 16%, transparent);
+}
+
+.pv-range::-moz-range-track { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--text) 16%, transparent); }
+.pv-range::-moz-range-progress { height: 8px; border-radius: 999px; background: var(--primary); }
+
+.pv-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -10px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--primary) 0 5px, #ffffff 5.5px);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+}
+
+.pv-range::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--primary) 0 5px, #ffffff 5.5px);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+}
+
+.pv-range:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pv-gen-char { animation: none; }
+}
