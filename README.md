@@ -17,7 +17,8 @@ npm install --prefix frontend
 Create a root `.env` file:
 
 ```env
-DATABASE_URL=postgres://passvault_user:passvault_secret@localhost:5432/passvault
+POSTGRES_PASSWORD=choose-a-long-random-password
+DATABASE_URL=postgres://passvault_user:choose-a-long-random-password@localhost:5432/passvault
 GEMINI_API_KEY=your-gemini-api-key
 PORT=3001
 WEBAUTHN_RP_ID=localhost
@@ -66,7 +67,7 @@ Use the GHCR image together with a separate PostgreSQL container.
 Recommended environment values:
 
 ```env
-DATABASE_URL=postgres://passvault_user:passvault_secret@postgres:5432/passvault
+DATABASE_URL=postgres://passvault_user:your-database-password@postgres:5432/passvault
 GEMINI_API_KEY=your-gemini-api-key
 PORT=3001
 WEBAUTHN_RP_ID=passvault.barrosoportal.com

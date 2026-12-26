@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const { Pool } = require('pg');
+const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const nodemailer = require('nodemailer');
@@ -13,9 +14,107 @@ const {
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
 
 const app = express();
-app.use(cors());
-app.use(express.json({ limit: '10mb' }));
-app.use(express.static(path.join(__dirname, '../frontend/dist')));
+app.disable('x-powered-by');
+
+const DIST_DIR = path.join(__dirname, '../frontend/dist');
+const PUBLIC_HOST = (() => {
+    try { return new URL(process.env.WEBAUTHN_ORIGIN).host; } catch { return ''; }
+})();
+
+// The page has one inline script; the policy allows exactly that one, by its fingerprint.
+const inlineScriptHashes = (() => {
+    try {
+        const html = fs.readFileSync(path.join(DIST_DIR, 'index.html'), 'utf8');
+        return [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+            .map(([, code]) => `'sha256-${crypto.createHash('sha256').update(code).digest('base64')}'`);
+    } catch {
+        return [];
+    }
+})();
+const CONTENT_POLICY = [
+    "default-src 'self'",
+    `script-src ${["'self'", ...inlineScriptHashes].join(' ')}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+].join('; ');
+
+// How the visitor reached the public address, as reported by Cloudflare or another proxy.
+function visitorScheme(req) {
+    try {
+        const { scheme } = JSON.parse(req.headers['cf-visitor']);
+        if (scheme) return scheme;
+    } catch { /* not behind Cloudflare */ }
+    return String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+}
+
+app.use((req, res, next) => {
+    res.set({
+        'Content-Security-Policy': CONTENT_POLICY,
+        'X-Frame-Options': 'DENY',
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'no-referrer',
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    });
+    if (PUBLIC_HOST && req.headers.host === PUBLIC_HOST) {
+        const scheme = visitorScheme(req);
+        if (scheme === 'http') return res.redirect(308, `https://${PUBLIC_HOST}${req.originalUrl}`);
+        if (scheme === 'https') res.set('Strict-Transport-Security', 'max-age=31536000');
+    }
+    return next();
+});
+
+// Only the Android app, the browser extension and local development call from another origin.
+const ALLOWED_ORIGIN = /^(https?:\/\/localhost(:\d+)?|capacitor:\/\/localhost|chrome-extension:\/\/[a-p]{32})$/;
+app.use(cors({ origin: (origin, done) => done(null, !!origin && ALLOWED_ORIGIN.test(origin)) }));
+
+function clientIp(req) {
+    const forwarded = String(req.headers['x-forwarded-for'] || '').split(',').pop().trim();
+    const ip = String(req.headers['cf-connecting-ip'] || forwarded || req.socket.remoteAddress || '').slice(0, 64);
+    // One IPv6 home owns a whole /64, so that is what counts as one visitor.
+    return ip.includes(':') && !ip.includes('.') ? ip.split(':').slice(0, 4).join(':') : ip;
+}
+
+const rateWindows = new Map();
+setInterval(() => {
+    const now = Date.now();
+    for (const [key, entry] of rateWindows) if (entry.resetAt <= now) rateWindows.delete(key);
+}, 60000).unref();
+
+// Counts one use of `key`; throws once it was used more than `max` times within the window.
+function limitRate(key, max, windowMs) {
+    const now = Date.now();
+    let entry = rateWindows.get(key);
+    if (!entry || entry.resetAt <= now) {
+        entry = { count: 0, resetAt: now + windowMs };
+        rateWindows.set(key, entry);
+    }
+    entry.count += 1;
+    if (entry.count > max) {
+        const minutes = Math.ceil((entry.resetAt - now) / 60000);
+        const err = new Error(`Demasiados pedidos. Tenta novamente dentro de ${minutes} min.`);
+        err.status = 429;
+        throw err;
+    }
+}
+
+app.use('/api', (req, res, next) => {
+    try {
+        limitRate(`all:${clientIp(req)}`, 1000, 60000);
+        next();
+    } catch (err) {
+        res.status(err.status).json({ error: err.message });
+    }
+});
+// Only requests that carry a whole vault may be large.
+app.use(['/api/sync', '/api/migrate'], express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '200kb' }));
+app.use(express.static(DIST_DIR));
 
 app.get('/api/favicon', async (req, res) => {
     try {
@@ -74,11 +173,29 @@ const AUTH_LOCKOUT_MINUTES = Number(process.env.AUTH_LOCKOUT_MINUTES || 15);
 const FAVICON_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const faviconCache = new Map();
 
-const pendingWebAuthn = {
-    registration: null,
-    finalize: null,
-    login: null,
-};
+const CHALLENGE_TTL = 5 * 60000;
+const pendingWebAuthn = new Map(); // challenge -> { kind, userId, expiresAt, ... }
+
+function rememberChallenge(challenge, details) {
+    const now = Date.now();
+    for (const [key, entry] of pendingWebAuthn) if (entry.expiresAt <= now) pendingWebAuthn.delete(key);
+    if (pendingWebAuthn.size >= 5000) pendingWebAuthn.delete(pendingWebAuthn.keys().next().value);
+    pendingWebAuthn.set(challenge, { ...details, challenge, expiresAt: now + CHALLENGE_TTL });
+}
+
+// Each challenge belongs to one user and one step, and works once.
+function takeChallenge(response, kind, userId) {
+    let challenge;
+    try {
+        challenge = JSON.parse(Buffer.from(response.response.clientDataJSON, 'base64url').toString('utf8')).challenge;
+    } catch {
+        return null;
+    }
+    const entry = pendingWebAuthn.get(challenge);
+    if (!entry || entry.kind !== kind || entry.userId !== userId || entry.expiresAt <= Date.now()) return null;
+    pendingWebAuthn.delete(challenge);
+    return entry;
+}
 
 const toBase64Url = (value) => Buffer.from(value).toString('base64url');
 const fromBase64Url = (value) => Buffer.from(value, 'base64url');
@@ -681,28 +798,51 @@ function getCredentialCounter(credential) {
     return Number.isFinite(counter) && counter >= 0 ? counter : 0;
 }
 
-const failedAuthAttempts = new Map();
-
-function checkAuthLockout(userId) {
-    const entry = failedAuthAttempts.get(userId);
-    if (!entry) return;
-    if (entry.lockedUntil && entry.lockedUntil > Date.now()) {
-        const minutes = Math.ceil((entry.lockedUntil - Date.now()) / 60000);
-        const err = new Error(`Demasiadas tentativas falhadas. Tenta novamente dentro de ${minutes} min.`);
-        err.status = 429;
-        throw err;
+const MINUTE = 60000;
+const ACCOUNT_MAX_FAILURES = 60; // Wrong tries per hour on one account, from everywhere together.
+const TRUSTED_FOR = 30 * 24 * 60 * MINUTE;
+const failedAuthAttempts = new Map(); // `${userId}|${ip}` and `${userId}` -> { count, lockedUntil, startedAt }
+const trustedVisitors = new Map(); // `${userId}|${ip}` -> last successful sign-in
+setInterval(() => {
+    const now = Date.now();
+    for (const [key, entry] of failedAuthAttempts) {
+        if (entry.lockedUntil <= now && now - entry.startedAt > 60 * MINUTE) failedAuthAttempts.delete(key);
     }
-    if (entry.lockedUntil) failedAuthAttempts.delete(userId);
+    for (const [key, at] of trustedVisitors) if (now - at > TRUSTED_FOR) trustedVisitors.delete(key);
+}, MINUTE).unref();
+
+function failAuthLocked(lockedUntil) {
+    const minutes = Math.ceil((lockedUntil - Date.now()) / MINUTE);
+    const err = new Error(`Demasiadas tentativas falhadas. Tenta novamente dentro de ${minutes} min.`);
+    err.status = 429;
+    throw err;
 }
 
-function recordAuthFailure(userId) {
-    const entry = failedAuthAttempts.get(userId) || { count: 0, lockedUntil: 0 };
+// Wrong tries lock out whoever made them. The account as a whole only closes to places it was
+// never opened from, so a stranger cannot keep its owner out.
+function checkAuthLockout(userId, ip) {
+    const now = Date.now();
+    const visitor = failedAuthAttempts.get(`${userId}|${ip}`);
+    if (visitor?.lockedUntil > now) failAuthLocked(visitor.lockedUntil);
+    const account = failedAuthAttempts.get(userId);
+    if (account?.lockedUntil > now && !trustedVisitors.has(`${userId}|${ip}`)) failAuthLocked(account.lockedUntil);
+}
+
+function countAuthFailure(key, max, windowMs, lockMs) {
+    const now = Date.now();
+    let entry = failedAuthAttempts.get(key);
+    if (!entry || now - entry.startedAt > windowMs) entry = { count: 0, lockedUntil: 0, startedAt: now };
     entry.count += 1;
-    if (entry.count >= AUTH_MAX_FAILED_ATTEMPTS) {
+    if (entry.count >= max) {
         entry.count = 0;
-        entry.lockedUntil = Date.now() + AUTH_LOCKOUT_MINUTES * 60000;
+        entry.lockedUntil = now + lockMs;
     }
-    failedAuthAttempts.set(userId, entry);
+    failedAuthAttempts.set(key, entry);
+}
+
+function recordAuthFailure(userId, ip) {
+    countAuthFailure(`${userId}|${ip}`, AUTH_MAX_FAILED_ATTEMPTS, 60 * MINUTE, AUTH_LOCKOUT_MINUTES * MINUTE);
+    countAuthFailure(userId, ACCOUNT_MAX_FAILURES, 60 * MINUTE, 60 * MINUTE);
 }
 
 function masterHashMatches(vault, hash) {
@@ -711,15 +851,33 @@ function masterHashMatches(vault, hash) {
     return expected.length > 0 && expected.length === received.length && crypto.timingSafeEqual(expected, received);
 }
 
-function verifyMasterHash(vault, hash) {
-    if (vault?.user_id) checkAuthLockout(vault.user_id);
+function verifyMasterHash(req, vault, hash) {
+    const ip = clientIp(req);
+    if (vault?.user_id) checkAuthLockout(vault.user_id, ip);
     if (!masterHashMatches(vault, hash)) {
-        if (vault?.user_id) recordAuthFailure(vault.user_id);
+        if (vault?.user_id) recordAuthFailure(vault.user_id, ip);
         const err = new Error('Não autorizado.');
         err.status = 401;
         throw err;
     }
-    failedAuthAttempts.delete(vault.user_id);
+    failedAuthAttempts.delete(`${vault.user_id}|${ip}`);
+    trustedVisitors.set(`${vault.user_id}|${ip}`, Date.now());
+}
+
+// Unknown emails get a made-up but constant answer, so nobody can find out who has an account.
+const DECOY_KEY = crypto.createHash('sha256').update(`passvault-decoy:${process.env.DATABASE_URL || ''}`).digest();
+const decoyBytes = (label, identifier) => crypto.createHmac('sha256', DECOY_KEY).update(`${label}:${identifier}`).digest();
+function decoyUserId(identifier) {
+    const hex = decoyBytes('id', identifier).toString('hex');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+// An unknown identifier must never fall back to the owner's vault.
+async function loadRequestedVault({ userId = USER_ID, identifier = '' }) {
+    const user = identifier ? await loadUserByIdentifier(identifier) : null;
+    if (identifier && !user) return { user: null, id: null, vault: null };
+    const id = user?.id || userId;
+    return { user, id, vault: await ensureUserVaultById(id) };
 }
 
 function isRegistrationExpired(row) {
@@ -858,37 +1016,37 @@ const parseRevision = (value) => (Number.isInteger(value) ? value : null);
 // Status
 app.get('/api/status', async (req, res) => {
     try {
-        const { userId, identifier } = req.query || {};
-        let vault = null;
-        let user = null;
-        let pendingRegistration = null;
-
-        if (identifier) {
-            user = await loadUserByIdentifier(identifier);
-            vault = user ? await loadVaultByUserId(user.id) : null;
-            pendingRegistration = await pool.query('SELECT identifier, expires_at, used_at FROM registration_requests WHERE identifier = $1', [normalizeEmail(identifier)]).then((r) => r.rows[0] || null);
-        } else if (userId) {
-            vault = await loadVaultByUserId(userId);
-            user = vault ? await pool.query('SELECT id, email, username FROM users WHERE id = $1', [userId]).then((r) => r.rows[0] || null) : null;
-        } else {
-            vault = await loadVault();
-            user = vault ? await pool.query('SELECT id, email, username FROM users WHERE id = $1', [USER_ID]).then((r) => r.rows[0] || null) : null;
-        }
-
-        res.json({
+        const identifier = normalizeIdentifier(req.query?.identifier);
+        const user = identifier ? await loadUserByIdentifier(identifier) : null;
+        const vault = identifier ? (user && await loadVaultByUserId(user.id)) : await loadVault();
+        const answer = {
             authVersion: AUTH_VERSION,
             isSetup: !!vault,
-            user: user ? { id: user.id, email: user.email || null, username: user.username || null } : null,
+            user: user && vault ? { id: user.id, email: user.email || null, username: user.username || null } : null,
             vaultSalt: vault?.vault_salt || null,
             vaultVersion: vault?.vault_version || 1,
             hasPasskeys: getCredentials(vault).some((cred) => cred.wrappedVaultKey && cred.wrappedMasterHash),
-            registrationPending: !!(pendingRegistration && !pendingRegistration.used_at),
-            registrationExpiresAt: pendingRegistration?.expires_at || null,
-        });
+        };
+        const isFirstRun = !vault && !(await pool.query('SELECT 1 FROM vaults LIMIT 1')).rows[0];
+        if (identifier && !vault && !isFirstRun) {
+            Object.assign(answer, {
+                isSetup: true,
+                user: { id: decoyUserId(identifier), email: identifier, username: null },
+                vaultSalt: decoyBytes('salt', identifier).subarray(0, 16).toString('base64'),
+                vaultVersion: 2,
+            });
+        }
+        res.json(answer);
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 });
+
+// Each code allows a few guesses, so limiting codes also limits guessing.
+const limitCodeEmails = (email) => {
+    limitRate(`code:${email}`, 6, 60 * MINUTE);
+    limitRate('code', 30, 60 * MINUTE);
+};
 
 async function startRegistrationRequest({ identifier, hash, salt, vaultKeyWrapMaster }) {
     const normalized = normalizeEmail(identifier);
@@ -897,18 +1055,14 @@ async function startRegistrationRequest({ identifier, hash, salt, vaultKeyWrapMa
         err.status = 400;
         throw err;
     }
-    if (ALLOWED_EMAILS.size && !ALLOWED_EMAILS.has(normalized)) {
-        const err = new Error('O registo não está permitido para este email.');
+    // Same answer for both cases, so it does not tell who already has an account.
+    const existingUser = await loadUserByIdentifier(normalized);
+    if ((ALLOWED_EMAILS.size && !ALLOWED_EMAILS.has(normalized)) || existingUser?.email_verified) {
+        const err = new Error('Não é possível criar uma conta com este email. Se já tens conta, entra com ela.');
         err.status = 403;
         throw err;
     }
-
-    const existingUser = await loadUserByIdentifier(normalized);
-    if (existingUser?.email_verified) {
-        const err = new Error('Esse email já tem uma conta verificada.');
-        err.status = 409;
-        throw err;
-    }
+    limitCodeEmails(normalized);
 
     const code = generateVerificationCode();
     const codeHash = hashVerificationCode(code);
@@ -989,6 +1143,7 @@ app.post('/api/register/resend', async (req, res) => {
             return res.status(410).json({ error: 'O código de confirmação expirou. Cria um novo registo.' });
         }
 
+        limitCodeEmails(normalized);
         const code = generateVerificationCode();
         const codeHash = hashVerificationCode(code);
         const expiresAt = new Date(Date.now() + REGISTRATION_CODE_TTL_MINUTES * 60000);
@@ -1008,7 +1163,7 @@ app.post('/api/register/resend', async (req, res) => {
 });
 
 app.post('/api/register/verify', async (req, res) => {
-    const { identifier, code } = req.body || {};
+    const { identifier, code, hash } = req.body || {};
     try {
         const normalized = normalizeEmail(identifier);
         if (!normalized || !code) {
@@ -1035,6 +1190,11 @@ app.post('/api/register/verify', async (req, res) => {
                 [normalized]
             );
             return res.status(401).json({ error: 'Código de confirmação inválido.' });
+        }
+
+        // Someone else may have restarted this registration with a password of their own.
+        if (hash && toStoredAuth(hash) !== pending.master_hash) {
+            return res.status(409).json({ error: 'O registo foi reiniciado noutro lado. Cria a conta outra vez.' });
         }
 
         const userId = crypto.randomUUID();
@@ -1094,7 +1254,17 @@ app.post('/api/login', async (req, res) => {
         if (!normalized && !userId) {
             return res.status(400).json({ error: 'Identificador do utilizador é obrigatório.' });
         }
-        if (!user) return res.status(404).json({ error: 'Utilizador não encontrado.' });
+        if (!user) {
+            const decoyId = decoyUserId(normalized || String(userId));
+            const ip = clientIp(req);
+            try {
+                checkAuthLockout(decoyId, ip);
+            } catch (lockErr) {
+                return res.status(429).json({ error: lockErr.message });
+            }
+            recordAuthFailure(decoyId, ip);
+            return res.status(401).json({ error: 'Password inválida.' });
+        }
         if (user.email_verified === false) {
             return res.status(403).json({ error: 'Conta ainda não verificada. Confirma o email primeiro.' });
         }
@@ -1102,7 +1272,7 @@ app.post('/api/login', async (req, res) => {
         const vault = await loadVaultByUserId(user.id);
         if (!vault) return res.status(404).json({ error: 'Cofre não configurado.' });
         try {
-            verifyMasterHash(vault, hash);
+            verifyMasterHash(req, vault, hash);
         } catch (authErr) {
             return res.status(authErr.status || 401).json({ error: authErr.status === 429 ? authErr.message : 'Password inválida.' });
         }
@@ -1126,7 +1296,7 @@ app.put('/api/sync', async (req, res) => {
     try {
         const vault = await ensureUserVaultById(userId);
         if (!vault) return res.status(404).json({ error: 'Utilizador não encontrado.' });
-        verifyMasterHash(vault, hash);
+        verifyMasterHash(req, vault, hash);
 
         const nextVersion = Number.isFinite(Number(vaultVersion)) ? Number(vaultVersion) : (vault.vault_version || 1);
         const nextWrap = typeof vaultKeyWrapMaster === 'undefined' ? vault.vault_key_wrap_master : vaultKeyWrapMaster;
@@ -1172,9 +1342,7 @@ app.post('/api/migrate', async (req, res) => {
     } = req.body;
     try {
         const vault = await ensureUserVaultById(userId);
-        if (!vault || !masterHashMatches(vault, oldHash)) {
-            return res.status(401).json({ error: 'Não autorizado.' });
-        }
+        verifyMasterHash(req, vault, oldHash);
 
         const nextCategories = sortCategories(normalizeJson(categories, []));
         const nextCredentials = typeof webauthnCredentials === 'undefined'
@@ -1202,12 +1370,10 @@ app.post('/api/migrate', async (req, res) => {
 // Passkeys status
 app.get('/api/passkeys/status', async (req, res) => {
     try {
-        const { userId = USER_ID, identifier = '' } = req.query || {};
-        const resolvedUser = identifier ? await loadUserByIdentifier(identifier) : null;
-        const vault = await ensureUserVaultById(resolvedUser?.id || userId);
+        const { userId, identifier } = req.query || {};
+        const { user: resolvedUser, id: ownerId, vault } = await loadRequestedVault({ userId, identifier });
         res.json({
             hasPasskeys: getCredentials(vault).some((cred) => cred.wrappedVaultKey),
-            credentials: getCredentials(vault),
         });
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -1216,19 +1382,18 @@ app.get('/api/passkeys/status', async (req, res) => {
 
 // Register passkey options
 app.post('/api/passkeys/register/options', async (req, res) => {
-    const { userId = USER_ID, identifier = '', hash, label } = req.body || {};
+    const { userId, identifier, hash, label } = req.body || {};
     try {
-        const resolvedUser = identifier ? await loadUserByIdentifier(identifier) : null;
-        const vault = await ensureUserVaultById(resolvedUser?.id || userId);
-        verifyMasterHash(vault, hash);
+        const { user: resolvedUser, id: ownerId, vault } = await loadRequestedVault({ userId, identifier });
+        verifyMasterHash(req, vault, hash);
 
         const credentials = getCredentials(vault);
         const prfSalt = generatePrfSalt();
         const options = await generateRegistrationOptions({
             rpName: WEB_AUTHN_NAME,
             rpID: WEBAUTHN_RP_ID,
-            userID: Buffer.from((resolvedUser?.id || userId), 'utf8'),
-            userName: resolvedUser?.email || resolvedUser?.username || userId,
+            userID: Buffer.from((ownerId), 'utf8'),
+            userName: resolvedUser?.email || resolvedUser?.username || ownerId,
             userDisplayName: 'PassVault',
             attestationType: 'none',
             authenticatorSelection: {
@@ -1238,11 +1403,12 @@ app.post('/api/passkeys/register/options', async (req, res) => {
             excludeCredentials: credentials.map(buildCredentialDescriptor),
         });
 
-        pendingWebAuthn.registration = {
-            challenge: options.challenge,
+        rememberChallenge(options.challenge, {
+            kind: 'registration',
+            userId: ownerId,
             prfSalt,
             label: label || 'Passkey',
-        };
+        });
 
         res.json({ options, prfSalt });
     } catch (err) {
@@ -1251,18 +1417,18 @@ app.post('/api/passkeys/register/options', async (req, res) => {
 });
 
 app.post('/api/passkeys/register/verify', async (req, res) => {
-    const { userId = USER_ID, identifier = '', hash, response } = req.body || {};
+    const { userId, identifier, hash, response } = req.body || {};
     try {
-        const resolvedUser = identifier ? await loadUserByIdentifier(identifier) : null;
-        const vault = await ensureUserVaultById(resolvedUser?.id || userId);
-        verifyMasterHash(vault, hash);
-        if (!pendingWebAuthn.registration) {
+        const { user: resolvedUser, id: ownerId, vault } = await loadRequestedVault({ userId, identifier });
+        verifyMasterHash(req, vault, hash);
+        const pending = takeChallenge(response, 'registration', ownerId);
+        if (!pending) {
             return res.status(400).json({ error: 'Nenhuma inscrição biométrica pendente.' });
         }
 
         const verification = await verifyRegistrationResponse({
             response,
-            expectedChallenge: pendingWebAuthn.registration.challenge,
+            expectedChallenge: pending.challenge,
             expectedOrigin: currentOrigin(req),
             expectedRPID: WEBAUTHN_RP_ID,
         });
@@ -1280,8 +1446,8 @@ app.post('/api/passkeys/register/verify', async (req, res) => {
             id: credential.id,
             publicKey: toBase64Url(credential.publicKey),
             counter: getCredentialCounter({ counter }),
-            label: pendingWebAuthn.registration.label,
-            prfSalt: pendingWebAuthn.registration.prfSalt,
+            label: pending.label,
+            prfSalt: pending.prfSalt,
             wrappedVaultKey: null,
             wrappedMasterHash: null,
             transports: response?.response?.transports || [],
@@ -1289,10 +1455,9 @@ app.post('/api/passkeys/register/verify', async (req, res) => {
             credentialBackedUp,
         });
 
-        await saveCredentials(resolvedUser?.id || userId, credentials);
+        await saveCredentials(ownerId, credentials);
 
         const created = credentials.find((cred) => cred.id === credential.id);
-        pendingWebAuthn.registration = null;
         res.json({ success: true, credential: created });
     } catch (err) {
         res.status(err.status || 500).json({ error: err.message });
@@ -1301,11 +1466,10 @@ app.post('/api/passkeys/register/verify', async (req, res) => {
 
 // Finalize wrapping the vault key for the new credential
 app.post('/api/passkeys/finish/options', async (req, res) => {
-    const { userId = USER_ID, identifier = '', hash, credentialId } = req.body || {};
+    const { userId, identifier, hash, credentialId } = req.body || {};
     try {
-        const resolvedUser = identifier ? await loadUserByIdentifier(identifier) : null;
-        const vault = await ensureUserVaultById(resolvedUser?.id || userId);
-        verifyMasterHash(vault, hash);
+        const { user: resolvedUser, id: ownerId, vault } = await loadRequestedVault({ userId, identifier });
+        verifyMasterHash(req, vault, hash);
         const credential = getCredentials(vault).find((cred) => cred.id === credentialId);
         if (!credential) {
             return res.status(404).json({ error: 'Credencial biométrica não encontrada.' });
@@ -1320,10 +1484,7 @@ app.post('/api/passkeys/finish/options', async (req, res) => {
             userVerification: 'required',
         });
 
-        pendingWebAuthn.finalize = {
-            challenge: options.challenge,
-            credentialId,
-        };
+        rememberChallenge(options.challenge, { kind: 'finalize', userId: ownerId, credentialId });
 
         res.json({ options, credential });
     } catch (err) {
@@ -1332,28 +1493,28 @@ app.post('/api/passkeys/finish/options', async (req, res) => {
 });
 
 app.post('/api/passkeys/finish/verify', async (req, res) => {
-    const { userId = USER_ID, identifier = '', hash, response, wrappedVaultKey, wrappedMasterHash } = req.body || {};
+    const { userId, identifier, hash, response, wrappedVaultKey, wrappedMasterHash } = req.body || {};
     try {
-        const resolvedUser = identifier ? await loadUserByIdentifier(identifier) : null;
-        const vault = await ensureUserVaultById(resolvedUser?.id || userId);
-        verifyMasterHash(vault, hash);
-        if (!pendingWebAuthn.finalize) {
+        const { user: resolvedUser, id: ownerId, vault } = await loadRequestedVault({ userId, identifier });
+        verifyMasterHash(req, vault, hash);
+        const pending = takeChallenge(response, 'finalize', ownerId);
+        if (!pending) {
             return res.status(400).json({ error: 'Nenhuma finalização biométrica pendente.' });
         }
 
-        const storedCredential = getCredentials(vault).find((cred) => cred.id === pendingWebAuthn.finalize.credentialId);
+        const storedCredential = getCredentials(vault).find((cred) => cred.id === pending.credentialId);
         if (!storedCredential) {
             return res.status(404).json({ error: 'Credencial biométrica não encontrada.' });
         }
 
-        if (response?.id && response.id !== pendingWebAuthn.finalize.credentialId) {
+        if (response?.id && response.id !== pending.credentialId) {
             return res.status(400).json({ error: 'A credencial biométrica seleccionada não corresponde ao registo pendente.' });
         }
         if (!wrappedVaultKey || !wrappedMasterHash) {
             return res.status(400).json({ error: 'Dados biométricos incompletos.' });
         }
 
-        const credentialId = pendingWebAuthn.finalize.credentialId;
+        const credentialId = pending.credentialId;
         const credentials = getCredentials(vault).map((cred) => {
             if (cred.id !== credentialId) return cred;
             return {
@@ -1365,9 +1526,8 @@ app.post('/api/passkeys/finish/verify', async (req, res) => {
         });
         const updatedCredential = credentials.find((cred) => cred.id === credentialId);
 
-        await saveCredentials(resolvedUser?.id || userId, credentials);
+        await saveCredentials(ownerId, credentials);
 
-        pendingWebAuthn.finalize = null;
         res.json({ success: true, credential: updatedCredential });
     } catch (err) {
         res.status(err.status || 500).json({ error: err.message });
@@ -1377,9 +1537,8 @@ app.post('/api/passkeys/finish/verify', async (req, res) => {
 // Login via passkey
 app.post('/api/passkeys/login/options', async (req, res) => {
     try {
-        const { userId = USER_ID, identifier = '' } = req.body || {};
-        const resolvedUser = identifier ? await loadUserByIdentifier(identifier) : null;
-        const vault = await ensureUserVaultById(resolvedUser?.id || userId);
+        const { userId, identifier } = req.body || {};
+        const { user: resolvedUser, id: ownerId, vault } = await loadRequestedVault({ userId, identifier });
         const credentials = getCredentials(vault).filter((cred) => cred.wrappedVaultKey && cred.wrappedMasterHash);
         if (!credentials.length) {
             return res.status(404).json({ error: 'Biometria não configurada.' });
@@ -1391,9 +1550,7 @@ app.post('/api/passkeys/login/options', async (req, res) => {
             userVerification: 'required',
         });
 
-        pendingWebAuthn.login = {
-            challenge: options.challenge,
-        };
+        rememberChallenge(options.challenge, { kind: 'login', userId: ownerId });
 
         res.json({
             options,
@@ -1401,13 +1558,7 @@ app.post('/api/passkeys/login/options', async (req, res) => {
                 id: cred.id,
                 label: cred.label || 'Passkey',
                 prfSalt: cred.prfSalt,
-                wrappedVaultKey: cred.wrappedVaultKey,
-                wrappedMasterHash: cred.wrappedMasterHash,
-                publicKey: cred.publicKey || null,
-                counter: getCredentialCounter(cred),
                 transports: cred.transports || [],
-                credentialDeviceType: cred.credentialDeviceType || null,
-                credentialBackedUp: cred.credentialBackedUp || null,
             })),
         });
     } catch (err) {
@@ -1416,12 +1567,12 @@ app.post('/api/passkeys/login/options', async (req, res) => {
 });
 
 app.post('/api/passkeys/login/verify', async (req, res) => {
-    const { userId = USER_ID, identifier = '', response, credentialPublicKey } = req.body || {};
+    const { userId, identifier, response } = req.body || {};
     try {
-        const resolvedUser = identifier ? await loadUserByIdentifier(identifier) : null;
-        const vault = await ensureUserVaultById(resolvedUser?.id || userId);
+        const { user: resolvedUser, id: ownerId, vault } = await loadRequestedVault({ userId, identifier });
         const credentials = getCredentials(vault);
-        if (!pendingWebAuthn.login) {
+        const pending = takeChallenge(response, 'login', ownerId);
+        if (!pending) {
             return res.status(400).json({ error: 'Nenhum login biométrico pendente.' });
         }
 
@@ -1430,14 +1581,14 @@ app.post('/api/passkeys/login/verify', async (req, res) => {
         if (!credential) {
             return res.status(404).json({ error: 'Credencial biométrica não encontrada.' });
         }
-        const publicKey = credential.publicKey || credentialPublicKey;
+        const publicKey = credential.publicKey;
         if (!publicKey) {
             return res.status(500).json({ error: 'A credencial biométrica está incompleta.' });
         }
 
         const verification = await verifyAuthenticationResponse({
             response,
-            expectedChallenge: pendingWebAuthn.login.challenge,
+            expectedChallenge: pending.challenge,
             expectedOrigin: currentOrigin(req),
             expectedRPID: WEBAUTHN_RP_ID,
             credential: {
@@ -1456,23 +1607,25 @@ app.post('/api/passkeys/login/verify', async (req, res) => {
             return { ...cred, counter: verification.authenticationInfo.newCounter };
         });
 
-        await saveCredentials(resolvedUser?.id || userId, nextCredentials);
+        await saveCredentials(ownerId, nextCredentials);
 
-        pendingWebAuthn.login = null;
-        res.json({ success: true });
+        // The wrapped keys are only handed over once the passkey has proved itself.
+        res.json({
+            success: true,
+            credential: { id: credential.id, wrappedVaultKey: credential.wrappedVaultKey, wrappedMasterHash: credential.wrappedMasterHash },
+        });
     } catch (err) {
         res.status(err.status || 500).json({ error: err.message });
     }
 });
 
 app.post('/api/passkeys/disable', async (req, res) => {
-    const { userId = USER_ID, identifier = '', hash } = req.body || {};
+    const { userId, identifier, hash } = req.body || {};
     try {
-        const resolvedUser = identifier ? await loadUserByIdentifier(identifier) : null;
-        const vault = await ensureUserVaultById(resolvedUser?.id || userId);
-        verifyMasterHash(vault, hash);
+        const { user: resolvedUser, id: ownerId, vault } = await loadRequestedVault({ userId, identifier });
+        verifyMasterHash(req, vault, hash);
 
-        await saveCredentials(resolvedUser?.id || userId, []);
+        await saveCredentials(ownerId, []);
 
         res.json({ success: true });
     } catch (err) {
@@ -1482,7 +1635,14 @@ app.post('/api/passkeys/disable', async (req, res) => {
 
 // Gemini helper
 app.post('/api/ai/generate', async (req, res) => {
-    const { prompt, schema } = req.body || {};
+    const { prompt, schema, userId, hash } = req.body || {};
+    try {
+        const { id, vault } = await loadRequestedVault({ userId });
+        verifyMasterHash(req, vault, hash);
+        limitRate(`ai:${id}`, 60, 60 * MINUTE);
+    } catch (err) {
+        return res.status(err.status || 500).json({ error: err.status === 401 ? 'Entra no cofre para usar a IA.' : err.message });
+    }
     if (!prompt || !schema) {
         return res.status(400).json({ error: 'Prompt e schema são obrigatórios.' });
     }
@@ -1493,6 +1653,14 @@ app.post('/api/ai/generate', async (req, res) => {
     } catch (err) {
         res.status(err.status || 500).json({ error: err.message });
     }
+});
+
+// Never show internal paths or stack traces.
+// eslint-disable-next-line no-unused-vars -- Express recognises error handlers by their four arguments
+app.use((err, req, res, next) => {
+    const status = err.status >= 400 && err.status < 500 ? err.status : 500;
+    if (status === 500) console.error(err);
+    res.status(status).json({ error: status === 413 ? 'Pedido demasiado grande.' : 'Pedido inválido.' });
 });
 
 const PORT = process.env.PORT || 3001;

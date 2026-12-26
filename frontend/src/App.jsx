@@ -32,6 +32,7 @@ const API_URL = import.meta.env.VITE_API_URL || (isNativeApp ? 'https://passvaul
 const PREVIEW_MODE = import.meta.env.VITE_PREVIEW_MODE === 'true';
 const IS_ANDROID_NATIVE = Capacitor.getPlatform() === 'android';
 const VAULT_KDF_ITERATIONS = 250000;
+const MIN_MASTER_LENGTH = 12; // Only for new master passwords; existing ones keep working.
 const PASSKEY_STORAGE_KEYS = {
   hasPasskeys: 'pv_has_passkeys',
   credentials: 'pv_passkey_credentials',
@@ -93,7 +94,7 @@ const TRANSLATIONS = {
     confirming: 'A confirmar...',
     resending: 'A reenviar...',
     passwordsMatch: 'As palavras-passe coincidem',
-    passwordTooShort: 'A palavra-passe precisa de pelo menos 6 caracteres.',
+    passwordTooShort: 'A palavra-passe precisa de pelo menos 12 caracteres.',
     offline: 'Sem ligação ao servidor. Confirma a tua rede e tenta de novo.',
     accountIdentifier: 'Email',
     accountIdentifierPlaceholder: 'Insira o seu e-mail',
@@ -302,7 +303,7 @@ const TRANSLATIONS = {
     confirming: 'Confirming...',
     resending: 'Resending...',
     passwordsMatch: 'The passwords match',
-    passwordTooShort: 'The password needs at least 6 characters.',
+    passwordTooShort: 'The password needs at least 12 characters.',
     offline: 'Cannot reach the server. Check your network and try again.',
     accountIdentifier: 'Email',
     accountIdentifierPlaceholder: 'Enter your email',
@@ -511,7 +512,7 @@ const TRANSLATIONS = {
     confirming: 'Confirmando...',
     resending: 'Reenviando...',
     passwordsMatch: 'Las contraseñas coinciden',
-    passwordTooShort: 'La contraseña necesita al menos 6 caracteres.',
+    passwordTooShort: 'La contraseña necesita al menos 12 caracteres.',
     offline: 'Sin conexión con el servidor. Revisa tu red e inténtalo de nuevo.',
     accountIdentifier: 'Email / Usuario',
     accountIdentifierPlaceholder: 'Introduce tu e-mail',
@@ -1941,7 +1942,7 @@ const callGemini = async (prompt, schema) => {
   const res = await fetch(`${API_URL}/ai/generate`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ prompt, schema })
+    body: JSON.stringify({ prompt, schema, userId: sessionStorage.getItem('pv_user_id') || undefined, hash: sessionStorage.getItem('pv_master_hash') })
   });
 
   const data = await res.json().catch(() => ({}));
@@ -2993,7 +2994,7 @@ const AuthScreen = () => {
   const handleSetup = async (e) => {
     e.preventDefault();
     if (pwd !== confirmPwd) { setError(t('passwordsMismatch')); return; }
-    if (pwd.length < 6) { setError(t('passwordTooShort')); return; }
+    if (pwd.length < MIN_MASTER_LENGTH) { setError(t('passwordTooShort')); return; }
     const normalizedIdentifier = identifier.trim().toLowerCase();
     if (!isValidEmail(normalizedIdentifier)) {
       setError('Usa um email válido para confirmar a conta.');
@@ -3066,6 +3067,7 @@ const AuthScreen = () => {
         body: JSON.stringify({
           identifier: pending.identifier,
           code: verificationCode.trim(),
+          hash: pending.masterHash,
         }),
       });
 
@@ -3322,14 +3324,6 @@ const AuthScreen = () => {
       if (!prfSeed) {
         throw new Error('Este passkey não devolveu o PRF necessário para desbloquear o cofre.');
       }
-      if (!credential.wrappedVaultKey || !credential.wrappedMasterHash) {
-        throw new Error('Este passkey ainda não foi finalizado para desbloquear o cofre.');
-      }
-
-      const prfKey = await importPasskeyDerivedKey(prfSeed);
-      const vaultKeyRaw = await decryptVaultObject(credential.wrappedVaultKey, prfKey);
-      const vaultKeyMaterial = await importVaultKeyMaterial(vaultKeyRaw);
-      const masterHashValue = await decryptVaultObject(credential.wrappedMasterHash, vaultKeyMaterial.key);
 
       const verifyRes = await fetch(`${API_URL}/passkeys/login/verify`, {
         method: 'POST',
@@ -3338,7 +3332,6 @@ const AuthScreen = () => {
           userId: userId || 'admin_vault',
           identifier,
           response: authenticationResponse,
-          credentialPublicKey: credential.publicKey || null,
         })
       });
 
@@ -3347,8 +3340,17 @@ const AuthScreen = () => {
         throw new Error(payload?.error || 'Falha ao validar a biometria.');
       }
 
+      // The server hands over the encrypted keys only after checking the passkey.
+      const { credential: proven } = await verifyRes.json();
+      if (!proven?.wrappedVaultKey || !proven?.wrappedMasterHash) {
+        throw new Error('Este passkey ainda não foi finalizado para desbloquear o cofre.');
+      }
+      const prfKey = await importPasskeyDerivedKey(prfSeed);
+      const vaultKeyRaw = await decryptVaultObject(proven.wrappedVaultKey, prfKey);
+      const vaultKeyMaterial = await importVaultKeyMaterial(vaultKeyRaw);
+      const masterHashValue = await decryptVaultObject(proven.wrappedMasterHash, vaultKeyMaterial.key);
+
       await loadVaultData(masterHashValue, vaultKeyMaterial.key, vaultKeyRaw);
-      setPasskeyCredentials(mergedCredentials);
       setHasPasskeys(true);
     } catch (err) {
       setError(err.message || 'Não foi possível iniciar o login biométrico.');
@@ -5090,8 +5092,8 @@ const SettingsScreen = () => {
       return;
     }
 
-    if (newMasterPwd.length < 6) {
-      setMasterChangeError('A nova palavra-passe tem de ter pelo menos 6 caracteres.');
+    if (newMasterPwd.length < MIN_MASTER_LENGTH) {
+      setMasterChangeError(t('passwordTooShort'));
       return;
     }
 

@@ -6,10 +6,10 @@ services:
     container_name: passvault-db
     environment:
       POSTGRES_USER: passvault_user
-      POSTGRES_PASSWORD: passvault_secret
+      # Set POSTGRES_PASSWORD in .env (letters and numbers only, it is also part of an address).
+      # An existing database keeps the password it was created with.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: passvault
-    ports:
-      - "5432:5432"
     volumes:
       - passvault_data:/var/lib/postgresql/data
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql
@@ -23,7 +23,7 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: postgres://passvault_user:passvault_secret@postgres:5432/passvault
+      DATABASE_URL: postgres://passvault_user:${POSTGRES_PASSWORD}@postgres:5432/passvault
       PORT: 3001
     ports:
       - "3071:3001"
