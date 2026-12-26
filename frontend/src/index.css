@@ -302,17 +302,15 @@ button.pv-card:focus-visible {
   .pv-gen-char { animation: none; }
 }
 
-/* Category: a solid bar in its own vivid colour, slim on phones and taller on wide screens. */
+/* Category: a slightly see-through bar in its own vivid colour, slim on phones and taller on wide screens. */
 .pv-cat {
   --pv-cat-h: 52px;
   background:
-    linear-gradient(100deg, color-mix(in srgb, var(--tone-fill) 94%, white), var(--tone-fill) 55%, color-mix(in srgb, var(--tone-fill) 93%, black)) top / 100% var(--pv-cat-h) no-repeat,
+    linear-gradient(100deg, color-mix(in srgb, var(--tone-fill) var(--pv-cat-alpha), transparent), color-mix(in srgb, var(--tone-fill) calc(var(--pv-cat-alpha) - 8%), transparent)) top / 100% var(--pv-cat-h) no-repeat,
     color-mix(in srgb, var(--tone) 12%, var(--bg));
 }
 
-.pv-cat .pv-glyph-from { stop-color: var(--ink); }
-.pv-cat .pv-glyph-to { stop-color: color-mix(in srgb, var(--ink) 80%, var(--tone-fill)); }
-.pv-cat .pv-glyph { filter: none; }
+.pv-cat-pic { filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.26)); }
 
 /* Text and controls on the category colour, in every theme. */
 .pv-on-tone { --text: var(--ink); --text-muted: color-mix(in srgb, var(--ink) 90%, var(--tone-fill)); }
@@ -333,11 +331,6 @@ button.pv-on-tone { --surface-hover: color-mix(in srgb, var(--ink) 16%, transpar
 }
 
 .pv-cat.is-open .pv-cat-body { grid-template-rows: 1fr; opacity: 1; }
-
-/* Solid category symbol, shaded from the text colour into the category colour. */
-.pv-glyph { filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.28)); }
-.pv-glyph-from { stop-color: color-mix(in srgb, var(--tone) 4%, var(--text)); }
-.pv-glyph-to { stop-color: color-mix(in srgb, var(--tone) 46%, var(--text)); }
 
 @media (prefers-reduced-motion: reduce) {
   .pv-cat-head { transition: none; }

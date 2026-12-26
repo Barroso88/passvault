@@ -828,22 +828,24 @@ const CATEGORY_ICON_RULES = [
   [/servic|utilit|energia|electric|luz\b|agua\b|gas\b|water|power/, 'lightning'],
 ];
 
-const getCategoryGlyph = (name = '') => {
+const getCategoryIconKey = (name = '') => {
   const normalized = String(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const rule = CATEGORY_ICON_RULES.find(([pattern]) => pattern.test(normalized));
-  return CATEGORY_GLYPHS[rule ? rule[1] : 'folder'];
+  return rule ? rule[1] : 'folder';
 };
 
-// Solid symbol of a category: plain text colour, or shaded with the category colour when given a tone.
-const CategoryIcon = ({ name, size = 24, tone, className = '' }) => {
-  const id = useId();
-  return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 256 256" className={`shrink-0 ${tone ? 'pv-glyph' : ''} ${className}`} style={tone ? { '--tone': tone.base } : undefined}>
-      {tone && <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0.1" className="pv-glyph-from" /><stop offset="0.95" className="pv-glyph-to" /></linearGradient></defs>}
-      <path fill={tone ? `url(#${id})` : 'currentColor'} d={getCategoryGlyph(name)} />
-    </svg>
-  );
-};
+// Flat symbol of a category in the text colour, for small labels.
+const CategoryIcon = ({ name, size = 24 }) => (
+  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 256 256" className="shrink-0">
+    <path fill="currentColor" d={CATEGORY_GLYPHS[getCategoryIconKey(name)]} />
+  </svg>
+);
+
+// Realistic 3D picture of a category (Microsoft Fluent Emoji, MIT), for the category rows.
+const CATEGORY_PICTURES = import.meta.glob('./assets/categories/*.webp', { eager: true, import: 'default' });
+const CategoryPicture = ({ name, className = '' }) => (
+  <img src={CATEGORY_PICTURES[`./assets/categories/${getCategoryIconKey(name)}.webp`]} alt="" draggable={false} className={`pv-cat-pic max-w-none shrink-0 ${className}`} />
+);
 
 const getCategoryName = (category) => (typeof category === 'string' ? category : category?.name || '');
 const isSystemCategory = (name) => name === 'Other';
@@ -1828,6 +1830,7 @@ const AppProvider = ({ children }) => {
       '--hero-to': `color-mix(in srgb, ${themeVars['--primary']} 86%, black)`,
       '--pv-digit': light ? '#8a5a00' : '#ffd766',
       '--pv-symbol': light ? '#c2410c' : '#ff9a62',
+      '--pv-cat-alpha': light ? '94%' : '86%',
       ...themeVars,
     };
     Object.entries(vars).forEach(([key, value]) => {
@@ -4117,7 +4120,7 @@ const PasswordManager = () => {
         <div className="flex items-center">
           <h2 className="pv-on-tone min-w-0 flex-1">
             <button type="button" onClick={() => toggleCategory(cat.name)} aria-expanded={expanded} aria-label={`${cat.name}, ${items.length ? `${items.length} ${items.length === 1 ? t('setOnePassword') : t('passwords').toLowerCase()}` : t('listCategoryEmpty')}`} className="pv-cat-head flex h-[var(--pv-cat-h)] w-full min-w-0 items-center gap-3 rounded-[18px] md:rounded-[24px] pl-3 pr-3 text-left md:gap-3.5 md:pl-4 md:pr-3.5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--primary)]">
-              <span className="flex w-8 shrink-0 justify-center md:w-[46px]"><CategoryIcon name={cat.name} size={40} tone={tone} className="h-7 w-7 md:h-10 md:w-10" /></span>
+              <span className="flex w-8 shrink-0 justify-center md:w-[46px]"><CategoryPicture name={cat.name} className="h-9 w-9 md:h-[54px] md:w-[54px]" /></span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-display text-[17px] font-bold md:text-[19px] leading-tight tracking-tight text-[var(--text)]">{cat.name}</span>
                 <span className="mt-0.5 hidden truncate md:block text-[15px] text-[color-mix(in_srgb,var(--text)_90%,transparent)]">{items.length ? `${items.length} ${items.length === 1 ? t('setOnePassword') : t('passwords').toLowerCase()}` : t('listCategoryEmpty')}</span>
