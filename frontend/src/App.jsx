@@ -11,7 +11,7 @@ import {
   Fingerprint, Folder, FolderPlus, ArrowLeft, Upload, FileText, ArrowLeftRight, Ellipsis, ExternalLink,
   ShieldCheck
 } from 'lucide-react';
-import { CATEGORY_GLYPHS } from './categoryGlyphs';
+import { CATEGORY_BRANDS, CATEGORY_OBJECTS, cleanCategoryIcon, getCategoryIconKey, isBrandIcon, suggestCategoryIcon } from './categoryIcons';
 import { mergeRecords, mergeVault, sameData } from './vaultMerge';
 import vaultLock from './assets/vault-lock.webp';
 import iconHome from './assets/categories/house.webp';
@@ -227,6 +227,12 @@ const TRANSLATIONS = {
     newCategory: 'Nova categoria',
     editCategory: 'Editar categoria',
     categoryName: 'Nome da Categoria',
+    categoryIcon: 'Ícone',
+    categoryIconAuto: 'Segue o nome da categoria',
+    categoryIconChosen: 'Escolhido por ti',
+    categoryIconReset: 'Automático',
+    categoryIconObjects: 'Objetos',
+    categoryIconBrands: 'Marcas',
     all: 'Todos',
     items: 'itens',
     smartFill: 'Autopreencher (IA)',
@@ -436,6 +442,12 @@ const TRANSLATIONS = {
     newCategory: 'New Category',
     editCategory: 'Edit Category',
     categoryName: 'Category Name',
+    categoryIcon: 'Icon',
+    categoryIconAuto: 'Follows the category name',
+    categoryIconChosen: 'Chosen by you',
+    categoryIconReset: 'Automatic',
+    categoryIconObjects: 'Objects',
+    categoryIconBrands: 'Brands',
     all: 'All',
     items: 'items',
     smartFill: 'Smart Fill (AI)',
@@ -645,6 +657,12 @@ const TRANSLATIONS = {
     newCategory: 'Nueva Categoría',
     editCategory: 'Editar Categoría',
     categoryName: 'Nombre de la Categoría',
+    categoryIcon: 'Icono',
+    categoryIconAuto: 'Sigue el nombre de la categoría',
+    categoryIconChosen: 'Elegido por ti',
+    categoryIconReset: 'Automático',
+    categoryIconObjects: 'Objetos',
+    categoryIconBrands: 'Marcas',
     all: 'Todos',
     items: 'elementos',
     smartFill: 'Autocompletar (IA)',
@@ -770,15 +788,16 @@ const lowestFreeOrder = (orders) => {
 
 const normalizeCategories = (input = []) => {
   const items = Array.isArray(input) ? input : [];
+  const withIcon = (category, icon) => (cleanCategoryIcon(icon) ? { ...category, icon } : category);
   const normalized = items.map((cat, index) => {
     if (typeof cat === 'string') {
       return { name: cat, order: index };
     }
     if (cat && typeof cat === 'object') {
-      return {
+      return withIcon({
         name: cat.name || cat.title || `Category ${index + 1}`,
         order: Number.isFinite(Number(cat.order)) ? Number(cat.order) : index,
-      };
+      }, cat.icon);
     }
     return null;
   }).filter(Boolean);
@@ -792,63 +811,52 @@ const normalizeCategories = (input = []) => {
   return normalized
     .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
     .map((cat) => {
-      if (cat.name === 'Other') return { name: cat.name, order: Math.max(cat.order, 1000) };
+      if (cat.name === 'Other') return withIcon({ name: cat.name, order: Math.max(cat.order, 1000) }, cat.icon);
       const order = used.has(cat.order) ? lowestFreeOrder([...used, ...normalized.filter((other) => other.name !== 'Other').map((other) => other.order)]) : cat.order;
       used.add(order);
-      return { name: cat.name, order };
+      return withIcon({ name: cat.name, order }, cat.icon);
     })
     .sort((a, b) => a.order - b.order);
 };
 
-// Icon for a category, picked from keywords in its name (PT / EN / ES), falling back to a folder.
-const CATEGORY_ICON_RULES = [
-  [/shop|compra|loja|store|tienda|market|amazon/, 'shopping-cart'],
-  [/cripto|crypto|bitcoin|wallet|carteira/, 'currency-btc'],
-  [/financ|banc|bank|invest|dinheiro|money|dinero|imposto|tax|poupan|saving|segur[oa]s?\b/, 'bank'],
-  [/cartao|cartoes|card|tarjeta/, 'credit-card'],
-  [/gov|estado|portal|public|autarqu|camara|tribunal/, 'buildings'],
-  [/social|rede|facebook|instagram|twitter|tiktok|linkedin|amig|friends|familia|family/, 'users'],
-  [/stream|video|filme|movie|serie|tv\b|televis|netflix|cinema/, 'monitor-play'],
-  [/music|musica|spotify|audio|podcast/, 'music-notes'],
-  [/game|jogo|gaming|play|steam|xbox/, 'game-controller'],
-  [/work|trabalho|emprego|job|office|escritorio|empresa|business|negocio|profission/, 'briefcase'],
-  [/mail|correio|inbox|outlook|gmail/, 'envelope-simple'],
-  [/viag|travel|ferias|vacation|hotel|voo|flight|booking|turismo/, 'airplane-tilt'],
-  [/saude|health|medic|hospital|farmac|clinica|doctor|dentist/, 'heartbeat'],
-  [/edu|escola|school|uni|curso|course|estudo|study|formacao|learn/, 'graduation-cap'],
-  [/casa|home|house|imobili|habita|rent|arrend/, 'house'],
-  [/internet|wifi|router|network|telecom|operadora|isp\b|vpn/, 'wifi-high'],
-  [/carro|car\b|auto|veicul|vehicle|transporte|transport|uber|combust/, 'car'],
-  [/comida|food|restaur|delivery|cozinha|recipe|receita|cafe/, 'fork-knife'],
-  [/foto|photo|camera|imagem|image/, 'camera'],
-  [/cloud|nuvem|backup|storage|drive|hosting|dominio|domain/, 'cloud'],
-  [/dev|code|codigo|program|github|git\b|tech|server|servidor|api\b/, 'code'],
-  [/seguranca|security|privacy|privacidade|antivirus|2fa|auth/, 'shield-check'],
-  [/phone|telemovel|telefone|movil|mobile|app\b|apps\b/, 'device-mobile'],
-  [/noticia|news|jornal|revista|magazine|blog/, 'newspaper'],
-  [/presente|gift|oferta|regalo|cupao|coupon|voucher/, 'gift'],
-  [/fitness|gym|ginasio|desporto|sport|treino|workout/, 'barbell'],
-  [/servic|utilit|energia|electric|luz\b|agua\b|gas\b|water|power/, 'lightning'],
-];
-
-const getCategoryIconKey = (name = '') => {
-  const normalized = String(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const rule = CATEGORY_ICON_RULES.find(([pattern]) => pattern.test(normalized));
-  return rule ? rule[1] : 'folder';
+// Picture of a category: brand logo or realistic 3D object (Microsoft Fluent Emoji, MIT).
+const CATEGORY_PICTURES = import.meta.glob(['./assets/categories/*.webp', './assets/brands/*.webp'], { eager: true, import: 'default' });
+const CategoryPicture = ({ name, icon, className = '' }) => {
+  const key = getCategoryIconKey(name, icon);
+  return <img src={CATEGORY_PICTURES[`./assets/${isBrandIcon(key) ? 'brands' : 'categories'}/${key}.webp`]} alt="" draggable={false} className={`pv-cat-pic max-w-none shrink-0 ${className}`} />;
 };
 
-// Flat symbol of a category in the text colour, for small labels.
-const CategoryIcon = ({ name, size = 24 }) => (
-  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 256 256" className="shrink-0">
-    <path fill="currentColor" d={CATEGORY_GLYPHS[getCategoryIconKey(name)]} />
-  </svg>
-);
-
-// Realistic 3D picture of a category (Microsoft Fluent Emoji, MIT), for the category rows.
-const CATEGORY_PICTURES = import.meta.glob('./assets/categories/*.webp', { eager: true, import: 'default' });
-const CategoryPicture = ({ name, className = '' }) => (
-  <img src={CATEGORY_PICTURES[`./assets/categories/${getCategoryIconKey(name)}.webp`]} alt="" draggable={false} className={`pv-cat-pic max-w-none shrink-0 ${className}`} />
-);
+// Lets the user pick the picture; an empty value follows the category name.
+const CategoryIconPicker = ({ name, value, onChange }) => {
+  const { t, lang } = useContext(AppContext);
+  const current = getCategoryIconKey(name, value);
+  const language = Math.max(0, ['pt', 'en', 'es'].indexOf(lang));
+  return (
+    <fieldset>
+      <legend className="mb-2 text-sm font-medium text-[var(--text-muted)]">{t('categoryIcon')}</legend>
+      <div className="mb-3 flex min-h-[44px] items-center gap-3">
+        <CategoryPicture name={name} icon={value} className="h-11 w-11" />
+        <p className="min-w-0 flex-1 text-sm text-[var(--text-muted)]">{t(value ? 'categoryIconChosen' : 'categoryIconAuto')}</p>
+        {value && <button type="button" onClick={() => onChange('')} className="min-h-[44px] shrink-0 rounded-xl px-3 text-sm font-semibold text-[var(--primary)] hover:bg-[var(--surface-hover)]">{t('categoryIconReset')}</button>}
+      </div>
+      {[['categoryIconObjects', CATEGORY_OBJECTS], ['categoryIconBrands', CATEGORY_BRANDS]].map(([title, group]) => (
+        <div key={title} className="mb-3">
+          <p className="mb-1.5 text-sm font-semibold text-[var(--text)]">{t(title)}</p>
+          <div className="grid grid-cols-6 gap-1.5">
+            {Object.entries(group).map(([key, labels]) => (
+              <label key={key} title={labels[language]} className="relative cursor-pointer">
+                <input type="radio" name="category-icon" value={key} aria-label={labels[language]} checked={current === key} onChange={() => onChange(key)} className="peer sr-only" />
+                <span className={`flex aspect-square items-center justify-center rounded-[14px] transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[var(--primary)] ${current === key ? 'bg-[color-mix(in_srgb,var(--primary)_28%,transparent)] ring-2 ring-[var(--primary)]' : 'hover:bg-[var(--surface-hover)]'}`}>
+                  <CategoryPicture icon={key} className="h-9 w-9" />
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
+      ))}
+    </fieldset>
+  );
+};
 
 const getCategoryName = (category) => (typeof category === 'string' ? category : category?.name || '');
 const isSystemCategory = (name) => name === 'Other';
@@ -2402,7 +2410,7 @@ const PasswordForm = ({ form, setForm, onSubmit, onCancel, onDelete }) => {
                   className={`flex h-11 items-center gap-2 rounded-[14px] px-3.5 text-sm font-semibold transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--primary)] ${selected ? 'text-white' : 'pv-key text-[var(--text)]'}`}
                   style={selected ? tileStyle(getCategoryTone(categories, cat.name)) : undefined}
                 >
-                  <CategoryIcon name={cat.name} size={18} /> {cat.name}
+                  <CategoryPicture name={cat.name} icon={cat.icon} className="h-6 w-6" /> {cat.name}
                 </span>
               </label>
             );
@@ -2609,7 +2617,7 @@ const EntryHero = ({ title, iconTitle = title, url, category, action, closeSpace
       <div className="relative mt-4 flex items-end justify-between gap-3">
         <div className="min-w-0">
           <h2 className="truncate font-display text-[26px] font-extrabold leading-tight tracking-tight">{title}</h2>
-          <p className="mt-0.5 flex items-center gap-1.5 text-[15px] text-white/90"><CategoryIcon name={category} size={17} /><span className="truncate">{category}</span></p>
+          <p className="mt-0.5 flex items-center gap-1.5 text-[15px] text-white/90"><CategoryPicture name={category} icon={categories.find((cat) => cat.name === category)?.icon} className="h-6 w-6" /><span className="truncate">{category}</span></p>
         </div>
         {action}
       </div>
@@ -3831,6 +3839,7 @@ const PasswordManager = () => {
 
   const [isCatModalOpen, setIsCatModalOpen] = useState(false);
   const [newCatName, setNewCatName] = useState('');
+  const [newCatIcon, setNewCatIcon] = useState('');
   const [editingCategory, setEditingCategory] = useState(null);
   const [folderMenu, setFolderMenu] = useState(null);
 
@@ -3934,6 +3943,7 @@ const PasswordManager = () => {
   const openNewCategory = () => {
     setEditingCategory(null);
     setNewCatName('');
+    setNewCatIcon('');
     setIsCatModalOpen(true);
   };
 
@@ -3941,6 +3951,7 @@ const PasswordManager = () => {
     if (isSystemCategory(category.name)) return;
     setEditingCategory(category);
     setNewCatName(category.name);
+    setNewCatIcon(category.icon || '');
     setIsCatModalOpen(true);
   };
 
@@ -3969,20 +3980,23 @@ const PasswordManager = () => {
       return;
     }
 
+    // Picking the picture the name already gives is the same as leaving it automatic.
+    const icon = newCatIcon && newCatIcon !== suggestCategoryIcon(trimmed) ? newCatIcon : undefined;
+
     if (editingCategory) {
-      if (editingCategory.name === trimmed) {
+      if (editingCategory.name === trimmed && editingCategory.icon === icon) {
         setIsCatModalOpen(false);
         setEditingCategory(null);
         setNewCatName('');
         return;
       }
-      if (categories.some(cat => cat.name.toLowerCase() === trimmed.toLowerCase())) {
+      if (categories.some(cat => cat.name !== editingCategory.name && cat.name.toLowerCase() === trimmed.toLowerCase())) {
         showToast('Já existe uma pasta com esse nome.');
         return;
       }
       const nextCategories = normalizeCategories(categories.map(cat => {
         if (cat.name !== editingCategory.name) return cat;
-        return { ...cat, name: trimmed };
+        return { ...cat, name: trimmed, icon };
       }));
       setCategories(nextCategories);
       setPasswords(prev => prev.map(p => p.category === editingCategory.name ? { ...p, category: trimmed } : p));
@@ -3994,7 +4008,7 @@ const PasswordManager = () => {
       });
     } else if (!categories.some(cat => cat.name.toLowerCase() === trimmed.toLowerCase())) {
       const nextOrder = lowestFreeOrder(categories.filter((cat) => !isSystemCategory(cat.name)).map((cat) => cat.order));
-      const nextCategories = normalizeCategories([...categories, { name: trimmed, order: nextOrder }]);
+      const nextCategories = normalizeCategories([...categories, { name: trimmed, order: nextOrder, icon }]);
       setCategories(nextCategories);
       setView('categories');
       setFocusCategory(trimmed);
@@ -4076,7 +4090,7 @@ const PasswordManager = () => {
         <div className="flex items-center">
           <h2 className="pv-on-tone min-w-0 flex-1">
             <button type="button" onClick={() => toggleCategory(cat.name)} aria-expanded={expanded} aria-label={`${cat.name}, ${items.length ? `${items.length} ${items.length === 1 ? t('setOnePassword') : t('passwords').toLowerCase()}` : t('listCategoryEmpty')}`} className="pv-cat-head flex h-[var(--pv-cat-h)] w-full min-w-0 items-center gap-3 rounded-[18px] md:rounded-[24px] pl-3 pr-3 text-left md:gap-3.5 md:pl-4 md:pr-3.5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--primary)]">
-              <span className="flex w-8 shrink-0 justify-center md:w-[46px]"><CategoryPicture name={cat.name} className="h-9 w-9 md:h-[54px] md:w-[54px]" /></span>
+              <span className="flex w-8 shrink-0 justify-center md:w-[46px]"><CategoryPicture name={cat.name} icon={cat.icon} className="h-9 w-9 md:h-[54px] md:w-[54px]" /></span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-display text-[17px] font-bold md:text-[19px] leading-tight tracking-tight text-[var(--text)]">{cat.name}</span>
                 <span className="mt-0.5 hidden truncate md:block text-[15px] text-[color-mix(in_srgb,var(--text)_90%,transparent)]">{items.length ? `${items.length} ${items.length === 1 ? t('setOnePassword') : t('passwords').toLowerCase()}` : t('listCategoryEmpty')}</span>
@@ -4178,11 +4192,12 @@ const PasswordManager = () => {
 
         <Modal isOpen={isCatModalOpen} onClose={() => setIsCatModalOpen(false)} title={editingCategory ? t('editCategory') : t('newCategory')}>
           <form onSubmit={handleAddCategory} className="space-y-4">
-            <Input label={t('categoryName')} value={newCatName} onChange={e => setNewCatName(e.target.value)} required autoFocus />
+            <Input label={t('categoryName')} value={newCatName} onChange={e => setNewCatName(e.target.value)} required autoFocus={!editingCategory} />
+            <CategoryIconPicker name={newCatName} value={newCatIcon} onChange={setNewCatIcon} />
             <p className="text-xs text-[var(--text-muted)]">
               A cor desta pasta é atribuída automaticamente e não se repete.
             </p>
-            <div className="flex space-x-3 pt-4">
+            <div className="sticky bottom-0 z-10 -mx-5 flex space-x-3 bg-[var(--surface)] px-5 py-3">
               <Button type="button" variant="secondary" onClick={() => setIsCatModalOpen(false)} className="flex-1">{t('cancel')}</Button>
               <Button type="submit" className="flex-1">{t('save')}</Button>
             </div>
