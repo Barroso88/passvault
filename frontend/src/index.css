@@ -304,13 +304,18 @@ button.pv-card:focus-visible {
 
 /* Category card: a heading in the category colour over a quiet body. */
 .pv-cat {
+  --pv-cat-h: 56px;
   background:
-    linear-gradient(105deg, color-mix(in srgb, var(--tone) 24%, var(--tone-deep)), color-mix(in srgb, var(--tone-deep) 90%, black)) top / 100% 82px no-repeat,
+    linear-gradient(105deg, color-mix(in srgb, var(--tone) 24%, var(--tone-deep)), color-mix(in srgb, var(--tone-deep) 90%, black)) top / 100% var(--pv-cat-h) no-repeat,
     color-mix(in srgb, var(--tone) 9%, var(--surface));
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--tone) 40%, color-mix(in srgb, var(--text) 22%, transparent)),
     inset 0 0 0 1px color-mix(in srgb, var(--tone) 20%, transparent),
     0 14px 24px -18px rgb(0 0 0 / 0.7);
+}
+
+@media (min-width: 768px) {
+  .pv-cat { --pv-cat-h: 82px; }
 }
 
 /* White text and controls on the category colour, in every theme. */

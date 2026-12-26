@@ -750,6 +750,13 @@ const TileOrb = ({ tone, large = false }) => (
   </span>
 );
 
+const lowestFreeOrder = (orders) => {
+  const taken = new Set(orders);
+  let order = 0;
+  while (taken.has(order)) order += 1;
+  return order;
+};
+
 const normalizeCategories = (input = []) => {
   const items = Array.isArray(input) ? input : [];
   const normalized = items.map((cat, index) => {
@@ -769,15 +776,17 @@ const normalizeCategories = (input = []) => {
     normalized.push({ name: 'Other', order: normalized.length + 1000 });
   }
 
-  const otherOrder = normalized.find((cat) => cat.name === 'Other')?.order ?? (normalized.length + 1000);
+  // `order` picks the colour, so no two categories may share one; "Other" stays out of the way at the end.
+  const used = new Set();
   return normalized
-    .sort((a, b) => a.order - b.order)
-    .map((cat, index) => ({
-      name: cat.name,
-      order: cat.name === 'Other'
-        ? otherOrder
-        : (Number.isFinite(cat.order) ? Math.min(cat.order, otherOrder - 1) : index),
-    }));
+    .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
+    .map((cat) => {
+      if (cat.name === 'Other') return { name: cat.name, order: Math.max(cat.order, 1000) };
+      const order = used.has(cat.order) ? lowestFreeOrder([...used, ...normalized.filter((other) => other.name !== 'Other').map((other) => other.order)]) : cat.order;
+      used.add(order);
+      return { name: cat.name, order };
+    })
+    .sort((a, b) => a.order - b.order);
 };
 
 // Icon for a category, picked from keywords in its name (PT / EN / ES), falling back to a folder.
@@ -4017,14 +4026,7 @@ const PasswordManager = () => {
         console.error(error);
       });
     } else if (!categories.some(cat => cat.name.toLowerCase() === trimmed.toLowerCase())) {
-      const otherOrder = categories.find((cat) => isSystemCategory(cat.name))?.order ?? (categories.length + 1000);
-      const highestNonSystemOrder = Math.max(
-        -1,
-        ...categories
-          .filter((cat) => !isSystemCategory(cat.name))
-          .map((cat) => Number(cat.order) || 0)
-      );
-      const nextOrder = Math.min(highestNonSystemOrder + 1, otherOrder - 1);
+      const nextOrder = lowestFreeOrder(categories.filter((cat) => !isSystemCategory(cat.name)).map((cat) => cat.order));
       const nextCategories = normalizeCategories([...categories, { name: trimmed, order: nextOrder }]);
       setCategories(nextCategories);
       setView('categories');
@@ -4103,22 +4105,23 @@ const PasswordManager = () => {
     const menuItem = 'flex min-h-[48px] w-full items-center gap-3 px-4 text-left text-[15px] font-medium hover:bg-[var(--surface-hover)]';
     const run = (action) => () => { setFolderMenu(null); action(); };
     return (
-      <section key={cat.name} id={`category-${cat.name}`} aria-label={cat.name} className={`pv-cat relative rounded-[24px] ${expanded ? 'is-open' : ''} ${menuOpen ? 'z-[5]' : ''}`} style={{ '--tone': tone.base, '--tone-deep': tone.dark }}>
+      <section key={cat.name} id={`category-${cat.name}`} aria-label={cat.name} className={`pv-cat relative rounded-[18px] md:rounded-[24px] ${expanded ? 'is-open' : ''} ${menuOpen ? 'z-[5]' : ''}`} style={{ '--tone': tone.base, '--tone-deep': tone.dark }}>
         <div className="flex items-center">
           <h2 className="pv-on-tone min-w-0 flex-1">
-            <button type="button" onClick={() => toggleCategory(cat.name)} aria-expanded={expanded} className="pv-cat-head flex h-[82px] w-full min-w-0 items-center gap-3.5 rounded-[24px] pl-4 pr-3.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--primary)]">
-              <span className="flex w-[46px] shrink-0 justify-center"><CategoryIcon name={cat.name} size={40} tone={tone} /></span>
+            <button type="button" onClick={() => toggleCategory(cat.name)} aria-expanded={expanded} aria-label={`${cat.name}, ${items.length ? `${items.length} ${items.length === 1 ? t('setOnePassword') : t('passwords').toLowerCase()}` : t('listCategoryEmpty')}`} className="pv-cat-head flex h-[var(--pv-cat-h)] w-full min-w-0 items-center gap-3 rounded-[18px] md:rounded-[24px] pl-3 pr-3 text-left md:gap-3.5 md:pl-4 md:pr-3.5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--primary)]">
+              <span className="flex w-8 shrink-0 justify-center md:w-[46px]"><CategoryIcon name={cat.name} size={40} tone={tone} className="h-7 w-7 md:h-10 md:w-10" /></span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-display text-[19px] font-bold leading-tight tracking-tight text-[var(--text)]">{cat.name}</span>
-                <span className="mt-0.5 block truncate text-[15px] text-[color-mix(in_srgb,var(--text)_90%,transparent)]">{items.length ? `${items.length} ${items.length === 1 ? t('setOnePassword') : t('passwords').toLowerCase()}` : t('listCategoryEmpty')}</span>
+                <span className="block truncate font-display text-[17px] font-bold md:text-[19px] leading-tight tracking-tight text-[var(--text)]">{cat.name}</span>
+                <span className="mt-0.5 hidden truncate md:block text-[15px] text-[color-mix(in_srgb,var(--text)_90%,transparent)]">{items.length ? `${items.length} ${items.length === 1 ? t('setOnePassword') : t('passwords').toLowerCase()}` : t('listCategoryEmpty')}</span>
               </span>
               {!expanded && items.length > 0 && (
                 <span aria-hidden="true" className="flex shrink-0 gap-1.5">
                   {items.slice(0, 3).map((item) => (
-                    <EntryIcon key={`${item.id}-${getFavicon(item.url)}`} url={item.url} title={item.title} className="h-[34px] w-[34px] rounded-[9px]" emptyClassName="text-[15px]" />
+                    <EntryIcon key={`${item.id}-${getFavicon(item.url)}`} url={item.url} title={item.title} className="h-7 w-7 rounded-[8px] md:h-[34px] md:w-[34px] md:rounded-[9px]" emptyClassName="text-[13px] md:text-[15px]" />
                   ))}
                 </span>
               )}
+              <span aria-hidden="true" className="min-w-[1.25rem] shrink-0 text-right text-[15px] font-semibold tabular-nums text-[var(--text-muted)] md:hidden">{items.length}</span>
               {!expanded && <ChevronRight size={19} aria-hidden="true" className="shrink-0 text-[color-mix(in_srgb,var(--text)_80%,transparent)]" />}
             </button>
           </h2>
@@ -4165,10 +4168,10 @@ const PasswordManager = () => {
 
   return (
     <div className="relative mx-auto h-full min-h-0 max-w-6xl">
-      <div ref={scrollerRef} className="-mx-4 h-full overflow-y-auto overscroll-contain px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] md:pb-10">
+      <div ref={scrollerRef} className="-mx-4 h-full overflow-y-auto overscroll-contain px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:pb-10">
         <div className={isWide && !empty ? 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-start gap-10' : 'mx-auto max-w-3xl'}>
           <div className="min-w-0">
-            <div className="flex min-h-[44px] items-center justify-between gap-3">
+            <div className="hidden min-h-[44px] items-center justify-between gap-3 md:flex">
               <h1 className="truncate font-display text-[28px] font-extrabold leading-tight tracking-tight text-[var(--text)] sm:text-3xl">{t('passwords')}</h1>
               <div className="flex shrink-0 items-center gap-4">
                 <p aria-live="polite" className="text-[15px] tabular-nums text-[var(--text-muted)]">{shown.length} {shown.length === 1 ? t('setOnePassword') : t('passwords').toLowerCase()}</p>
@@ -4176,17 +4179,17 @@ const PasswordManager = () => {
               </div>
             </div>
 
-            <div className="sticky -top-0.5 z-10 -mx-2 bg-[var(--bg)] px-2 pb-2 pt-3.5 sm:-mx-3 sm:px-3">
+            <div className="sticky -top-0.5 z-10 -mx-2 bg-[var(--bg)] px-2 pb-2 pt-0.5 sm:-mx-3 sm:px-3 md:pt-3.5">
               <SegmentedChoice quiet name="passwords-view" label={t('listView')} options={[['categories', t('categoriesLabel')], ['all', t('listAll')], ['favorites', t('listFavorites')]]} value={view} onChange={(next) => { setFolderMenu(null); setView(next); scrollerRef.current?.scrollTo(0, 0); }} />
             </div>
 
             {empty ? (
               <div className="flex min-h-[240px] flex-col items-center justify-center gap-4 px-6 text-center text-[var(--text-muted)]"><p>{empty.text}</p>{empty.action}</div>
-            ) : view === 'categories' ? <div className="space-y-2.5">{groups.map(renderCategory)}</div> : <div className="-mx-2 sm:-mx-3">{renderRows(shown)}</div>}
+            ) : view === 'categories' ? <div className="space-y-1.5 md:space-y-2.5">{groups.map(renderCategory)}</div> : <div className="-mx-2 sm:-mx-3">{renderRows(shown)}</div>}
 
             {view === 'categories' && !globalTerms.length && (
-              <button type="button" onClick={openNewCategory} className="pv-press mt-2.5 flex h-[68px] w-full items-center gap-3.5 rounded-[24px] px-4 text-left font-semibold text-[var(--text)] outline-dashed outline-[1.5px] -outline-offset-2 outline-[color-mix(in_srgb,var(--text)_22%,transparent)]">
-                <span className="flex h-11 w-[50px] items-center justify-center text-[var(--primary)]"><FolderPlus size={24} fill="currentColor" fillOpacity={0.18} /></span> {t('newCategory')}
+              <button type="button" onClick={openNewCategory} className="pv-press mt-1.5 flex h-[52px] w-full items-center gap-3 rounded-[18px] px-3 text-left md:mt-2.5 md:h-[68px] md:gap-3.5 md:rounded-[24px] md:px-4 font-semibold text-[var(--text)] outline-dashed outline-[1.5px] -outline-offset-2 outline-[color-mix(in_srgb,var(--text)_22%,transparent)]">
+                <span className="flex h-11 w-8 items-center md:w-[50px] justify-center text-[var(--primary)]"><FolderPlus size={24} fill="currentColor" fillOpacity={0.18} /></span> {t('newCategory')}
               </button>
             )}
           </div>
@@ -5689,6 +5692,7 @@ const MainLayout = () => {
   // Mobile dock: five equal slots, with the add button in the middle one.
   const dockItems = navItems.filter((item) => item.id !== 'settings');
   const dockIndex = dockItems.findIndex((item) => item.id === activeTab);
+  const passwordCount = passwords.filter((item) => !isTrashedVaultEntry(item)).length;
   const dockSlot = dockIndex >= 2 ? dockIndex + 1 : dockIndex;
 
   const handleLock = () => {
@@ -5778,18 +5782,20 @@ const MainLayout = () => {
       {/* Main Content Area */}
       <main className="flex-1 flex min-w-0 min-h-0 flex-col h-full relative">
         {/* Mobile Header */}
-        <header className="sticky top-0 z-20 flex items-center gap-2.5 bg-[var(--bg)] pb-1 pl-4 pr-2 pt-3 md:hidden">
+        <header className="sticky top-0 z-20 flex items-center gap-2.5 bg-[var(--bg)] pl-4 pr-2 pt-2 md:hidden">
           <AppLogo />
-          <span className="flex-1 font-display text-xl font-extrabold text-[var(--text)]">PassVault</span>
+          {activeTab === 'passwords' ? (
+            <h1 className="flex min-w-0 flex-1 items-baseline gap-2 font-display text-[22px] font-extrabold tracking-tight text-[var(--text)]"><span className="truncate">{t('passwords')}</span> <span className="font-sans text-[15px] font-medium tabular-nums tracking-normal text-[var(--text-muted)]">{passwordCount}</span></h1>
+          ) : <span className="flex-1 font-display text-xl font-extrabold text-[var(--text)]">PassVault</span>}
           <button type="button" onClick={() => setActiveTab('settings')} aria-label={t('settings')} aria-current={activeTab === 'settings' ? 'page' : undefined} className={`${ICON_BUTTON} ${activeTab === 'settings' ? '!text-[var(--primary)]' : ''}`}><Settings size={22} /></button>
           <button type="button" onClick={handleLock} aria-label={t('logout')} className={ICON_BUTTON}><Lock size={22} /></button>
         </header>
 
-        <div className="md:hidden px-4 pt-2">
-          <SearchBox value={globalSearch} onChange={setGlobalSearch} placeholder={t('searchVault')} />
+        <div className="md:hidden px-4 pt-1">
+          <SearchBox value={globalSearch} onChange={setGlobalSearch} placeholder={t('searchVault')} className="!h-12 !rounded-[17px]" />
         </div>
 
-        <div className={`flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 md:p-8 md:pb-12 ${activeTab === 'passwords' || activeTab === 'cards' ? '!pb-0 md:!pb-12' : 'pb-40'}`}>
+        <div className={`flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 md:p-8 md:pb-12 ${activeTab === 'passwords' || activeTab === 'cards' ? '!pb-0 md:!pb-12' : 'pb-40'} ${activeTab === 'passwords' ? '!pt-2 md:!pt-8' : ''}`}>
           {activeTab === 'dashboard' && <Dashboard />}
           {activeTab === 'passwords' && <PasswordManager />}
           {activeTab === 'cards' && <CardManager />}
@@ -5798,23 +5804,23 @@ const MainLayout = () => {
         </div>
 
         {/* Mobile Bottom Nav */}
-        <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(7rem+env(safe-area-inset-bottom,0px))] bg-gradient-to-t from-[var(--bg)] from-25% to-transparent md:hidden" />
-        <nav aria-label="PassVault" className="pv-dock fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] z-30 mx-auto max-w-md rounded-[28px] p-1.5 md:hidden">
+        <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(5.5rem+env(safe-area-inset-bottom,0px))] bg-gradient-to-t from-[var(--bg)] from-25% to-transparent md:hidden" />
+        <nav aria-label="PassVault" className="pv-dock fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom,0px))] z-30 mx-auto max-w-md rounded-[24px] p-1 md:hidden">
           <div className="relative grid grid-cols-5">
             <span
               aria-hidden="true"
-              className="pv-dock-indicator absolute inset-y-0 left-0 w-1/5 rounded-[22px]"
+              className="pv-dock-indicator absolute inset-y-0 left-0 w-1/5 rounded-[20px]"
               style={{ transform: `translateX(${Math.max(dockSlot, 0) * 100}%)`, opacity: dockSlot < 0 ? 0 : 1 }}
             />
             {dockItems.map((item, index) => (
               <React.Fragment key={item.id}>
                 {index === 2 && (
-                  <button type="button" onClick={() => setAddOpen(true)} aria-label={t('quickActions')} className="pv-dock-add relative flex h-[52px] w-[52px] items-center justify-center self-center justify-self-center rounded-[19px] text-[var(--on-primary)]">
+                  <button type="button" onClick={() => setAddOpen(true)} aria-label={t('quickActions')} className="pv-dock-add relative flex h-11 w-[52px] items-center justify-center self-center justify-self-center rounded-[16px] text-[var(--on-primary)]">
                     <Plus size={26} strokeWidth={2.6} />
                   </button>
                 )}
-                <button type="button" onClick={() => setActiveTab(item.id)} aria-current={activeTab === item.id ? 'page' : undefined} className={`relative flex h-14 min-w-0 flex-col items-center justify-center gap-1 whitespace-nowrap rounded-[22px] transition-colors duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)] ${activeTab === item.id ? 'text-[color-mix(in_srgb,var(--primary)_68%,var(--text))]' : 'text-[var(--text-muted)]'}`}>
-                  <DockIcon name={item.id} active={activeTab === item.id} />
+                <button type="button" onClick={() => setActiveTab(item.id)} aria-current={activeTab === item.id ? 'page' : undefined} className={`relative flex h-12 min-w-0 flex-col items-center justify-center gap-px whitespace-nowrap rounded-[20px] transition-colors duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)] ${activeTab === item.id ? 'text-[color-mix(in_srgb,var(--primary)_68%,var(--text))]' : 'text-[var(--text-muted)]'}`}>
+                  <DockIcon name={item.id} active={activeTab === item.id} size={23} />
                   <span className="text-[11.5px] font-semibold tracking-tight">{item.label}</span>
                 </button>
               </React.Fragment>
