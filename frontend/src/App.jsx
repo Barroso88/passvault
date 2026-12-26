@@ -2035,22 +2035,6 @@ const toExternalUrl = (url) => (url.startsWith('http') ? url : `https://${url}`)
 
 const ICON_BUTTON = 'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)]';
 
-// The first few sites of a category, overlapping, shown on its tile.
-const SiteStack = ({ items, tone }) => (
-  <span aria-hidden="true" className="flex shrink-0 -space-x-1.5">
-    {items.map((item) => (
-      <span
-        key={`${item.id}-${getFavicon(item.url)}`}
-        className="flex h-7 w-7 rounded-full"
-        style={{ background: `color-mix(in srgb, ${tone.base} 72%, black)`, boxShadow: `0 0 0 2px color-mix(in srgb, ${tone.dark} 88%, black)` }}
-      >
-        <EntryIcon url={item.url} title={item.title} className="!h-7 !w-7 !rounded-full !text-xs !text-white" imgClassName="h-[18px] w-[18px]" />
-      </span>
-    ))}
-  </span>
-);
-
-// One password in a list: opens the detail, with quick actions on the right.
 const EntryRow = ({ item, onOpen, active = false, panel = false }) => {
   const { categories, copyToClipboard, markUsed } = useContext(AppContext);
   return (
@@ -3526,18 +3510,6 @@ const PasswordManager = () => {
     orderedCategories.filter((cat) => categoryMatchesSearch(cat.name))
   ), [orderedCategories, categoryMatchesSearch]);
 
-  // Up to three sites per category, favourites first.
-  const categoryPreview = useMemo(() => {
-    const preview = new Map();
-    [...activePasswords]
-      .sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite) || (a.title || '').localeCompare(b.title || ''))
-      .forEach((item) => {
-        const list = preview.get(item.category) || [];
-        if (list.length < 3) preview.set(item.category, [...list, item]);
-      });
-    return preview;
-  }, [activePasswords]);
-
   const selectedTone = getCategoryTone(categories, selectedCategory);
   const SelectedCategoryIcon = getCategoryIcon(selectedCategory || '');
   const countLabel = (count) => `${count} ${count === 1 ? ({ itens: 'item', items: 'item', elementos: 'elemento' }[t('items')] || t('items')) : t('items')}`;
@@ -3574,7 +3546,7 @@ const PasswordManager = () => {
     const menuOpen = folderMenu === cat.name;
     const system = isSystemCategory(cat.name);
     return (
-      <div key={cat.name} className={`relative h-[150px] min-w-0 rounded-[24px] text-white ${menuOpen ? 'z-20' : ''}`} style={tileStyle(tone)}>
+      <div key={cat.name} className={`relative h-[140px] min-w-0 rounded-[24px] text-white ${menuOpen ? 'z-20' : ''}`} style={tileStyle(tone)}>
         <TileOrb tone={tone} />
         <button type="button" onClick={() => openCategory(cat.name)} className="absolute inset-0 flex flex-col justify-between rounded-[24px] p-3.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]">
           <span className="flex w-full items-start justify-between">
@@ -3585,10 +3557,7 @@ const PasswordManager = () => {
           </span>
           <span className="block w-full min-w-0">
             <span className="block truncate font-display text-xl font-extrabold leading-tight tracking-tight">{cat.name}</span>
-            <span className="mt-1 flex h-7 items-center justify-between gap-2">
-              <span className="truncate text-sm font-medium text-white/90">{countLabel(getCatCount(cat.name))}</span>
-              <SiteStack items={categoryPreview.get(cat.name) || []} tone={tone} />
-            </span>
+            <span className="mt-0.5 block truncate text-sm font-medium text-white/90">{countLabel(getCatCount(cat.name))}</span>
           </span>
         </button>
 
