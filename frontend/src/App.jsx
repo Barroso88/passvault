@@ -4114,13 +4114,6 @@ const PasswordManager = () => {
                 <span className="block truncate font-display text-[17px] font-bold md:text-[19px] leading-tight tracking-tight text-[var(--text)]">{cat.name}</span>
                 <span className="mt-0.5 hidden truncate md:block text-[15px] text-[color-mix(in_srgb,var(--text)_90%,transparent)]">{items.length ? `${items.length} ${items.length === 1 ? t('setOnePassword') : t('passwords').toLowerCase()}` : t('listCategoryEmpty')}</span>
               </span>
-              {!expanded && items.length > 0 && (
-                <span aria-hidden="true" className="flex shrink-0 gap-1.5">
-                  {items.slice(0, 3).map((item) => (
-                    <EntryIcon key={`${item.id}-${getFavicon(item.url)}`} url={item.url} title={item.title} className="h-7 w-7 rounded-[8px] md:h-[34px] md:w-[34px] md:rounded-[9px]" emptyClassName="text-[13px] md:text-[15px]" />
-                  ))}
-                </span>
-              )}
               <span aria-hidden="true" className="min-w-[1.25rem] shrink-0 text-right text-[15px] font-semibold tabular-nums text-[var(--text-muted)] md:hidden">{items.length}</span>
               {!expanded && <ChevronRight size={19} aria-hidden="true" className="shrink-0 text-[color-mix(in_srgb,var(--text)_80%,transparent)]" />}
             </button>
