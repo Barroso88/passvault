@@ -703,33 +703,41 @@ const DEFAULT_CATEGORIES = [
 ];
 
 const CATEGORY_NEUTRAL = {
-  base: 'hsl(215 20% 52%)',
-  dark: 'hsl(215 20% 30%)',
+  base: 'hsl(215 34% 66%)',
+  dark: 'hsl(215 28% 36%)',
+  fill: '#566a88',
+  ink: '#ffffff',
 };
 
-// Hand-picked jewel tones of similar strength, ordered so neighbouring categories stay clearly different.
+// Text on a solid category colour: white on the strong hues, dark on the bright ones.
+const INK_LIGHT = '#ffffff';
+const INK_DARK = '#14232b';
+
+// Each entry: accent, deep shade for tiles, solid fill for the category row, text on that fill.
+// Vivid, pure hues, ordered so neighbouring categories stay clearly different.
 const FOLDER_COLORS = [
-  ['#4c8dff', '#1e47a8'], // blue
-  ['#ff8a5c', '#a8401f'], // coral
-  ['#2cc5a0', '#0b6b5a'], // emerald
-  ['#9b7bff', '#4e35b0'], // violet
-  ['#ff6b93', '#a62653'], // rose
-  ['#35bde8', '#0c6288'], // cyan
-  ['#f5b83d', '#7f5207'], // amber
-  ['#de74e0', '#852f8e'], // orchid
-  ['#8ccb5a', '#39661a'], // leaf
-  ['#6f7cf7', '#3139a0'], // indigo
-  ['#f26060', '#9c2828'], // red
-  ['#6fa8c9', '#2f5c78'], // steel
+  ['#2f8bff', '#0b4fd0', '#1a64e8', INK_LIGHT], // blue
+  ['#ffd000', '#8a5a00', '#ffd21a', INK_DARK], // yellow
+  ['#1fd65f', '#067a34', '#2ecc62', INK_DARK], // green
+  ['#ff3b4e', '#bd1228', '#d92238', INK_LIGHT], // red
+  ['#9a5cff', '#6420d6', '#8744f2', INK_LIGHT], // violet
+  ['#ff8a1f', '#ad4300', '#ff9429', INK_DARK], // orange
+  ['#12cdf5', '#036a92', '#2cc8f0', INK_DARK], // cyan
+  ['#ff4fa3', '#b81468', '#cf2478', INK_LIGHT], // pink
+  ['#a4e01c', '#426f00', '#a9dd2e', INK_DARK], // lime
+  ['#5a68ff', '#3038cc', '#5159f0', INK_LIGHT], // indigo
+  ['#12d6b4', '#04705f', '#1fd0b3', INK_DARK], // turquoise
+  ['#dd4dff', '#9417b5', '#b02fd2', INK_LIGHT], // magenta
 ];
 
 const createFolderColor = (order = 0) => {
   const seed = Number.isFinite(Number(order)) ? Math.max(0, Math.round(Number(order))) : 0;
-  const [base, dark] = FOLDER_COLORS[seed % FOLDER_COLORS.length];
+  const [base, dark, fill, ink] = FOLDER_COLORS[seed % FOLDER_COLORS.length];
   // Past the last colour the palette repeats in deeper shades.
   const shade = Math.min(36, Math.floor(seed / FOLDER_COLORS.length) * 18);
   const deepen = (color) => (shade ? `color-mix(in srgb, ${color}, black ${shade}%)` : color);
-  return { base: deepen(base), dark: deepen(dark) };
+  const fillShade = shade ? `color-mix(in srgb, ${fill}, ${ink === INK_DARK ? 'white' : 'black'} ${shade}%)` : fill;
+  return { base: deepen(base), dark: deepen(dark), fill: fillShade, ink };
 };
 
 const getCategoryTone = (categories, name) => {
@@ -4105,7 +4113,7 @@ const PasswordManager = () => {
     const menuItem = 'flex min-h-[48px] w-full items-center gap-3 px-4 text-left text-[15px] font-medium hover:bg-[var(--surface-hover)]';
     const run = (action) => () => { setFolderMenu(null); action(); };
     return (
-      <section key={cat.name} id={`category-${cat.name}`} aria-label={cat.name} className={`pv-cat relative rounded-[18px] md:rounded-[24px] ${expanded ? 'is-open' : ''} ${menuOpen ? 'z-[5]' : ''}`} style={{ '--tone': tone.base, '--tone-deep': tone.dark }}>
+      <section key={cat.name} id={`category-${cat.name}`} aria-label={cat.name} className={`pv-cat relative rounded-[18px] md:rounded-[24px] ${expanded ? 'is-open' : ''} ${menuOpen ? 'z-[5]' : ''}`} style={{ '--tone': tone.base, '--tone-fill': tone.fill, '--ink': tone.ink }}>
         <div className="flex items-center">
           <h2 className="pv-on-tone min-w-0 flex-1">
             <button type="button" onClick={() => toggleCategory(cat.name)} aria-expanded={expanded} aria-label={`${cat.name}, ${items.length ? `${items.length} ${items.length === 1 ? t('setOnePassword') : t('passwords').toLowerCase()}` : t('listCategoryEmpty')}`} className="pv-cat-head flex h-[var(--pv-cat-h)] w-full min-w-0 items-center gap-3 rounded-[18px] md:rounded-[24px] pl-3 pr-3 text-left md:gap-3.5 md:pl-4 md:pr-3.5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--primary)]">
