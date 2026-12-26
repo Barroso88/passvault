@@ -12,6 +12,7 @@ import {
   House, ShieldCheck
 } from 'lucide-react';
 import { CATEGORY_GLYPHS } from './categoryGlyphs';
+import { mergeRecords, mergeVault, sameData } from './vaultMerge';
 import vaultLock from './assets/vault-lock.webp';
 
 // ==========================================
@@ -1630,7 +1631,23 @@ const AppProvider = ({ children }) => {
     }
   }, [userId]);
 
-  const syncVault = useCallback(async ({
+  // What the server last had, as agreed with this device: { revision, data, passkeys }.
+  const syncBaseRef = useRef(null);
+  // One exchange with the server at a time.
+  const syncQueueRef = useRef(Promise.resolve());
+  // Each time changes from elsewhere are merged in, `syncEpoch` moves together with the state they were merged into.
+  // A save prepared from older state is first brought up to date with the merges it missed.
+  const mergesRef = useRef([]);
+  const [syncEpoch, setSyncEpoch] = useState(0);
+  const latestSyncRef = useRef(null);
+
+  const adoptSyncBase = useCallback((revision, data, passkeys = []) => {
+    syncBaseRef.current = { revision: Number.isInteger(revision) ? revision : null, data, passkeys };
+  }, []);
+  const getSyncBase = useCallback(() => syncBaseRef.current, []);
+  const waitForSync = useCallback(() => syncQueueRef.current.catch(() => {}), []);
+
+  const syncVault = useCallback(({
     nextCategories = categories,
     nextPasswords = passwords,
     nextCards = cards,
@@ -1641,36 +1658,123 @@ const AppProvider = ({ children }) => {
     salt = vaultSalt,
     nextVaultKeyWrapMaster = vaultKeyWrapMaster,
     nextVaultVersion = vaultVersion,
+    pull = false,
   } = {}) => {
-    if (PREVIEW_MODE || isLocked || !hash || !key) return { ok: false, skipped: true };
+    if (PREVIEW_MODE || isLocked || !hash || !key) return Promise.resolve({ ok: false, skipped: true });
 
-    const cleanedPasswords = pruneExpiredTrashEntries(nextPasswords);
-    const cleanedCards = pruneExpiredTrashEntries(nextCards);
-    const encryptedPasswords = await encryptVaultArray(cleanedPasswords, key);
-    const encryptedCards = await encryptVaultArray(cleanedCards, key);
-    const res = await fetch(`${API_URL}/sync`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        hash,
-        categories: nextCategories,
-        passwords: encryptedPasswords,
-        cards: encryptedCards,
-        userId: currentUserId,
-        vaultSalt: salt,
-        vaultVersion: nextVaultVersion,
-        vaultKeyWrapMaster: nextVaultKeyWrapMaster,
-        webauthnCredentials: nextPasskeys,
-      })
+    const readRemote = async (payload) => ({
+      revision: Number.isInteger(payload.revision) ? payload.revision : null,
+      passkeys: payload.webauthnCredentials || [],
+      data: {
+        categories: normalizeCategories(payload.categories?.length ? payload.categories : DEFAULT_CATEGORIES),
+        passwords: await decryptVaultArray(payload.passwords || [], key),
+        cards: await decryptVaultArray(payload.cards || [], key),
+      },
     });
 
-    if (!res.ok) {
-      const payload = await res.json().catch(() => ({}));
-      throw new Error(payload?.error || 'Falha ao gravar alterações.');
-    }
+    const exchange = async () => {
+      let local = {
+        categories: nextCategories,
+        passwords: pruneExpiredTrashEntries(nextPasswords),
+        cards: pruneExpiredTrashEntries(nextCards),
+      };
+      for (const missed of mergesRef.current.slice(syncEpoch)) local = mergeVault(missed.from, local, missed.to);
+      const started = local;
+      let passkeys = nextPasskeys;
 
-    return { ok: true };
-  }, [categories, passwords, cards, passkeyCredentials, isLocked, masterHash, vaultKey, vaultSalt, vaultVersion, vaultKeyWrapMaster, userId]);
+      const mergeRemote = async (payload) => {
+        const remote = await readRemote(payload);
+        const base = syncBaseRef.current || remote;
+        local = mergeVault(base.data, local, remote.data);
+        if (sameData(passkeys, base.passkeys)) passkeys = remote.passkeys;
+        syncBaseRef.current = remote;
+      };
+
+      try {
+        if (pull) {
+          const res = await fetch(`${API_URL}/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId: currentUserId, hash, knownRevision: syncBaseRef.current?.revision ?? undefined }),
+          });
+          const payload = await res.json().catch(() => ({}));
+          if (res.status === 401) {
+            // The master password was changed on another device: ask for it instead of retrying the old one.
+            setIsLocked(true);
+            setMasterHash(null);
+            setVaultKey(null);
+            setVaultKeyRaw(null);
+            return { ok: false };
+          }
+          if (!res.ok) throw new Error(payload?.error || 'Falha ao atualizar o cofre.');
+          if (!payload.unchanged && Number.isInteger(payload.revision)) await mergeRemote(payload);
+        }
+
+        for (let attempt = 0; attempt < 5; attempt += 1) {
+          const base = syncBaseRef.current;
+          if (base && sameData(local, base.data) && sameData(passkeys, base.passkeys)) return { ok: true };
+
+          const res = await fetch(`${API_URL}/sync`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              hash,
+              categories: local.categories,
+              passwords: await encryptVaultArray(local.passwords, key),
+              cards: await encryptVaultArray(local.cards, key),
+              userId: currentUserId,
+              vaultSalt: salt,
+              vaultVersion: nextVaultVersion,
+              vaultKeyWrapMaster: nextVaultKeyWrapMaster,
+              webauthnCredentials: passkeys,
+              baseRevision: base?.revision ?? undefined,
+            }),
+          });
+          const payload = await res.json().catch(() => ({}));
+          if (res.ok) {
+            adoptSyncBase(payload.revision, local, passkeys);
+            return { ok: true };
+          }
+          if (res.status !== 409 || !Array.isArray(payload.passwords)) throw new Error(payload?.error || 'Falha ao gravar alterações.');
+          await mergeRemote(payload);
+        }
+        throw new Error('Falha ao gravar alterações.');
+      } finally {
+        if (!sameData(local, started)) {
+          const merged = local;
+          mergesRef.current.push({ from: started, to: merged });
+          setSyncEpoch(mergesRef.current.length);
+          // Merge into the state as it is now, which may hold edits made while the request was running.
+          setCategories((current) => mergeRecords(started.categories, current, merged.categories, 'name'));
+          setPasswords((current) => mergeRecords(started.passwords, current, merged.passwords));
+          setCards((current) => mergeRecords(started.cards, current, merged.cards));
+        }
+        if (passkeys !== nextPasskeys) setPasskeyCredentials(passkeys);
+      }
+    };
+
+    const run = syncQueueRef.current.catch(() => {}).then(exchange);
+    syncQueueRef.current = run;
+    return run;
+  }, [categories, passwords, cards, passkeyCredentials, isLocked, masterHash, vaultKey, vaultSalt, vaultVersion, vaultKeyWrapMaster, userId, syncEpoch, adoptSyncBase]);
+
+  // Pick up changes made elsewhere (phone, browser extension) when the app comes back to the front.
+  useEffect(() => { latestSyncRef.current = syncVault; }, [syncVault]);
+  useEffect(() => {
+    if (PREVIEW_MODE || isLocked) return undefined;
+    let last = Date.now();
+    const refresh = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < 5000) return;
+      last = Date.now();
+      latestSyncRef.current?.({ pull: true }).catch((err) => console.error('Falha ao atualizar o cofre:', err));
+    };
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [isLocked]);
 
   // Aplicação da Base de Dados PostgreSQL (Auto-Sync)
   const isInitialMount = useRef(true);
@@ -1773,7 +1877,7 @@ const AppProvider = ({ children }) => {
     nativeBiometricsEnabled, setNativeBiometricsEnabled,
     registerScreenBackHandler,
     triggerScreenBackHandler,
-    syncVault,
+    syncVault, adoptSyncBase, waitForSync, getSyncBase,
     recentUses, markUsed,
     t, showToast, copyToClipboard
   };
@@ -2704,8 +2808,7 @@ const AuthScreen = () => {
     setNativeBiometricsEnabled,
     hasPasskeys,
     passkeyCredentials,
-    nativeBiometricsEnabled,
-  } = useContext(AppContext);
+    nativeBiometricsEnabled, adoptSyncBase, waitForSync } = useContext(AppContext);
   const [identifier, setIdentifier] = useState(() => {
     const storedIdentifier = getPersistedAuthIdentifier();
     return storedIdentifier && storedIdentifier !== 'admin' ? storedIdentifier : '';
@@ -2786,6 +2889,7 @@ const AuthScreen = () => {
   const legacyHash = (str) => btoa(str);
 
   const loadVaultData = async (masterHashValue, vaultKeyInstance, vaultKeyRawValue = null, nextUser = null) => {
+    await waitForSync();
     const activeUserId = nextUser?.id || userId || null;
     const res = await fetch(`${API_URL}/login`, {
       method: 'POST',
@@ -2804,9 +2908,12 @@ const AuthScreen = () => {
 
     const data = await res.json();
     const nextCategories = normalizeCategories((Array.isArray(data.categories) && data.categories.length > 0) ? data.categories : DEFAULT_CATEGORIES);
-    const nextPasswords = pruneExpiredTrashEntries(await decryptVaultArray(data.passwords || [], vaultKeyInstance));
-    const nextCards = pruneExpiredTrashEntries(await decryptVaultArray(data.cards || [], vaultKeyInstance));
+    const savedPasswords = await decryptVaultArray(data.passwords || [], vaultKeyInstance);
+    const savedCards = await decryptVaultArray(data.cards || [], vaultKeyInstance);
+    const nextPasswords = pruneExpiredTrashEntries(savedPasswords);
+    const nextCards = pruneExpiredTrashEntries(savedCards);
     const nextPasskeys = data.webauthnCredentials || [];
+    adoptSyncBase(data.revision, { categories: nextCategories, passwords: savedPasswords, cards: savedCards }, nextPasskeys);
 
     setCategories(nextCategories);
     setPasswords(nextPasswords);
@@ -2929,6 +3036,7 @@ const AuthScreen = () => {
       const nextPasswords = pruneExpiredTrashEntries(Array.isArray(data.passwords) ? data.passwords : []);
       const nextCards = pruneExpiredTrashEntries(Array.isArray(data.cards) ? data.cards : []);
 
+      adoptSyncBase(data.revision, { categories: nextCategories, passwords: nextPasswords, cards: nextCards }, data.webauthnCredentials || []);
       setCategories(nextCategories);
       setPasswords(nextPasswords);
       setCards(nextCards);
@@ -3080,6 +3188,12 @@ const AuthScreen = () => {
           throw new Error(payload?.error || 'Falha ao migrar o cofre para o modo encriptado.');
         }
 
+        const migrated = await migrateRes.json().catch(() => ({}));
+        adoptSyncBase(migrated.revision, {
+          categories: normalizeCategories((Array.isArray(data.categories) && data.categories.length > 0) ? data.categories : DEFAULT_CATEGORIES),
+          passwords: data.passwords || [],
+          cards: data.cards || [],
+        }, nextPasskeys);
         setCategories(normalizeCategories((Array.isArray(data.categories) && data.categories.length > 0) ? data.categories : DEFAULT_CATEGORIES));
         setPasswords(pruneExpiredTrashEntries(data.passwords || []));
         setCards(pruneExpiredTrashEntries(data.cards || []));
@@ -4627,7 +4741,7 @@ const SettingsScreen = () => {
     t, showToast,
     setIsLocked, setMasterHash, setVaultKey, setVaultKeyRaw, setVaultKeyWrapMaster, setVaultSalt, setVaultVersion, setActiveTab,
     userId, masterHash, vaultSalt, vaultVersion, vaultKey, vaultKeyRaw, vaultKeyWrapMaster, passwords, setPasswords, cards, setCards, categories, setCategories,
-    passkeyCredentials, setPasskeyCredentials, hasPasskeys, setHasPasskeys, nativeBiometricsEnabled, setNativeBiometricsEnabled, syncVault, registerScreenBackHandler,
+    passkeyCredentials, setPasskeyCredentials, hasPasskeys, setHasPasskeys, nativeBiometricsEnabled, setNativeBiometricsEnabled, syncVault, adoptSyncBase, getSyncBase, registerScreenBackHandler,
   } = useContext(AppContext);
   const [isMasterModalOpen, setIsMasterModalOpen] = useState(false);
   const [showMasterPwd, setShowMasterPwd] = useState(false);
@@ -5011,11 +5125,14 @@ const SettingsScreen = () => {
         throw new Error('Palavra-passe mestra actual inválida.');
       }
 
+      // Everything is re-saved under the new password, so start from exactly what the server holds.
+      await syncVault({ pull: true });
+      const { revision, data } = getSyncBase();
       const nextSalt = generateVaultSalt();
       const nextMaterial = await deriveVaultMaterial(newMasterPwd, nextSalt);
       const nextVaultKeyWrapMaster = await encryptVaultObject(vaultKeyRaw, nextMaterial.key);
-      const encryptedPasswords = await encryptVaultArray(passwords, vaultKey);
-      const encryptedCards = await encryptVaultArray(cards, vaultKey);
+      const encryptedPasswords = await encryptVaultArray(data.passwords, vaultKey);
+      const encryptedCards = await encryptVaultArray(data.cards, vaultKey);
       const nextPasskeys = await Promise.all(passkeyCredentials.map(async (credential) => ({
         ...credential,
         wrappedMasterHash: await encryptVaultObject(nextMaterial.verifier, vaultKey),
@@ -5029,19 +5146,25 @@ const SettingsScreen = () => {
           oldHash: currentMaterial.verifier,
           newHash: nextMaterial.verifier,
           salt: nextSalt,
-          categories,
+          categories: data.categories,
           passwords: encryptedPasswords,
           cards: encryptedCards,
           vaultKeyWrapMaster: nextVaultKeyWrapMaster,
           webauthnCredentials: nextPasskeys,
+          baseRevision: revision ?? undefined,
         }),
       });
 
+      const payload = await migrateRes.json().catch(() => ({}));
+      if (migrateRes.status === 409) {
+        await syncVault({ pull: true });
+        throw new Error('O cofre tinha alterações de outro dispositivo e já foi atualizado. Tenta outra vez.');
+      }
       if (!migrateRes.ok) {
-        const payload = await migrateRes.json().catch(() => ({}));
         throw new Error(payload?.error || 'Não foi possível actualizar a palavra-passe mestra.');
       }
 
+      adoptSyncBase(payload.revision, data, nextPasskeys);
       setMasterHash(nextMaterial.verifier);
       setVaultSalt(nextSalt);
       setVaultVersion(2);

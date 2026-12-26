@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS vaults (
     categories JSONB,
     passwords JSONB,
     cards JSONB,
+    revision INTEGER NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );

@@ -408,6 +408,7 @@ async function ensureSchema() {
     await pool.query('ALTER TABLE vaults ADD COLUMN IF NOT EXISTS vault_version INTEGER DEFAULT 1');
     await pool.query('ALTER TABLE vaults ADD COLUMN IF NOT EXISTS vault_key_wrap_master JSONB');
     await pool.query('ALTER TABLE vaults ADD COLUMN IF NOT EXISTS webauthn_credentials JSONB');
+    await pool.query('ALTER TABLE vaults ADD COLUMN IF NOT EXISTS revision INTEGER NOT NULL DEFAULT 0');
     await pool.query('ALTER TABLE vaults ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT NOW()');
     await pool.query('ALTER TABLE vaults ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT NOW()');
 
@@ -696,6 +697,7 @@ async function persistVaultRecord({
     passwords = [],
     cards = [],
     mirrorLegacy = true,
+    expectedRevision = null, // When given, nothing is written unless the vault is still at this revision.
 }) {
     const nextCategories = sortCategories(normalizeJson(categories, []));
     const nextPasswords = normalizeJson(passwords, []);
@@ -707,7 +709,7 @@ async function persistVaultRecord({
         [userId]
     );
 
-    await pool.query(
+    const saved = await pool.query(
         `INSERT INTO vaults (
             user_id, master_hash, vault_salt, vault_version, vault_key_wrap_master,
             webauthn_credentials, categories, passwords, cards
@@ -721,7 +723,10 @@ async function persistVaultRecord({
             categories = EXCLUDED.categories,
             passwords = EXCLUDED.passwords,
             cards = EXCLUDED.cards,
-            updated_at = NOW()`,
+            revision = vaults.revision + 1,
+            updated_at = NOW()
+        WHERE $10::int IS NULL OR vaults.revision = $10::int
+        RETURNING revision`,
         [
             userId,
             masterHash,
@@ -732,8 +737,14 @@ async function persistVaultRecord({
             JSON.stringify(nextCategories),
             JSON.stringify(nextPasswords),
             JSON.stringify(nextCards),
+            expectedRevision,
         ]
     );
+    if (!saved.rows[0]) {
+        const err = new Error('O cofre foi alterado noutro dispositivo.');
+        err.status = 409;
+        throw err;
+    }
 
     if (mirrorLegacy) {
         await pool.query(
@@ -765,6 +776,7 @@ async function persistVaultRecord({
     }
 
     return {
+        revision: saved.rows[0].revision,
         userId,
         masterHash,
         vaultSalt,
@@ -776,6 +788,27 @@ async function persistVaultRecord({
         cards: nextCards,
     };
 }
+
+// Changes only the passkeys, so it can never overwrite entries saved at the same moment.
+async function saveCredentials(userId, credentials) {
+    const value = JSON.stringify(credentials);
+    await pool.query('UPDATE vaults SET webauthn_credentials = $2, revision = revision + 1, updated_at = NOW() WHERE user_id = $1', [userId, value]);
+    await pool.query('UPDATE vault SET webauthn_credentials = $2 WHERE user_id = $1', [userId, value]);
+}
+
+// Vault contents as sent to a signed-in device; entries stay encrypted.
+const vaultPayload = (vault) => ({
+    revision: vault.revision ?? 0,
+    categories: sortCategories(normalizeJson(vault.categories, [])),
+    passwords: normalizeJson(vault.passwords, []),
+    cards: normalizeJson(vault.cards, []),
+    vaultSalt: vault.vault_salt || null,
+    vaultVersion: vault.vault_version || 1,
+    vaultKeyWrapMaster: vault.vault_key_wrap_master || null,
+    webauthnCredentials: getCredentials(vault),
+});
+
+const parseRevision = (value) => (Number.isInteger(value) ? value : null);
 
 // Status
 app.get('/api/status', async (req, res) => {
@@ -989,6 +1022,7 @@ app.post('/api/register/verify', async (req, res) => {
             success: true,
             user: user ? { id: user.id, email: user.email || null, username: user.username || null } : null,
             userId,
+            revision: vault?.revision ?? 0,
             categories: sortCategories(normalizeJson(vault?.categories, [])),
             passwords: normalizeJson(vault?.passwords, []),
             cards: normalizeJson(vault?.cards, []),
@@ -1005,7 +1039,7 @@ app.post('/api/register/verify', async (req, res) => {
 
 // Login via master password
 app.post('/api/login', async (req, res) => {
-    const { identifier, userId, hash } = req.body;
+    const { identifier, userId, hash, knownRevision } = req.body;
     try {
         const normalized = normalizeIdentifier(identifier);
         const user = normalized
@@ -1027,15 +1061,13 @@ app.post('/api/login', async (req, res) => {
             return res.status(authErr.status || 401).json({ error: authErr.status === 429 ? authErr.message : 'Password inválida.' });
         }
 
+        if (parseRevision(knownRevision) !== null && knownRevision === vault.revision) {
+            return res.json({ unchanged: true, revision: vault.revision });
+        }
+
         res.json({
             user: { id: user.id, email: user.email || null, username: user.username || null },
-            categories: sortCategories(normalizeJson(vault.categories, [])),
-            passwords: normalizeJson(vault.passwords, []),
-            cards: normalizeJson(vault.cards, []),
-            vaultSalt: vault.vault_salt || null,
-            vaultVersion: vault.vault_version || 1,
-            vaultKeyWrapMaster: vault.vault_key_wrap_master || null,
-            webauthnCredentials: getCredentials(vault),
+            ...vaultPayload(vault),
         });
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -1044,7 +1076,7 @@ app.post('/api/login', async (req, res) => {
 
 // Sync vault changes
 app.put('/api/sync', async (req, res) => {
-    const { userId = USER_ID, hash, categories, passwords, cards, vaultSalt, vaultVersion, vaultKeyWrapMaster, webauthnCredentials } = req.body;
+    const { userId = USER_ID, hash, categories, passwords, cards, vaultSalt, vaultVersion, vaultKeyWrapMaster, webauthnCredentials, baseRevision } = req.body;
     try {
         const vault = await ensureUserVaultById(userId);
         if (!vault) return res.status(404).json({ error: 'Utilizador não encontrado.' });
@@ -1055,7 +1087,7 @@ app.put('/api/sync', async (req, res) => {
         const nextCredentials = typeof webauthnCredentials === 'undefined'
             ? getCredentials(vault)
             : normalizeJson(webauthnCredentials, []);
-        await persistVaultRecord({
+        const saved = await persistVaultRecord({
             userId,
             masterHash: vault.master_hash,
             vaultSalt: vaultSalt || vault.vault_salt || null,
@@ -1065,9 +1097,15 @@ app.put('/api/sync', async (req, res) => {
             categories,
             passwords,
             cards,
+            expectedRevision: parseRevision(baseRevision),
         });
-        res.json({ success: true });
+        res.json({ success: true, revision: saved.revision });
     } catch (err) {
+        if (err.status === 409) {
+            // Hand over the current vault so the device can merge its changes and try again.
+            const current = await loadVaultByUserId(userId).catch(() => null);
+            if (current) return res.status(409).json({ error: err.message, ...vaultPayload(current) });
+        }
         res.status(err.status || 500).json({ error: err.message });
     }
 });
@@ -1084,6 +1122,7 @@ app.post('/api/migrate', async (req, res) => {
         cards,
         vaultKeyWrapMaster,
         webauthnCredentials,
+        baseRevision,
     } = req.body;
     try {
         const vault = await ensureUserVaultById(userId);
@@ -1095,7 +1134,7 @@ app.post('/api/migrate', async (req, res) => {
         const nextCredentials = typeof webauthnCredentials === 'undefined'
             ? getCredentials(vault)
             : normalizeJson(webauthnCredentials, []);
-        await persistVaultRecord({
+        const saved = await persistVaultRecord({
             userId,
             masterHash: newHash,
             vaultSalt: salt,
@@ -1105,9 +1144,10 @@ app.post('/api/migrate', async (req, res) => {
             categories: nextCategories,
             passwords,
             cards,
+            expectedRevision: parseRevision(baseRevision),
         });
 
-        res.json({ success: true });
+        res.json({ success: true, revision: saved.revision });
     } catch (err) {
         res.status(err.status || 500).json({ error: err.message });
     }
@@ -1203,17 +1243,7 @@ app.post('/api/passkeys/register/verify', async (req, res) => {
             credentialBackedUp,
         });
 
-        await persistVaultRecord({
-            userId: resolvedUser?.id || userId,
-            masterHash: vault.master_hash,
-            vaultSalt: vault.vault_salt || null,
-            vaultVersion: vault.vault_version || 1,
-            vaultKeyWrapMaster: vault.vault_key_wrap_master || null,
-            webauthnCredentials: credentials,
-            categories: normalizeJson(vault.categories, []),
-            passwords: normalizeJson(vault.passwords, []),
-            cards: normalizeJson(vault.cards, []),
-        });
+        await saveCredentials(resolvedUser?.id || userId, credentials);
 
         const created = credentials.find((cred) => cred.id === credential.id);
         pendingWebAuthn.registration = null;
@@ -1289,17 +1319,7 @@ app.post('/api/passkeys/finish/verify', async (req, res) => {
         });
         const updatedCredential = credentials.find((cred) => cred.id === credentialId);
 
-        await persistVaultRecord({
-            userId: resolvedUser?.id || userId,
-            masterHash: vault.master_hash,
-            vaultSalt: vault.vault_salt || null,
-            vaultVersion: vault.vault_version || 1,
-            vaultKeyWrapMaster: vault.vault_key_wrap_master || null,
-            webauthnCredentials: credentials,
-            categories: normalizeJson(vault.categories, []),
-            passwords: normalizeJson(vault.passwords, []),
-            cards: normalizeJson(vault.cards, []),
-        });
+        await saveCredentials(resolvedUser?.id || userId, credentials);
 
         pendingWebAuthn.finalize = null;
         res.json({ success: true, credential: updatedCredential });
@@ -1390,17 +1410,7 @@ app.post('/api/passkeys/login/verify', async (req, res) => {
             return { ...cred, counter: verification.authenticationInfo.newCounter };
         });
 
-        await persistVaultRecord({
-            userId: resolvedUser?.id || userId,
-            masterHash: vault.master_hash,
-            vaultSalt: vault.vault_salt || null,
-            vaultVersion: vault.vault_version || 1,
-            vaultKeyWrapMaster: vault.vault_key_wrap_master || null,
-            webauthnCredentials: nextCredentials,
-            categories: normalizeJson(vault.categories, []),
-            passwords: normalizeJson(vault.passwords, []),
-            cards: normalizeJson(vault.cards, []),
-        });
+        await saveCredentials(resolvedUser?.id || userId, nextCredentials);
 
         pendingWebAuthn.login = null;
         res.json({ success: true });
@@ -1416,17 +1426,7 @@ app.post('/api/passkeys/disable', async (req, res) => {
         const vault = await ensureUserVaultById(resolvedUser?.id || userId);
         verifyMasterHash(vault, hash);
 
-        await persistVaultRecord({
-            userId: resolvedUser?.id || userId,
-            masterHash: vault.master_hash,
-            vaultSalt: vault.vault_salt || null,
-            vaultVersion: vault.vault_version || 1,
-            vaultKeyWrapMaster: vault.vault_key_wrap_master || null,
-            webauthnCredentials: [],
-            categories: normalizeJson(vault.categories, []),
-            passwords: normalizeJson(vault.passwords, []),
-            cards: normalizeJson(vault.cards, []),
-        });
+        await saveCredentials(resolvedUser?.id || userId, []);
 
         res.json({ success: true });
     } catch (err) {
