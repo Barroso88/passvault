@@ -302,25 +302,45 @@ button.pv-card:focus-visible {
   .pv-gen-char { animation: none; }
 }
 
-/* Category card: a heading in the category colour over a quiet body. */
+/* Category: on phones a list row washed with its colour from the icon side, on wide screens a solid colour card. */
 .pv-cat {
-  --pv-cat-h: 56px;
-  background:
-    linear-gradient(105deg, color-mix(in srgb, var(--tone) 24%, var(--tone-deep)), color-mix(in srgb, var(--tone-deep) 90%, black)) top / 100% var(--pv-cat-h) no-repeat,
-    color-mix(in srgb, var(--tone) 9%, var(--surface));
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--tone) 40%, color-mix(in srgb, var(--text) 22%, transparent)),
-    inset 0 0 0 1px color-mix(in srgb, var(--tone) 20%, transparent),
-    0 14px 24px -18px rgb(0 0 0 / 0.7);
+  --pv-cat-h: 52px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tone) 26%, transparent), color-mix(in srgb, var(--tone) 7%, transparent) 46%, transparent 82%) top / 100% var(--pv-cat-h) no-repeat;
+}
+
+.pv-cat.is-open { background-color: color-mix(in srgb, var(--tone) 7%, var(--bg)); }
+
+.pv-cat .pv-glyph-from { stop-color: color-mix(in srgb, var(--tone) 60%, var(--text)); }
+.pv-cat .pv-glyph-to { stop-color: color-mix(in srgb, var(--tone) 92%, var(--text)); }
+
+/* Hairline in the gap between two closed rows, starting where the names do. */
+.pv-cat:not(.is-open) + .pv-cat:not(.is-open)::before {
+  content: "";
+  position: absolute;
+  inset: -3.5px 6px auto 56px;
+  height: 1px;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
 }
 
 @media (min-width: 768px) {
-  .pv-cat { --pv-cat-h: 82px; }
-}
+  .pv-cat, .pv-cat.is-open {
+    --pv-cat-h: 82px;
+    background:
+      linear-gradient(105deg, color-mix(in srgb, var(--tone) 24%, var(--tone-deep)), color-mix(in srgb, var(--tone-deep) 90%, black)) top / 100% var(--pv-cat-h) no-repeat,
+      color-mix(in srgb, var(--tone) 9%, var(--surface));
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--tone) 40%, color-mix(in srgb, var(--text) 22%, transparent)),
+      inset 0 0 0 1px color-mix(in srgb, var(--tone) 20%, transparent),
+      0 14px 24px -18px rgb(0 0 0 / 0.7);
+  }
+  .pv-cat:not(.is-open) + .pv-cat:not(.is-open)::before { content: none; }
+  .pv-cat .pv-glyph-from { stop-color: color-mix(in srgb, var(--tone) 4%, var(--text)); }
+  .pv-cat .pv-glyph-to { stop-color: color-mix(in srgb, var(--tone) 46%, var(--text)); }
 
-/* White text and controls on the category colour, in every theme. */
-.pv-on-tone { --text: #fff; --text-muted: rgb(255 255 255 / 0.88); }
-button.pv-on-tone { --surface-hover: rgb(255 255 255 / 0.16); }
+  /* White text and controls on the solid category colour, in every theme. */
+  .pv-on-tone { --text: #fff; --text-muted: rgb(255 255 255 / 0.88); }
+  button.pv-on-tone { --surface-hover: rgb(255 255 255 / 0.16); }
+}
 
 .pv-cat-head { transition: transform 160ms ease-out; }
 .pv-cat-head:active { transform: scale(0.985); }
