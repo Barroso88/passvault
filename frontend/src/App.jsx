@@ -84,15 +84,15 @@ const TRANSLATIONS = {
     hide: 'Ocultar',
     vaultTitle: 'O teu cofre',
     vaultOf: 'de',
-    strongPasswords: 'palavras-passe fortes',
+    strongPasswords: 'passwords fortes',
     vaultAllGood: 'Está tudo em ordem',
     vaultReview: 'Rever',
-    vaultEmpty: 'Ainda não tens palavras-passe guardadas',
-    reviewTitle: 'Palavras-passe a rever',
+    vaultEmpty: 'Ainda não tens passwords guardadas',
+    reviewTitle: 'Passwords a rever',
     reviewRepeated: 'Repetidas em mais do que um sítio',
     reviewWeak: 'Fracas',
     reviewMedium: 'Podiam ser mais fortes',
-    passwords: 'Palavras-passe',
+    passwords: 'Passwords',
     cards: 'Cartões',
     generator: 'Gerador',
     settings: 'Definições',
@@ -1589,7 +1589,7 @@ const AppProvider = ({ children }) => {
     <AppContext.Provider value={contextValue}>
       {children}
       {toast && (
-        <div role="status" className="fixed bottom-24 left-1/2 z-[60] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center rounded-2xl bg-[var(--text)] px-5 py-3 text-[var(--bg)] shadow-lg md:bottom-8">
+        <div role="status" className="fixed bottom-[calc(7rem+env(safe-area-inset-bottom,0px))] left-1/2 z-[60] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center rounded-2xl bg-[var(--text)] px-5 py-3 text-[var(--bg)] shadow-lg md:bottom-8">
           <Check size={16} className="mr-2" />
           <span className="font-medium">{toast}</span>
         </div>
@@ -3485,7 +3485,7 @@ const PasswordManager = () => {
             </div>
           </div>
 
-          <div className="mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2 sm:pb-10">
+          <div className="mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] md:pb-10">
             {visibleCategories.length === 0 ? (
               <p className="py-5 text-center text-sm text-[var(--text-muted)]">{t('noData')}</p>
             ) : (
@@ -3496,7 +3496,7 @@ const PasswordManager = () => {
           </div>
         </>
       ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2 sm:pb-10">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] md:pb-10">
           {isWide && (
             <nav aria-label={t('categoriesLabel')} className="mb-6 flex flex-wrap gap-2.5">
               {visibleCategories.map((cat) => {
@@ -3733,7 +3733,7 @@ const CardManager = () => {
         <Button onClick={() => handleOpenModal()} icon={Plus}>{t('addCard')}</Button>
       </div>
 
-      <div className="flex-1 overflow-y-auto pb-2 md:pb-20">
+      <div className="flex-1 overflow-y-auto pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] md:pb-20">
         {filteredCards.length === 0 ? (
           <div className="text-center text-[var(--text-muted)] py-10">{t('noData')}</div>
         ) : (
@@ -5362,6 +5362,10 @@ const MainLayout = () => {
     { id: 'generator', icon: Hash, label: t('generator') },
     { id: 'settings', icon: Settings, label: t('settings') },
   ];
+  // Mobile dock: five equal slots, with the add button in the middle one.
+  const dockItems = navItems.filter((item) => item.id !== 'settings');
+  const dockIndex = dockItems.findIndex((item) => item.id === activeTab);
+  const dockSlot = dockIndex >= 2 ? dockIndex + 1 : dockIndex;
 
   const handleLock = () => {
     setIsLocked(true);
@@ -5479,7 +5483,7 @@ const MainLayout = () => {
           </div>
         </div>
 
-        <div className={`flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 md:p-8 md:pb-12 ${activeTab === 'passwords' || activeTab === 'cards' ? 'pb-[calc(5.75rem+env(safe-area-inset-bottom,0px))]' : 'pb-40'}`}>
+        <div className={`flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 md:p-8 md:pb-12 ${activeTab === 'passwords' || activeTab === 'cards' ? '!pb-0 md:!pb-12' : 'pb-40'}`}>
           {activeTab === 'dashboard' && <Dashboard />}
           {activeTab === 'passwords' && <PasswordManager />}
           {activeTab === 'cards' && <CardManager />}
@@ -5488,20 +5492,28 @@ const MainLayout = () => {
         </div>
 
         {/* Mobile Bottom Nav */}
-        <nav className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-between bg-[var(--surface)] px-3.5 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] md:hidden">
-          {navItems.filter((item) => item.id !== 'settings').map((item, index) => (
-            <React.Fragment key={item.id}>
-              {index === 2 && (
-                <button type="button" onClick={() => setAddOpen(true)} aria-label={t('quickActions')} className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--primary)] text-[var(--on-primary)]">
-                  <Plus size={28} strokeWidth={2.4} />
+        <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(7rem+env(safe-area-inset-bottom,0px))] bg-gradient-to-t from-[var(--bg)] from-25% to-transparent md:hidden" />
+        <nav aria-label="PassVault" className="pv-dock fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] z-30 mx-auto max-w-md rounded-[28px] p-1.5 md:hidden">
+          <div className="relative grid grid-cols-5">
+            <span
+              aria-hidden="true"
+              className="pv-dock-indicator absolute inset-y-0 left-0 w-1/5 rounded-[22px]"
+              style={{ transform: `translateX(${Math.max(dockSlot, 0) * 100}%)`, opacity: dockSlot < 0 ? 0 : 1 }}
+            />
+            {dockItems.map((item, index) => (
+              <React.Fragment key={item.id}>
+                {index === 2 && (
+                  <button type="button" onClick={() => setAddOpen(true)} aria-label={t('quickActions')} className="pv-dock-add relative -mt-5 flex h-[60px] w-[60px] items-center justify-center justify-self-center rounded-[22px] text-[var(--on-primary)]">
+                    <Plus size={29} strokeWidth={2.5} />
+                  </button>
+                )}
+                <button type="button" onClick={() => setActiveTab(item.id)} aria-current={activeTab === item.id ? 'page' : undefined} className={`relative flex h-14 min-w-0 flex-col items-center justify-center gap-1 whitespace-nowrap rounded-[22px] transition-colors duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)] ${activeTab === item.id ? 'text-[color-mix(in_srgb,var(--primary)_68%,var(--text))]' : 'text-[var(--text-muted)]'}`}>
+                  <item.icon size={22} strokeWidth={activeTab === item.id ? 2.4 : 1.9} />
+                  <span className="text-[11.5px] font-semibold tracking-tight">{item.label}</span>
                 </button>
-              )}
-              <button type="button" onClick={() => setActiveTab(item.id)} aria-current={activeTab === item.id ? 'page' : undefined} className={`flex h-14 min-w-[58px] flex-col items-center justify-center gap-1 whitespace-nowrap transition-colors ${activeTab === item.id ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]'}`}>
-                <item.icon size={22} />
-                <span className="text-xs font-semibold">{item.label}</span>
-              </button>
-            </React.Fragment>
-          ))}
+              </React.Fragment>
+            ))}
+          </div>
         </nav>
       </main>
       <Modal isOpen={addOpen} onClose={() => setAddOpen(false)} title={t('quickActions')}>
