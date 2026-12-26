@@ -311,6 +311,15 @@ button.pv-card:focus-visible {
 .pv-plus-side { fill: color-mix(in srgb, var(--tone-fill) 62%, black); }
 .pv-plus-low { stop-color: color-mix(in srgb, var(--tone-fill) 34%, white); }
 
+/* Search box: always a light surface, so it stands out from every theme. */
+.pv-search {
+  background: linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--primary) 7%, #f3f6f8));
+  border: 2px solid var(--pv-search-edge, transparent);
+  box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.45);
+  transition: box-shadow 160ms ease-out;
+}
+.pv-search:focus-within { box-shadow: 0 0 0 3px var(--primary), 0 8px 20px -8px rgb(0 0 0 / 0.45); }
+
 .pv-cat-pic { filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.26)); }
 
 /* Text and controls on the category colour, in every theme. */

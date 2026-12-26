@@ -1832,6 +1832,7 @@ const AppProvider = ({ children }) => {
       '--hero-to': `color-mix(in srgb, ${themeVars['--primary']} 86%, black)`,
       '--pv-digit': light ? '#8a5a00' : '#ffd766',
       '--pv-symbol': light ? '#c2410c' : '#ff9a62',
+      '--pv-search-edge': light ? themeVars['--primary'] : 'transparent',
       '--pv-cat-ink': light ? '#14232b' : '#ffffff',
       ...themeVars,
     };
@@ -3537,8 +3538,8 @@ const BarIcon = ({ name, size = 28, dim = false }) => (
 const SearchBox = ({ value, onChange, placeholder, className = '' }) => {
   const inputRef = useRef(null);
   return (
-    <label className={`pv-field flex h-[54px] cursor-text items-center gap-3 rounded-[20px] pl-4 pr-1.5 ${className}`}>
-      <BarIcon name="search" size={25} />
+    <label className={`pv-search flex h-[54px] cursor-text items-center gap-3 rounded-[20px] pl-3.5 pr-1.5 ${className}`}>
+      <BarIcon name="search" size={30} />
       <input
         ref={inputRef}
         value={value}
@@ -3546,11 +3547,11 @@ const SearchBox = ({ value, onChange, placeholder, className = '' }) => {
         placeholder={placeholder}
         aria-label={placeholder}
         autoComplete="off"
-        className="h-full w-full min-w-0 bg-transparent text-base font-medium text-[var(--text)] outline-none placeholder:font-normal placeholder:text-[var(--text-muted)]"
+        className="h-full w-full min-w-0 bg-transparent text-base font-semibold text-[#14232b] caret-[var(--primary)] outline-none placeholder:font-semibold placeholder:text-[#4d616b]"
       />
       {value && (
-        <button type="button" onClick={(event) => { event.preventDefault(); onChange(''); inputRef.current?.focus(); }} aria-label="Limpar pesquisa" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-[var(--text-muted)] transition-colors hover:text-[var(--text)]">
-          <X size={19} />
+        <button type="button" onClick={(event) => { event.preventDefault(); onChange(''); inputRef.current?.focus(); }} aria-label="Limpar pesquisa" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-[#4d616b] transition-colors hover:text-[#14232b]">
+          <X size={20} strokeWidth={2.5} />
         </button>
       )}
     </label>
