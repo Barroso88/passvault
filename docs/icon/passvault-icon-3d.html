@@ -1,0 +1,78 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#000}canvas{display:block}</style><canvas id=c width=1024 height=1024></canvas>
+<script id=f type=x>#version 300 es
+precision highp float; out vec4 o; uniform float zoom;
+#define PI 3.14159265
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+float rbox(vec3 p,vec3 b,float r){vec3 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r;}
+float cap(vec2 p,vec2 a,float r){float h=clamp(dot(p,a)/dot(a,a),-1.,1.);return length(p-a*h)-r;}
+float smax(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return max(a,b)+h*h*k*.25;}
+float smin(float a,float b,float k){return -smax(-a,-b,k);}
+const float ZF=.235;
+vec3 L2(vec3 p){p.yz*=rot(-.20);p.xz*=rot(.34);return p;}
+float star(vec2 q){float d=cap(q,vec2(0,.165),.052);d=min(d,cap(q,vec2(.1429,.0825),.052));return min(d,cap(q,vec2(.1429,-.0825),.052));}
+vec2 lock(vec3 p){
+ vec3 b=p-vec3(0,-.25,0);
+ vec2 bq=clamp(1.-b.xy*b.xy/vec2(.40,.25),0.,1.);bq*=bq;float bul=.060*bq.x*bq.y;float zf=ZF+bul;
+ float bd=rbox(b,vec3(.58,.445,ZF),.16)-bul*smoothstep(0.,.15,abs(b.z));
+ // recessed rim line and carved asterisk
+ float st=star(b.xy);
+ float carve=max(st,-(b.z-(zf-.07)));
+ bd=smax(bd,-carve,.030);
+ float m=1.; if(b.z>zf-.09&&st<-.002&&b.z<zf-.035)m=3.;
+ vec3 s=p-vec3(0,.36,0);float R=.325,r=.098;
+ float d=s.y>0.?length(vec2(length(s.xy)-R,s.z))-r:length(vec2(abs(s.x)-R,s.z))-r;
+ d=max(d,-(s.y+.32));
+ // collars where the shackle enters the body
+ vec3 c=vec3(abs(p.x)-R,p.y-.185,p.z);
+ vec2 cq=abs(vec2(length(c.xz),c.y))-vec2(.128,.032)+.018;
+ float col=length(max(cq,0.))+min(max(cq.x,cq.y),0.)-.018;
+ vec2 res=vec2(bd,m); if(d<res.x)res=vec2(d,2.); if(col<res.x)res=vec2(col,4.);
+ return res;}
+vec2 map(vec3 p){vec2 a=lock(L2(p));float w=p.z+.44;return w<a.x?vec2(w,0.):a;}
+vec3 nor(vec3 p){vec2 e=vec2(.0012,0);return normalize(vec3(map(p+e.xyy).x-map(p-e.xyy).x,map(p+e.yxy).x-map(p-e.yxy).x,map(p+e.yyx).x-map(p-e.yyx).x));}
+float box(vec3 d,vec3 c,vec3 u,vec3 v,vec2 s,float k){float t=dot(d,c);if(t<=0.)return 0.;vec3 q=d/t;vec2 a=vec2(dot(q,u),dot(q,v));vec2 e=smoothstep(s+k,s-k,abs(a));return e.x*e.y;}
+vec3 env(vec3 d,float r){
+ vec3 c=mix(vec3(.30,.12,.05),vec3(.95,.80,.70),smoothstep(-.8,1.,d.y))*.50;
+ vec3 a=normalize(vec3(-.55,.85,.75));vec3 u=normalize(cross(vec3(0,1,0),a)),v=cross(a,u);
+ c+=vec3(1.,.97,.93)*3.6*box(d,a,u,v,vec2(.55,.32),.05+r);
+ a=normalize(vec3(1.,.15,.55));u=normalize(cross(vec3(0,1,0),a));v=cross(a,u);
+ c+=vec3(1.,.86,.70)*1.7*box(d,a,u,v,vec2(.16,.75),.06+r);
+ a=normalize(vec3(-1.,-.1,.25));u=normalize(cross(vec3(0,1,0),a));v=cross(a,u);
+ c+=vec3(.75,.9,1.)*1.1*box(d,a,u,v,vec2(.12,.8),.06+r);
+ return c;}
+float shadow(vec3 p,vec3 l,float k){float s=1.,t=.02;for(int i=0;i<48;i++){float h=lock(L2(p+l*t)).x;s=min(s,k*h/t);t+=clamp(h,.012,.12);if(s<-.0||t>3.)break;}s=clamp(s,0.,1.);return s*s*(3.-2.*s);}
+float ao(vec3 p,vec3 n){float a=0.,w=1.;for(int i=1;i<6;i++){float h=.05*float(i);a+=(h-map(p+n*h).x)*w;w*=.72;}return clamp(1.-1.5*a,0.,1.);}
+vec3 bgcol(vec3 p){float g=clamp(.5+.36*p.y,0.,1.);vec3 c=mix(vec3(.60,.060,.006),vec3(.98,.175,.018),g);
+ return c+vec3(.22,.075,.012)*exp(-1.3*dot(p.xy-vec2(-.35,.55),p.xy-vec2(-.35,.55)));}
+const vec3 KEY=vec3(-.34,.66,.90);
+vec3 shade(vec3 p,vec3 n,vec3 rd,float m,bool full){
+ vec3 l=normalize(KEY);float dl=max(dot(n,l),0.);float sh=full?shadow(p+n*.006,l,5.):1.;float a=full?ao(p,n):1.;
+ if(m<.5){float s2=full?shadow(p+n*.006,l,2.3):1.;vec3 c=bgcol(p);return c*mix(vec3(.50,.36,.36),vec3(1.),s2)*mix(.6,1.,a);}
+ vec3 alb;float rough,f0,metal;
+ if(m<1.5){alb=vec3(1.,.42,.045);rough=.20;f0=.10;metal=.86;}
+ else if(m<2.5){alb=vec3(.016,.050,.072);rough=.06;f0=.13;metal=.0;}
+ else if(m<3.5){alb=vec3(.012,.040,.058);rough=.20;f0=.10;metal=0.;}
+ else{alb=vec3(1.,.60,.12);rough=.05;f0=.5;metal=.75;}
+ float fr=pow(1.-max(dot(n,-rd),0.),5.);
+ vec3 amb=mix(vec3(.55,.20,.08),vec3(1.,.93,.86),.5+.5*n.y)*.52;
+ vec3 dif=alb*(amb*a+vec3(1.,.96,.90)*1.15*dl*sh)*(1.-metal*.56);
+ vec3 r=reflect(rd,n);vec3 F=mix(vec3(f0),alb,metal);F+=(1.-F)*fr*.8;
+ return dif+env(r,rough)*F*mix(.45,1.,a);}
+float march(vec3 ro,vec3 rd,out float m){float t=0.;m=-1.;for(int i=0;i<140;i++){vec2 h=map(ro+rd*t);if(h.x<.0006){m=h.y;return t;}t+=h.x*.85;if(t>12.)break;}return t;}
+vec3 render(vec2 uv){
+ vec3 ro=vec3(0,.0,7.),rd=normalize(vec3(uv*zoom,-7.));float m;float t=march(ro,rd,m);if(m<0.)return vec3(1,0,0);
+ vec3 p=ro+rd*t,n=nor(p);vec3 c=shade(p,n,rd,m,true);
+ if(m>.5&&m!=3.){vec3 r=reflect(rd,n);float m2;float t2=march(p+n*.01,r,m2);
+  if(m2>=0.&&t2<4.){vec3 q=p+n*.01+r*t2;vec3 k=shade(q,nor(q),r,m2,false);float fr=pow(1.-max(dot(n,-rd),0.),5.);
+   float f=(m==2.?.10:m==4.?.55:.16)+.5*fr;c=mix(c,k,clamp(f*.6,0.,1.));}}
+ return c;}
+vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+void main(){vec3 c=vec3(0);for(int i=0;i<3;i++)for(int j=0;j<3;j++){vec2 u=(gl_FragCoord.xy+(vec2(i,j)-1.)/3.)/512.-1.;vec3 k=render(u);c+=pow(aces(k*.92),vec3(1./2.2));}
+ o=vec4(c/9.,1);}
+</script><script>
+const g=c.getContext('webgl2',{preserveDrawingBuffer:true});const S=(t,s)=>{const x=g.createShader(t);g.shaderSource(x,s);g.compileShader(x);if(!g.getShaderParameter(x,g.COMPILE_STATUS))document.body.innerText=g.getShaderInfoLog(x);return x};
+const P=g.createProgram();g.attachShader(P,S(g.VERTEX_SHADER,`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`));g.attachShader(P,S(g.FRAGMENT_SHADER,f.textContent));g.linkProgram(P);g.useProgram(P);
+g.uniform1f(g.getUniformLocation(P,'zoom'),+(new URLSearchParams(location.search).get('z')||1.24));
+g.enable(g.SCISSOR_TEST);for(let y=0;y<1024;y+=64){g.scissor(0,y,1024,64);g.drawArrays(g.TRIANGLES,0,3);g.finish()}
+</script>
