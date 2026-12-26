@@ -68,3 +68,48 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .pv-dock-indicator, .pv-dock-add { transition: none; }
 }
+
+/* Raised glass surfaces, matching the dock. */
+.pv-panel {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface-hover) 78%, var(--surface)), var(--surface));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text) 13%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--text) 6%, transparent),
+    0 10px 22px -14px rgb(0 0 0 / 0.5);
+}
+
+.pv-press { transition: transform 160ms ease-out, filter 160ms ease-out; }
+.pv-press:hover { filter: brightness(1.06); }
+.pv-press:active { transform: scale(0.975); }
+
+.pv-key {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 12%, transparent);
+  transition: background-color 160ms ease-out, transform 160ms ease-out;
+}
+
+.pv-key:hover { background: color-mix(in srgb, var(--text) 15%, transparent); }
+.pv-key:active { transform: scale(0.94); }
+
+/* Search field: set into the page, and lit by the theme colour while in use. */
+.pv-field {
+  background: color-mix(in srgb, var(--surface) 60%, var(--bg));
+  box-shadow:
+    inset 0 1.5px 3px rgb(0 0 0 / 0.14),
+    inset 0 0 0 1px color-mix(in srgb, var(--text) 13%, transparent);
+  transition: box-shadow 200ms ease-out;
+}
+
+.pv-field-icon { color: var(--text-muted); transition: color 200ms ease-out; }
+.pv-field:focus-within .pv-field-icon { color: var(--primary); }
+
+.pv-field:focus-within {
+  box-shadow:
+    inset 0 1.5px 3px rgb(0 0 0 / 0.1),
+    inset 0 0 0 1.5px var(--primary),
+    0 0 0 4px color-mix(in srgb, var(--primary) 20%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pv-press, .pv-key { transition: none; }
+}

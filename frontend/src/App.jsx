@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useContext, createContext, useMemo, useRef, useCallback } from 'react';
+import React, { useId, useState, useEffect, useLayoutEffect, useContext, createContext, useMemo, useRef, useCallback } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { startRegistration, startAuthentication, base64URLStringToBuffer } from '@simplewebauthn/browser';
@@ -79,7 +79,7 @@ const TRANSLATIONS = {
     passwordsMismatch: 'As palavras-passe não coincidem.',
     invalidPassword: 'Palavra-passe incorreta ou cofre não encontrado.',
     dashboard: 'Início',
-    recentlyUsed: 'Usadas há pouco',
+    recentlyUsed: 'Usadas recentemente',
     show: 'Mostrar',
     hide: 'Ocultar',
     vaultTitle: 'O teu cofre',
@@ -97,6 +97,7 @@ const TRANSLATIONS = {
     generator: 'Gerador',
     settings: 'Definições',
     search: 'Pesquisar...',
+    searchVault: 'Pesquisar no cofre',
     totalPasswords: 'Total de Passwords',
     totalCards: 'Total de Cartões',
     favorites: 'Favoritos',
@@ -241,6 +242,7 @@ const TRANSLATIONS = {
     generator: 'Generator',
     settings: 'Settings',
     search: 'Search...',
+    searchVault: 'Search your vault',
     totalPasswords: 'Total Passwords',
     totalCards: 'Total Cards',
     favorites: 'Favorites',
@@ -367,7 +369,7 @@ const TRANSLATIONS = {
     passwordsMismatch: 'Las contraseñas no coinciden.',
     invalidPassword: 'Contraseña inválida o error de servidor.',
     dashboard: 'Inicio',
-    recentlyUsed: 'Usadas hace poco',
+    recentlyUsed: 'Usadas recientemente',
     show: 'Mostrar',
     hide: 'Ocultar',
     vaultTitle: 'Tu caja fuerte',
@@ -385,6 +387,7 @@ const TRANSLATIONS = {
     generator: 'Generador',
     settings: 'Ajustes',
     search: 'Buscar...',
+    searchVault: 'Buscar en la caja fuerte',
     totalPasswords: 'Total Contraseñas',
     totalCards: 'Total Tarjetas',
     favorites: 'Favoritos',
@@ -1368,15 +1371,16 @@ const AppProvider = ({ children }) => {
   const [toast, setToast] = useState(null);
   const screenBackHandlerRef = useRef(null);
 
-  // Ids of the entries last used on this device. Only ids are stored, never vault contents.
-  const [recentIds, setRecentIds] = useState(() => {
+  // Entries last used on this device: id and time only, never vault contents. Older versions stored just the id.
+  const [recentUses, setRecentUses] = useState(() => {
     const stored = readStoredState('pv_recent_ids', []);
-    return Array.isArray(stored) ? stored : [];
+    if (!Array.isArray(stored)) return [];
+    return stored.map((entry) => (typeof entry === 'string' ? { id: entry, at: null } : entry)).filter((entry) => entry?.id);
   });
   const markUsed = useCallback((id) => {
-    setRecentIds((current) => [id, ...current.filter((other) => other !== id)].slice(0, 20));
+    setRecentUses((current) => [{ id, at: Date.now() }, ...current.filter((other) => other.id !== id)].slice(0, 20));
   }, []);
-  useEffect(() => { localStorage.setItem('pv_recent_ids', JSON.stringify(recentIds)); }, [recentIds]);
+  useEffect(() => { localStorage.setItem('pv_recent_ids', JSON.stringify(recentUses)); }, [recentUses]);
 
   // Guardar apenas configs no localstorage
   useEffect(() => { localStorage.setItem('pv_theme', theme); }, [theme]);
@@ -1581,7 +1585,7 @@ const AppProvider = ({ children }) => {
     registerScreenBackHandler,
     triggerScreenBackHandler,
     syncVault,
-    recentIds, markUsed,
+    recentUses, markUsed,
     t, showToast, copyToClipboard
   };
 
@@ -2878,34 +2882,135 @@ const VaultDial = ({ ratio }) => {
   );
 };
 
+// Two-tone icons drawn for the dock. `body` is the main shape, `detail` sits on top of it.
+const DOCK_ICONS = {
+  dashboard: {
+    body: <path d="M3.8 11.2a2.6 2.6 0 0 1 .95-2l5.6-4.6a2.6 2.6 0 0 1 3.3 0l5.6 4.6a2.6 2.6 0 0 1 .95 2v6.5a2.8 2.8 0 0 1-2.8 2.8H6.6a2.8 2.8 0 0 1-2.8-2.8z" />,
+    detail: <path d="M9.5 20.2v-3.7a2.5 2.5 0 0 1 5 0v3.7" />,
+  },
+  passwords: {
+    body: <path d="M14.9 2.9a6.2 6.2 0 0 0-5.9 8.1l-5.3 5.3a2 2 0 0 0-.6 1.4v2.2c0 .7.5 1.2 1.2 1.2h2.4c.6 0 1.1-.5 1.1-1.1v-1.2h1.2c.6 0 1.1-.5 1.1-1.1v-1.2h.6c.4 0 .8-.2 1.1-.5l1.1-1.1a6.2 6.2 0 1 0 2-12z" />,
+    detail: <path d="M16.3 7.7h.01" strokeWidth="3" />,
+  },
+  cards: {
+    body: <rect x="2.6" y="4.8" width="18.8" height="14.4" rx="3.6" />,
+    detail: <path d="M2.8 9.9h18.4M6.6 14.9h3.6" />,
+  },
+  generator: {
+    body: <rect x="3.6" y="3.6" width="16.8" height="16.8" rx="5" />,
+    detail: <path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" strokeWidth="2.6" />,
+  },
+};
+
+const DockIcon = ({ name, active, size = 25 }) => {
+  const icon = DOCK_ICONS[name];
+  const gradientId = useId();
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <defs>
+        <linearGradient id={gradientId} x1="4" y1="3" x2="20" y2="21" gradientUnits="userSpaceOnUse">
+          <stop style={{ stopColor: 'var(--hero-from)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--hero-to)' }} />
+        </linearGradient>
+      </defs>
+      <g fill={active ? `url(#${gradientId})` : 'currentColor'} fillOpacity={active ? 1 : 0.2} stroke={active ? `url(#${gradientId})` : 'currentColor'}>{icon.body}</g>
+      <g stroke={active ? 'var(--on-primary)' : 'currentColor'}>{icon.detail}</g>
+    </svg>
+  );
+};
+
+const SearchBox = ({ value, onChange, placeholder, className = '' }) => {
+  const inputRef = useRef(null);
+  return (
+    <label className={`pv-field flex h-[54px] cursor-text items-center gap-3 rounded-[20px] pl-4 pr-1.5 ${className}`}>
+      <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="pv-field-icon shrink-0">
+        <circle cx="10.6" cy="10.6" r="6.9" fill="currentColor" fillOpacity="0.2" />
+        <path d="m16 16 4.6 4.6" strokeWidth="2.6" />
+      </svg>
+      <input
+        ref={inputRef}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        autoComplete="off"
+        className="h-full w-full min-w-0 bg-transparent text-base font-medium text-[var(--text)] outline-none placeholder:font-normal placeholder:text-[var(--text-muted)]"
+      />
+      {value && (
+        <button type="button" onClick={(event) => { event.preventDefault(); onChange(''); inputRef.current?.focus(); }} aria-label="Limpar pesquisa" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-[var(--text-muted)] transition-colors hover:text-[var(--text)]">
+          <X size={19} />
+        </button>
+      )}
+    </label>
+  );
+};
+
 const FavoriteTile = ({ item, onOpen }) => {
   const { categories, copyToClipboard, markUsed } = useContext(AppContext);
   const tone = getCategoryTone(categories, item.category);
   return (
-    <div className="relative h-[156px] w-[156px] shrink-0 snap-start rounded-[24px] text-white md:w-auto" style={tileStyle(tone)}>
+    <div className="relative h-[124px] min-w-0 rounded-[22px] text-white md:h-[148px]" style={tileStyle(tone)}>
       <TileOrb tone={tone} />
-      <button type="button" onClick={onOpen} className="absolute inset-0 flex flex-col justify-between rounded-[24px] p-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]">
-        <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} className="h-12 w-12 bg-white/20 !text-white" />
-        <span className="block min-w-0">
-          <span className="block truncate font-display text-lg font-bold leading-tight">{item.title}</span>
-          <span className="block truncate text-sm text-white/90">{item.username || '—'}</span>
+      <button type="button" onClick={onOpen} className="absolute inset-0 flex flex-col justify-between rounded-[22px] p-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] md:p-4">
+        <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} className="h-11 w-11 bg-white/20 !text-white ring-1 ring-inset ring-white/25" imgClassName="h-7 w-7" />
+        <span className="block w-full min-w-0">
+          <span className="block truncate font-display text-base font-bold leading-tight md:text-lg">{item.title}</span>
+          <span className="block truncate text-xs text-white/90 md:text-sm">{item.username || '—'}</span>
         </span>
       </button>
       <button
         type="button"
         onClick={() => { markUsed(item.id); copyToClipboard(item.password); }}
-        className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-white/15"
+        className="absolute right-0.5 top-1 flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-white/15 md:right-2 md:top-2"
         title="Copiar password"
         aria-label={`Copiar password de ${item.title}`}
       >
-        <Copy size={19} />
+        <Copy size={18} />
+      </button>
+    </div>
+  );
+};
+
+// "há 5 min", "ontem"... in the app's language.
+const formatTimeAgo = (at, lang) => {
+  if (!at) return '';
+  const minutes = Math.round((Date.now() - at) / 60000);
+  if (minutes < 1) return { pt: 'agora', en: 'now', es: 'ahora' }[lang] || 'agora';
+  const format = new Intl.RelativeTimeFormat(lang === 'pt' ? 'pt-PT' : lang, { numeric: 'auto', style: 'short' });
+  if (minutes < 60) return format.format(-minutes, 'minute');
+  if (minutes < 1440) return format.format(-Math.round(minutes / 60), 'hour');
+  return format.format(-Math.round(minutes / 1440), 'day');
+};
+
+const RecentRow = ({ item, at, onOpen }) => {
+  const { categories, copyToClipboard, markUsed, lang } = useContext(AppContext);
+  return (
+    <div className="flex items-center gap-2 py-1 pl-3.5 pr-2.5 transition-colors hover:bg-[color-mix(in_srgb,var(--text)_4%,transparent)]">
+      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3.5 py-2 text-left">
+        <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} tone={getCategoryTone(categories, item.category)} className="h-12 w-12" />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline justify-between gap-2">
+            <span className="truncate text-base font-bold text-[var(--text)]">{item.title}</span>
+            <span className="shrink-0 whitespace-nowrap text-xs font-medium text-[var(--text-muted)]">{formatTimeAgo(at, lang)}</span>
+          </span>
+          <span className="block truncate text-sm text-[var(--text-muted)]">{item.username || '—'}</span>
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={() => { markUsed(item.id); copyToClipboard(item.password); }}
+        className="pv-key flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px] text-[var(--text)]"
+        title="Copiar password"
+        aria-label={`Copiar password de ${item.title}`}
+      >
+        <Copy size={18} />
       </button>
     </div>
   );
 };
 
 const Dashboard = () => {
-  const { passwords, setPasswords, cards, setActiveTab, setQuickEdit, setQuickCreate, t, globalSearch, recentIds, markUsed, registerScreenBackHandler } = useContext(AppContext);
+  const { passwords, setPasswords, cards, setActiveTab, setQuickEdit, setQuickCreate, t, globalSearch, recentUses, markUsed, registerScreenBackHandler } = useContext(AppContext);
   const [detailId, setDetailId] = useState(null);
   const [reviewOpen, setReviewOpen] = useState(false);
   const globalTerms = useMemo(() => splitSearchTerms(globalSearch), [globalSearch]);
@@ -2918,11 +3023,11 @@ const Dashboard = () => {
   ), [activePasswords, globalTerms]);
 
   const recent = useMemo(() => (
-    recentIds
-      .map((id) => activePasswords.find((item) => item.id === id))
-      .filter((item) => item && !item.favorite && matchesSearchTerms(passwordSearchFields(item), globalTerms))
+    recentUses
+      .map((use) => ({ item: activePasswords.find((item) => item.id === use.id), at: use.at }))
+      .filter(({ item }) => item && !item.favorite && matchesSearchTerms(passwordSearchFields(item), globalTerms))
       .slice(0, 4)
-  ), [recentIds, activePasswords, globalTerms]);
+  ), [recentUses, activePasswords, globalTerms]);
 
   useEffect(() => registerScreenBackHandler(() => {
     if (detailId) {
@@ -3005,19 +3110,29 @@ const Dashboard = () => {
 
       <section aria-label={t('quickActions')} className="grid grid-cols-2 gap-3 md:gap-4">
         {[
-          { kind: 'password', label: t('addPassword') },
-          { kind: 'card', label: t('addCard') },
-        ].map((action) => (
-          <button key={action.kind} type="button" onClick={() => setQuickCreate(action.kind)} className="flex h-[60px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[20px] bg-[var(--surface)] px-1 text-[15px] font-semibold sm:gap-2 sm:text-base text-[var(--text)] transition-colors hover:bg-[var(--surface-hover)]">
-            <Plus size={21} strokeWidth={2.4} className="shrink-0 text-[var(--primary)]" /> {action.label}
-          </button>
-        ))}
+          { kind: 'password', icon: 'passwords', label: t('addPassword') },
+          { kind: 'card', icon: 'cards', label: t('addCard') },
+        ].map((action) => {
+          const [first, ...rest] = action.label.split(' ');
+          return (
+            <button key={action.kind} type="button" onClick={() => setQuickCreate(action.kind)} className="pv-panel pv-press flex h-[76px] min-w-0 items-center gap-2.5 rounded-[24px] px-2 text-left min-[380px]:px-2.5 sm:gap-3.5 sm:px-3.5">
+              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px] min-[380px]:h-12 min-[380px]:w-12 bg-[color-mix(in_srgb,var(--primary)_16%,transparent)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--primary)_28%,transparent)]">
+                <DockIcon name={action.icon} active size={27} />
+                <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--text)] text-[var(--bg)]"><Plus size={13} strokeWidth={3.2} /></span>
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm leading-tight text-[var(--text-muted)]">{first}</span>
+                <span className="block truncate font-display text-[15px] font-extrabold min-[380px]:text-base sm:text-lg leading-tight text-[var(--text)]">{rest.join(' ')}</span>
+              </span>
+            </button>
+          );
+        })}
       </section>
 
       {favorites.length > 0 && (
         <section className="min-w-0">
           <h2 className="mb-3 font-display text-xl font-extrabold tracking-tight">{t('favorites')}</h2>
-          <div className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 xl:grid-cols-4 [&::-webkit-scrollbar]:hidden">
+          <div className={`grid gap-2.5 md:grid-cols-3 md:gap-4 xl:grid-cols-4 ${[1, 2, 4].includes(favorites.length) ? 'grid-cols-2' : 'grid-cols-3'}`}>
             {favorites.map((item) => <FavoriteTile key={item.id} item={item} onOpen={() => openDetail(item)} />)}
           </div>
         </section>
@@ -3026,8 +3141,8 @@ const Dashboard = () => {
       {recent.length > 0 && (
         <section className="min-w-0">
           <h2 className="mb-3 font-display text-xl font-extrabold tracking-tight">{t('recentlyUsed')}</h2>
-          <div className="divide-y divide-[var(--border)] rounded-[24px] bg-[var(--surface)] px-4 py-1 [&>*]:rounded-none">
-            {recent.map((item) => <EntryRow key={item.id} item={item} onOpen={() => openDetail(item)} />)}
+          <div className="pv-panel divide-y divide-[color-mix(in_srgb,var(--text)_9%,transparent)] overflow-hidden rounded-[26px]">
+            {recent.map(({ item, at }) => <RecentRow key={item.id} item={item} at={at} onOpen={() => openDetail(item)} />)}
           </div>
         </section>
       )}
@@ -3547,15 +3662,7 @@ const PasswordManager = () => {
                 </div>
               </div>
 
-              <label className="mt-4 flex h-12 items-center gap-3 rounded-2xl bg-[var(--surface)] px-4">
-                <Search size={19} className="shrink-0 text-[var(--text-muted)]" />
-                <input
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  placeholder={`${t('search').replace(/\.+$/, '')} (${selectedCategory})`}
-                  className="w-full min-w-0 bg-transparent text-base text-[var(--text)] placeholder:text-[var(--text-muted)] outline-none"
-                />
-              </label>
+              <SearchBox value={search} onChange={setSearch} placeholder={`${t('search').replace(/\.+$/, '')} (${selectedCategory})`} className="mt-4" />
 
               <div className="mt-3">
                 {filtered.length === 0 ? (
@@ -5313,43 +5420,6 @@ const SettingsScreen = () => {
 // 5. MAIN LAYOUT
 // ==========================================
 
-// Two-tone icons drawn for the dock. `body` is the main shape, `detail` sits on top of it.
-const DOCK_ICONS = {
-  dashboard: {
-    body: <path d="M3.8 11.2a2.6 2.6 0 0 1 .95-2l5.6-4.6a2.6 2.6 0 0 1 3.3 0l5.6 4.6a2.6 2.6 0 0 1 .95 2v6.5a2.8 2.8 0 0 1-2.8 2.8H6.6a2.8 2.8 0 0 1-2.8-2.8z" />,
-    detail: <path d="M9.5 20.2v-3.7a2.5 2.5 0 0 1 5 0v3.7" />,
-  },
-  passwords: {
-    body: <path d="M14.9 2.9a6.2 6.2 0 0 0-5.9 8.1l-5.3 5.3a2 2 0 0 0-.6 1.4v2.2c0 .7.5 1.2 1.2 1.2h2.4c.6 0 1.1-.5 1.1-1.1v-1.2h1.2c.6 0 1.1-.5 1.1-1.1v-1.2h.6c.4 0 .8-.2 1.1-.5l1.1-1.1a6.2 6.2 0 1 0 2-12z" />,
-    detail: <path d="M16.3 7.7h.01" strokeWidth="3" />,
-  },
-  cards: {
-    body: <rect x="2.6" y="4.8" width="18.8" height="14.4" rx="3.6" />,
-    detail: <path d="M2.8 9.9h18.4M6.6 14.9h3.6" />,
-  },
-  generator: {
-    body: <rect x="3.6" y="3.6" width="16.8" height="16.8" rx="5" />,
-    detail: <path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" strokeWidth="2.6" />,
-  },
-};
-
-const DockIcon = ({ name, active }) => {
-  const icon = DOCK_ICONS[name];
-  const gradientId = `pv-dock-${name}`;
-  return (
-    <svg viewBox="0 0 24 24" width="25" height="25" fill="none" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <defs>
-        <linearGradient id={gradientId} x1="4" y1="3" x2="20" y2="21" gradientUnits="userSpaceOnUse">
-          <stop style={{ stopColor: 'var(--hero-from)' }} />
-          <stop offset="1" style={{ stopColor: 'var(--hero-to)' }} />
-        </linearGradient>
-      </defs>
-      <g fill={active ? `url(#${gradientId})` : 'currentColor'} fillOpacity={active ? 1 : 0.2} stroke={active ? `url(#${gradientId})` : 'currentColor'}>{icon.body}</g>
-      <g stroke={active ? 'var(--on-primary)' : 'currentColor'}>{icon.detail}</g>
-    </svg>
-  );
-};
-
 const MainLayout = () => {
   const {
     activeTab,
@@ -5470,16 +5540,7 @@ const MainLayout = () => {
           <span className="font-display text-[21px] font-extrabold text-[var(--text)]">PassVault</span>
         </div>
         <div className="px-4 pb-2">
-          <div className="flex items-center gap-2 h-12 rounded-2xl bg-[var(--bg)] px-4">
-            <Search size={16} className="shrink-0 text-[var(--text-muted)]" />
-            <input
-              value={globalSearch}
-              onChange={(e) => setGlobalSearch(e.target.value)}
-              placeholder={t('search')}
-              aria-label={t('search')}
-              className="w-full min-w-0 bg-transparent text-base text-[var(--text)] placeholder:text-[var(--text-muted)] outline-none"
-            />
-          </div>
+          <SearchBox value={globalSearch} onChange={setGlobalSearch} placeholder={t('searchVault')} className="!h-12" />
         </div>
         <nav className="flex-1 px-4 space-y-1 mt-4">
           {navItems.map(item => (
@@ -5508,16 +5569,7 @@ const MainLayout = () => {
         </header>
 
         <div className="md:hidden px-4 pt-2">
-          <div className="flex h-[52px] items-center gap-3 rounded-2xl bg-[var(--surface)] px-4">
-            <Search size={16} className="shrink-0 text-[var(--text-muted)]" />
-            <input
-              value={globalSearch}
-              onChange={(e) => setGlobalSearch(e.target.value)}
-              placeholder={t('search')}
-              aria-label={t('search')}
-              className="w-full min-w-0 bg-transparent text-base text-[var(--text)] placeholder:text-[var(--text-muted)] outline-none"
-            />
-          </div>
+          <SearchBox value={globalSearch} onChange={setGlobalSearch} placeholder={t('searchVault')} />
         </div>
 
         <div className={`flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 md:p-8 md:pb-12 ${activeTab === 'passwords' || activeTab === 'cards' ? '!pb-0 md:!pb-12' : 'pb-40'}`}>
