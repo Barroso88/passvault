@@ -993,6 +993,19 @@ const generateVaultSalt = () => {
   return bytesToBase64(bytes);
 };
 
+// The server only ever sees this one-way code, never the key it comes from.
+const AUTH_CODE_PREFIX = 'a2:';
+const toAuthCode = async (secret) => {
+  if (!secret || secret.startsWith(AUTH_CODE_PREFIX)) return secret;
+  const digest = await crypto.subtle.digest('SHA-256', textEncoder.encode(`passvault-auth-v2:${secret}`));
+  return AUTH_CODE_PREFIX + bytesToBase64(new Uint8Array(digest));
+};
+
+// An installed app can be newer than the server, which would then reject every login.
+const assertServerIsCurrent = (status) => {
+  if (status && !(status.authVersion >= 2)) throw new Error('Atualiza primeiro o PassVault no servidor.');
+};
+
 const deriveVaultMaterial = async (password, saltBase64) => {
   const salt = base64ToBytes(saltBase64);
   const passwordKey = await crypto.subtle.importKey(
@@ -1015,7 +1028,7 @@ const deriveVaultMaterial = async (password, saltBase64) => {
   );
 
   const derivedBytes = new Uint8Array(derivedBits);
-  const verifier = bytesToBase64(derivedBytes);
+  const verifier = await toAuthCode(bytesToBase64(derivedBytes));
   const key = await crypto.subtle.importKey(
     'raw',
     derivedBytes,
@@ -2886,10 +2899,16 @@ const AuthScreen = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- t changes on every render
   }, [setHasPasskeys, setVaultSalt, setVaultVersion, nativeBiometricsEnabled, setUserId]);
 
-  const legacyHash = (str) => btoa(str);
+  const legacyHash = (str) => toAuthCode(btoa(str));
 
-  const loadVaultData = async (masterHashValue, vaultKeyInstance, vaultKeyRawValue = null, nextUser = null) => {
+  const loadVaultData = async (savedMasterHash, vaultKeyInstance, vaultKeyRawValue = null, nextUser = null) => {
     await waitForSync();
+    // Biometrics set up before this change still hold the old value.
+    const masterHashValue = await toAuthCode(savedMasterHash);
+    if (IS_ANDROID_NATIVE) {
+      const statusRes = await fetch(`${API_URL}/status`);
+      if (statusRes.ok) assertServerIsCurrent(await statusRes.json());
+    }
     const activeUserId = nextUser?.id || userId || null;
     const res = await fetch(`${API_URL}/login`, {
       method: 'POST',
@@ -3121,6 +3140,7 @@ const AuthScreen = () => {
           }
         }
       }
+      assertServerIsCurrent(vaultStatus);
       let activeSalt = vaultStatus?.vaultSalt || null;
       if (!activeSalt && normalizedIdentifier !== 'admin') {
         throw new Error('Não foi possível obter a salt do cofre. Atualiza a sessão e tenta novamente.');
@@ -3129,7 +3149,7 @@ const AuthScreen = () => {
         activeSalt = vaultSalt || sessionStorage.getItem('pv_vault_salt') || null;
       }
       const material = activeSalt ? await deriveVaultMaterial(pwd, activeSalt) : null;
-      const h = activeSalt ? material.verifier : legacyHash(pwd);
+      const h = activeSalt ? material.verifier : await legacyHash(pwd);
 
       const res = await fetch(`${API_URL}/login`, {
         method: 'POST',

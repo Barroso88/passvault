@@ -24,7 +24,9 @@ const derive = async (password, salt) => {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', iterations: KDF_ITERATIONS, salt: fromBase64(salt) }, base, 256);
   const bytes = new Uint8Array(bits);
-  return { verifier: toBase64(bytes), key: await importKey(bytes) };
+  // The server gets a one-way code, never the key that opens the vault.
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`passvault-auth-v2:${toBase64(bytes)}`));
+  return { verifier: `a2:${toBase64(new Uint8Array(digest))}`, key: await importKey(bytes) };
 };
 const encrypt = async (value, key) => {
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -64,6 +66,7 @@ const unlock = async ({ email, password }) => {
   const identifier = email.trim().toLowerCase();
   const status = await request(`/status?identifier=${encodeURIComponent(identifier)}`);
   if (!status.ok) throw new Error(status.data.error || 'O servidor não respondeu como esperado.');
+  if (!(status.data.authVersion >= 2)) throw new Error('Atualiza primeiro o PassVault no servidor.');
   if (!status.data.vaultSalt) throw new Error('Email ou palavra-passe incorretos.');
   const { verifier, key } = await derive(password, status.data.vaultSalt);
   const login = await request('/login', { method: 'POST', body: { identifier, hash: verifier } });

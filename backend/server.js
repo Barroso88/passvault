@@ -317,6 +317,51 @@ async function sendVerificationCodeEmail({ to, code }) {
     });
 }
 
+// The key that opens a vault never needs to reach the server. Apps send an auth code derived
+// one-way from it ("a2:..."), and only a hash of that code is stored ("s2:...").
+const AUTH_CODE_PREFIX = 'a2:';
+const STORED_AUTH_PREFIX = 's2:';
+const AUTH_VERSION = 2;
+const sha256Base64 = (text) => crypto.createHash('sha256').update(text).digest('base64');
+
+function toStoredAuth(received) {
+    const value = String(received || '');
+    if (!value) return null;
+    // Apps from before this change still send the key itself: derive the code here and never store it.
+    const code = value.startsWith(AUTH_CODE_PREFIX) ? value : AUTH_CODE_PREFIX + sha256Base64(`passvault-auth-v2:${value}`);
+    return STORED_AUTH_PREFIX + sha256Base64(code);
+}
+
+// Replaces the keys kept by earlier versions, all tables together or none.
+async function removeStoredKeys() {
+    const tables = [['vaults', 'user_id'], ['vault', 'user_id'], ['registration_requests', 'identifier']];
+    const changes = [];
+    for (const [table, id] of tables) {
+        const { rows } = await pool.query(`SELECT ${id} AS id, master_hash FROM ${table} WHERE master_hash IS NOT NULL AND master_hash NOT LIKE '${STORED_AUTH_PREFIX}%'`);
+        rows.forEach((row) => changes.push({ table, id, key: row.id, before: row.master_hash, after: toStoredAuth(row.master_hash) }));
+    }
+    if (!changes.length) return;
+
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        for (const change of changes) {
+            await client.query(`UPDATE ${change.table} SET master_hash = $1 WHERE ${change.id} = $2 AND master_hash = $3`, [change.after, change.key, change.before]);
+        }
+        await client.query('COMMIT');
+    } catch (err) {
+        await client.query('ROLLBACK').catch(() => {});
+        throw err;
+    } finally {
+        client.release();
+    }
+    // Rewrite the tables so the old values do not linger in their files.
+    for (const [table] of tables) {
+        await pool.query(`VACUUM FULL ${table}`).catch((err) => console.warn(`Não foi possível compactar ${table}:`, err.message));
+    }
+    console.log(`🔐 Chaves antigas removidas da base de dados: ${changes.length}`);
+}
+
 async function ensureSchema() {
     await pool.query(`
         CREATE TABLE IF NOT EXISTS users (
@@ -662,7 +707,7 @@ function recordAuthFailure(userId) {
 
 function masterHashMatches(vault, hash) {
     const expected = Buffer.from(String(vault?.master_hash || ''));
-    const received = Buffer.from(String(hash || ''));
+    const received = Buffer.from(toStoredAuth(hash) || '');
     return expected.length > 0 && expected.length === received.length && crypto.timingSafeEqual(expected, received);
 }
 
@@ -831,6 +876,7 @@ app.get('/api/status', async (req, res) => {
         }
 
         res.json({
+            authVersion: AUTH_VERSION,
             isSetup: !!vault,
             user: user ? { id: user.id, email: user.email || null, username: user.username || null } : null,
             vaultSalt: vault?.vault_salt || null,
@@ -887,7 +933,7 @@ async function startRegistrationRequest({ identifier, hash, salt, vaultKeyWrapMa
         [
             normalized,
             normalized,
-            hash,
+            toStoredAuth(hash),
             salt || null,
             2,
             vaultKeyWrapMaster ? JSON.stringify(vaultKeyWrapMaster) : null,
@@ -1126,7 +1172,7 @@ app.post('/api/migrate', async (req, res) => {
     } = req.body;
     try {
         const vault = await ensureUserVaultById(userId);
-        if (!vault || vault.master_hash !== oldHash) {
+        if (!vault || !masterHashMatches(vault, oldHash)) {
             return res.status(401).json({ error: 'Não autorizado.' });
         }
 
@@ -1136,7 +1182,7 @@ app.post('/api/migrate', async (req, res) => {
             : normalizeJson(webauthnCredentials, []);
         const saved = await persistVaultRecord({
             userId,
-            masterHash: newHash,
+            masterHash: toStoredAuth(newHash),
             vaultSalt: salt,
             vaultVersion: 2,
             vaultKeyWrapMaster: vaultKeyWrapMaster || null,
@@ -1451,6 +1497,7 @@ app.post('/api/ai/generate', async (req, res) => {
 
 const PORT = process.env.PORT || 3001;
 ensureSchema()
+    .then(removeStoredKeys)
     .then(() => {
         app.listen(PORT, () => console.log(`🚀 PassVault API a correr na porta ${PORT}`));
     })
