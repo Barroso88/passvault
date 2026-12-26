@@ -195,6 +195,21 @@ Tag example:
 
 The workflow builds the release APK and uploads it to the GitHub Release for that tag.
 
+## Extensão do Chrome
+
+A pasta `extension/` é a extensão, sem passo de compilação. Usa a mesma conta e o mesmo cofre da app.
+
+1. Atualiza primeiro o servidor: sem a versão com controlo de revisões, a extensão só lê, não grava.
+2. No Chrome abre `chrome://extensions` e liga o **Modo de programador**.
+3. Escolhe **Carregar expandida** e seleciona a pasta `extension`.
+4. Fixa o PassVault na barra e entra com o email e a palavra-passe mestra.
+
+Depois de mudar ficheiros da extensão, carrega no botão de recarregar em `chrome://extensions`.
+
+- Só preenche depois de um clique, e só no domínio guardado na entrada. Janelas de outros sites dentro da página não recebem nada.
+- A sessão fica apenas em memória e bloqueia por falta de uso, quando o computador é bloqueado ou ao fechar o Chrome.
+- `vendor/tldts.js` (MIT) contém a lista de domínios públicos usada para comparar sites.
+
 ## Files of interest
 
 - [`backend/server.js`](./backend/server.js)
