@@ -302,16 +302,20 @@ button.pv-card:focus-visible {
   .pv-gen-char { animation: none; }
 }
 
-/* Category card: dark glass lit from the left by the category colour. */
+/* Category card: a heading in the category colour over a quiet body. */
 .pv-cat {
   background:
-    radial-gradient(120% 190px at 0 0, color-mix(in srgb, var(--tone) 50%, transparent), transparent 82%),
-    linear-gradient(180deg, color-mix(in srgb, var(--surface-hover) 62%, var(--surface)), var(--surface));
+    linear-gradient(105deg, color-mix(in srgb, var(--tone) 24%, var(--tone-deep)), color-mix(in srgb, var(--tone-deep) 90%, black)) top / 100% 82px no-repeat,
+    color-mix(in srgb, var(--tone) 9%, var(--surface));
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--tone) 40%, color-mix(in srgb, var(--text) 22%, transparent)),
     inset 0 0 0 1px color-mix(in srgb, var(--tone) 20%, transparent),
     0 14px 24px -18px rgb(0 0 0 / 0.7);
 }
+
+/* White text and controls on the category colour, in every theme. */
+.pv-on-tone { --text: #fff; --text-muted: rgb(255 255 255 / 0.88); }
+button.pv-on-tone { --surface-hover: rgb(255 255 255 / 0.16); }
 
 .pv-cat-head { transition: transform 160ms ease-out; }
 .pv-cat-head:active { transform: scale(0.985); }
@@ -326,7 +330,7 @@ button.pv-card:focus-visible {
 .pv-cat.is-open .pv-cat-body { grid-template-rows: 1fr; opacity: 1; }
 
 /* Solid category symbol, shaded from the text colour into the category colour. */
-.pv-glyph { filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--bg) 45%, transparent)); }
+.pv-glyph { filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.28)); }
 .pv-glyph-from { stop-color: color-mix(in srgb, var(--tone) 4%, var(--text)); }
 .pv-glyph-to { stop-color: color-mix(in srgb, var(--tone) 46%, var(--text)); }
 
@@ -339,7 +343,7 @@ button.pv-card:focus-visible {
 }
 
 /* Overlapping icons on a closed category, cut out from one another. */
-.pv-cat-peek { box-shadow: 0 0 0 2.5px var(--surface); }
+.pv-cat-peek { background: var(--surface); box-shadow: 0 0 0 2px color-mix(in srgb, var(--tone-deep) 90%, black); }
 
 @media (prefers-reduced-motion: reduce) {
   .pv-cat-head { transition: none; }

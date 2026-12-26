@@ -702,25 +702,33 @@ const DEFAULT_CATEGORIES = [
 ];
 
 const CATEGORY_NEUTRAL = {
-  base: 'hsl(215 16% 38%)',
-  dark: 'hsl(215 18% 22%)',
-  glow: 'hsla(215 16% 65% / 0.18)',
+  base: 'hsl(215 20% 52%)',
+  dark: 'hsl(215 20% 30%)',
 };
 
-// Hand-picked hues, ordered so neighbouring categories are always clearly different.
-const FOLDER_HUES = [215, 25, 145, 275, 350, 175, 45, 305, 195, 95, 245, 10];
+// Hand-picked jewel tones of similar strength, ordered so neighbouring categories stay clearly different.
+const FOLDER_COLORS = [
+  ['#4c8dff', '#1e47a8'], // blue
+  ['#ff8a5c', '#a8401f'], // coral
+  ['#2cc5a0', '#0b6b5a'], // emerald
+  ['#9b7bff', '#4e35b0'], // violet
+  ['#ff6b93', '#a62653'], // rose
+  ['#35bde8', '#0c6288'], // cyan
+  ['#f5b83d', '#7f5207'], // amber
+  ['#de74e0', '#852f8e'], // orchid
+  ['#8ccb5a', '#39661a'], // leaf
+  ['#6f7cf7', '#3139a0'], // indigo
+  ['#f26060', '#9c2828'], // red
+  ['#6fa8c9', '#2f5c78'], // steel
+];
 
 const createFolderColor = (order = 0) => {
   const seed = Number.isFinite(Number(order)) ? Math.max(0, Math.round(Number(order))) : 0;
-  const hue = FOLDER_HUES[seed % FOLDER_HUES.length];
-  const lap = Math.floor(seed / FOLDER_HUES.length);
-  const saturation = 90;
-  const lightness = Math.max(40, 53 - lap * 5);
-  return {
-    base: `hsl(${hue} ${saturation}% ${lightness}%)`,
-    dark: `hsl(${hue} ${saturation}% ${Math.max(20, lightness - 24)}%)`,
-    glow: `hsla(${hue} ${saturation}% 58% / 0.55)`,
-  };
+  const [base, dark] = FOLDER_COLORS[seed % FOLDER_COLORS.length];
+  // Past the last colour the palette repeats in deeper shades.
+  const shade = Math.min(36, Math.floor(seed / FOLDER_COLORS.length) * 18);
+  const deepen = (color) => (shade ? `color-mix(in srgb, ${color}, black ${shade}%)` : color);
+  return { base: deepen(base), dark: deepen(dark) };
 };
 
 const getCategoryTone = (categories, name) => {
@@ -730,7 +738,7 @@ const getCategoryTone = (categories, name) => {
 
 // Deep category colour with a thin bright edge; white text stays readable on it in every theme.
 const tileStyle = (tone) => ({
-  background: `linear-gradient(165deg, color-mix(in srgb, ${tone.base} 26%, ${tone.dark}), color-mix(in srgb, ${tone.dark} 88%, black) 72%)`,
+  background: `linear-gradient(165deg, color-mix(in srgb, ${tone.base} 22%, ${tone.dark}), color-mix(in srgb, ${tone.dark} 92%, black) 76%)`,
   boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 0 0 1px color-mix(in srgb, ${tone.base} 60%, transparent), 0 10px 20px -14px rgb(0 0 0 / 0.6)`,
 });
 
@@ -769,14 +777,6 @@ const normalizeCategories = (input = []) => {
         ? otherOrder
         : (Number.isFinite(cat.order) ? Math.min(cat.order, otherOrder - 1) : index),
     }));
-};
-
-const getCategoryStyle = (category) => {
-  const tone = category.name === 'Other' ? CATEGORY_NEUTRAL : createFolderColor(category.order);
-  return {
-    backgroundImage: `linear-gradient(145deg, ${tone.base}, ${tone.dark})`,
-    boxShadow: `0 16px 30px -20px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255,255,255,0.08), 0 0 0 1px rgba(255,255,255,0.03), 0 0 24px ${tone.glow}`,
-  };
 };
 
 // Icon for a category, picked from keywords in its name (PT / EN / ES), falling back to a folder.
@@ -3965,14 +3965,14 @@ const PasswordManager = () => {
     const menuItem = 'flex min-h-[48px] w-full items-center gap-3 px-4 text-left text-[15px] font-medium hover:bg-[var(--surface-hover)]';
     const run = (action) => () => { setFolderMenu(null); action(); };
     return (
-      <section key={cat.name} id={`category-${cat.name}`} aria-label={cat.name} className={`pv-cat relative rounded-[24px] ${expanded ? 'is-open' : ''} ${menuOpen ? 'z-[5]' : ''}`} style={{ '--tone': tone.base }}>
+      <section key={cat.name} id={`category-${cat.name}`} aria-label={cat.name} className={`pv-cat relative rounded-[24px] ${expanded ? 'is-open' : ''} ${menuOpen ? 'z-[5]' : ''}`} style={{ '--tone': tone.base, '--tone-deep': tone.dark }}>
         <div className="flex items-center">
-          <h2 className="min-w-0 flex-1">
+          <h2 className="pv-on-tone min-w-0 flex-1">
             <button type="button" onClick={() => toggleCategory(cat.name)} aria-expanded={expanded} className="pv-cat-head flex h-[82px] w-full min-w-0 items-center gap-3.5 rounded-[24px] pl-4 pr-3.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--primary)]">
               <span className="flex w-[46px] shrink-0 justify-center"><CategoryIcon name={cat.name} size={40} tone={tone} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-display text-[19px] font-bold leading-tight tracking-tight text-[var(--text)]">{cat.name}</span>
-                <span className="mt-0.5 block truncate text-[15px] text-[color-mix(in_srgb,var(--text)_74%,transparent)]">{items.length ? `${items.length} ${items.length === 1 ? t('setOnePassword') : t('passwords').toLowerCase()}` : t('listCategoryEmpty')}</span>
+                <span className="mt-0.5 block truncate text-[15px] text-[color-mix(in_srgb,var(--text)_90%,transparent)]">{items.length ? `${items.length} ${items.length === 1 ? t('setOnePassword') : t('passwords').toLowerCase()}` : t('listCategoryEmpty')}</span>
               </span>
               {!expanded && items.length > 0 && (
                 <span aria-hidden="true" className="flex shrink-0 pl-1">
@@ -3983,13 +3983,13 @@ const PasswordManager = () => {
                   ))}
                 </span>
               )}
-              {!expanded && <ChevronRight size={19} aria-hidden="true" className="shrink-0 text-[color-mix(in_srgb,var(--text)_60%,transparent)]" />}
+              {!expanded && <ChevronRight size={19} aria-hidden="true" className="shrink-0 text-[color-mix(in_srgb,var(--text)_80%,transparent)]" />}
             </button>
           </h2>
           {expanded && (
             <div className="relative flex shrink-0 pr-2" data-folder-actions="true">
-              <button type="button" onClick={() => setFolderMenu((current) => (current === cat.name ? null : cat.name))} className={ICON_BUTTON} aria-label={`${t('listOptionsFor')} ${cat.name}`} aria-expanded={menuOpen}><Ellipsis size={21} /></button>
-              {!globalTerms.length && <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => toggleCategory(cat.name)} className={ICON_BUTTON}><ChevronRight size={20} className="-rotate-90" /></button>}
+              <button type="button" onClick={() => setFolderMenu((current) => (current === cat.name ? null : cat.name))} className={`pv-on-tone ${ICON_BUTTON}`} aria-label={`${t('listOptionsFor')} ${cat.name}`} aria-expanded={menuOpen}><Ellipsis size={21} /></button>
+              {!globalTerms.length && <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => toggleCategory(cat.name)} className={`pv-on-tone ${ICON_BUTTON}`}><ChevronRight size={20} className="-rotate-90" /></button>}
               {menuOpen && (
                 <div className="absolute right-2 top-full z-40 w-60 overflow-hidden rounded-[18px] bg-[var(--surface)] py-1.5 text-[var(--text)] shadow-2xl shadow-black/50 ring-1 ring-[var(--border)]">
                   {isSystemCategory(cat.name) ? (
