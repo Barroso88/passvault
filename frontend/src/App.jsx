@@ -1,4 +1,4 @@
-import React, { useId, useState, useEffect, useLayoutEffect, useContext, createContext, useMemo, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useContext, createContext, useMemo, useRef, useCallback } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { startRegistration, startAuthentication, base64URLStringToBuffer } from '@simplewebauthn/browser';
@@ -16,6 +16,7 @@ import { mergeRecords, mergeVault, sameData } from './vaultMerge';
 import vaultLock from './assets/vault-lock.webp';
 import iconHome from './assets/categories/house.webp';
 import iconCard from './assets/categories/credit-card.webp';
+import iconShield from './assets/categories/shield-check.webp';
 import iconKey from './assets/icons/key.webp';
 import iconWand from './assets/icons/wand.webp';
 import iconGear from './assets/icons/gear.webp';
@@ -3558,37 +3559,8 @@ const VaultDial = ({ ratio }) => {
   );
 };
 
-// Two-tone icons of the quick actions and the empty card list. `body` is the main shape, `detail` sits on top of it.
-const DOCK_ICONS = {
-  passwords: {
-    body: <path d="M14.9 2.9a6.2 6.2 0 0 0-5.9 8.1l-5.3 5.3a2 2 0 0 0-.6 1.4v2.2c0 .7.5 1.2 1.2 1.2h2.4c.6 0 1.1-.5 1.1-1.1v-1.2h1.2c.6 0 1.1-.5 1.1-1.1v-1.2h.6c.4 0 .8-.2 1.1-.5l1.1-1.1a6.2 6.2 0 1 0 2-12z" />,
-    detail: <path d="M16.3 7.7h.01" strokeWidth="3" />,
-  },
-  cards: {
-    body: <rect x="2.6" y="4.8" width="18.8" height="14.4" rx="3.6" />,
-    detail: <path d="M2.8 9.9h18.4M6.6 14.9h3.6" />,
-  },
-};
-
-const DockIcon = ({ name, size = 25 }) => {
-  const icon = DOCK_ICONS[name];
-  const gradientId = useId();
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <defs>
-        <linearGradient id={gradientId} x1="4" y1="3" x2="20" y2="21" gradientUnits="userSpaceOnUse">
-          <stop style={{ stopColor: 'var(--hero-from)' }} />
-          <stop offset="1" style={{ stopColor: 'var(--hero-to)' }} />
-        </linearGradient>
-      </defs>
-      <g fill={`url(#${gradientId})`} stroke={`url(#${gradientId})`}>{icon.body}</g>
-      <g stroke="var(--on-primary)">{icon.detail}</g>
-    </svg>
-  );
-};
-
-// Realistic 3D icons of the top, bottom and side bars (Microsoft Fluent Emoji, MIT).
-const BAR_ICONS = { dashboard: iconHome, passwords: iconKey, cards: iconCard, generator: iconWand, settings: iconGear, lock: iconLock, search: iconSearch };
+// Realistic 3D icons of the bars and the home page (Microsoft Fluent Emoji, MIT).
+const BAR_ICONS = { dashboard: iconHome, passwords: iconKey, cards: iconCard, generator: iconWand, settings: iconGear, lock: iconLock, search: iconSearch, safe: iconShield };
 const BarIcon = ({ name, size = 28, dim = false }) => (
   <img src={BAR_ICONS[name]} width={size} height={size} alt="" draggable={false} className={`pv-bar-icon max-w-none shrink-0 ${dim ? 'is-dim' : ''} ${name === 'cards' ? 'is-wide' : ''} ${name === 'generator' ? 'is-lit' : ''}`} />
 );
@@ -3724,8 +3696,8 @@ const Dashboard = () => {
   };
 
   const stats = [
-    { tab: 'passwords', label: t('passwords'), count: activePasswords.length, icon: Key },
-    { tab: 'cards', label: t('cards'), count: activeCards.length, icon: CreditCard },
+    { tab: 'passwords', label: t('passwords'), count: activePasswords.length },
+    { tab: 'cards', label: t('cards'), count: activeCards.length },
   ];
   const health = useMemo(() => getVaultHealth(activePasswords), [activePasswords]);
   const strongCount = health.strong.length;
@@ -3741,7 +3713,7 @@ const Dashboard = () => {
       <h1 className="sr-only">{t('dashboard')}</h1>
 
       <section
-        className="relative overflow-hidden rounded-[30px] text-[var(--on-primary)]"
+        className="pv-hero relative overflow-hidden rounded-[30px] text-[var(--on-primary)]"
         style={{ background: 'linear-gradient(140deg, var(--hero-from), var(--primary) 48%, var(--hero-to))' }}
       >
         <div className="flex items-center justify-between gap-2 py-5 pl-5 pr-4 md:px-9 md:py-8">
@@ -3761,7 +3733,7 @@ const Dashboard = () => {
                     {t('vaultReview')} {reviewCount} <ChevronRight size={17} />
                   </button>
                 ) : (
-                  <p className="mt-3.5 flex items-center gap-1.5 text-sm font-bold"><Check size={17} /> {t('vaultAllGood')}</p>
+                  <p className="mt-3.5 flex items-center gap-1.5 text-sm font-bold"><BarIcon name="safe" size={26} /> {t('vaultAllGood')}</p>
                 )}
               </>
             )}
@@ -3772,7 +3744,7 @@ const Dashboard = () => {
         <div className="relative grid grid-cols-[1.2fr_1fr] divide-x divide-[color-mix(in_srgb,var(--on-primary)_22%,transparent)] border-t border-[color-mix(in_srgb,var(--on-primary)_22%,transparent)]">
           {stats.map((stat) => (
             <button key={stat.tab} type="button" onClick={() => setActiveTab(stat.tab)} className="flex min-h-[68px] items-center gap-3 pl-5 pr-2 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--on-primary)_8%,transparent)] md:pl-9">
-              <stat.icon size={20} className="shrink-0" />
+              <BarIcon name={stat.tab} size={32} />
               <span className="min-w-0"><span className="block font-display text-xl font-extrabold leading-tight">{stat.count}</span><span className="block truncate text-sm font-semibold">{stat.label}</span></span>
             </button>
           ))}
@@ -3787,8 +3759,8 @@ const Dashboard = () => {
           const [first, ...rest] = action.label.split(' ');
           return (
             <button key={action.kind} type="button" onClick={() => setQuickCreate(action.kind)} className="pv-panel pv-press flex h-[76px] min-w-0 items-center gap-2.5 rounded-[24px] px-2 text-left min-[380px]:px-2.5 sm:gap-3.5 sm:px-3.5">
-              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px] min-[380px]:h-12 min-[380px]:w-12 bg-[color-mix(in_srgb,var(--primary)_16%,transparent)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--primary)_28%,transparent)]">
-                <DockIcon name={action.icon} size={27} />
+              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center min-[380px]:h-12 min-[380px]:w-12">
+                <BarIcon name={action.icon} size={action.icon === 'cards' ? 34 : 40} />
                 <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--text)] text-[var(--bg)]"><Plus size={13} strokeWidth={3.2} /></span>
               </span>
               <span className="min-w-0">
@@ -4380,7 +4352,7 @@ const CardManager = () => {
             <p className="py-10 text-center text-[var(--text-muted)]">{t('noData')}</p>
           ) : (
             <button type="button" onClick={() => handleOpenModal()} className="flex aspect-[1.586] w-full max-w-md flex-col items-center justify-center gap-3 rounded-[22px] border-2 border-dashed border-[color-mix(in_srgb,var(--text)_22%,transparent)] px-6 text-center transition-colors hover:border-[var(--primary)]">
-              <DockIcon name="cards" size={44} />
+              <BarIcon name="cards" size={52} />
               <span className="text-[var(--text-muted)]">{t('cardsEmpty')}</span>
               <span className="font-bold text-[var(--text)]">{t('addCard')}</span>
             </button>
@@ -5830,8 +5802,8 @@ const MainLayout = () => {
       </main>
       <Modal isOpen={addOpen} onClose={() => setAddOpen(false)} title={t('quickActions')}>
         <div className="space-y-2.5">
-          <Button type="button" icon={Key} onClick={() => { setAddOpen(false); setQuickCreate('password'); }} className="h-[52px] w-full">{t('addPassword')}</Button>
-          <Button type="button" variant="secondary" icon={CreditCard} onClick={() => { setAddOpen(false); setQuickCreate('card'); }} className="h-[52px] w-full">{t('addCard')}</Button>
+          <Button type="button" onClick={() => { setAddOpen(false); setQuickCreate('password'); }} className="h-[52px] w-full gap-3"><BarIcon name="passwords" size={30} />{t('addPassword')}</Button>
+          <Button type="button" variant="secondary" onClick={() => { setAddOpen(false); setQuickCreate('card'); }} className="h-[52px] w-full gap-3"><BarIcon name="cards" size={28} />{t('addCard')}</Button>
         </div>
       </Modal>
       <GlobalQuickCreateModals />

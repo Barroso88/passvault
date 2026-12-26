@@ -72,6 +72,8 @@ body {
 /* Realistic icons of the bars; the ones not in use step back a little. */
 .pv-bar-icon { filter: drop-shadow(0 1.5px 2px rgb(0 0 0 / 0.28)); transition: opacity 200ms ease; }
 .pv-bar-icon.is-dim { opacity: 0.8; }
+/* On the theme colour a deeper shadow keeps the golden key apart from the orange. */
+:is(.pv-hero, .pv-primary) .pv-bar-icon { filter: drop-shadow(0 1px 1px rgb(60 20 0 / 0.5)) drop-shadow(0 3px 4px rgb(60 20 0 / 0.4)); }
 /* The card is wide and low, so it needs more size to weigh the same as the others. */
 .pv-bar-icon.is-wide { transform: translateY(-12%) scale(1.26); }
 /* The wand's dark handle needs light to show on the dark bars. */
