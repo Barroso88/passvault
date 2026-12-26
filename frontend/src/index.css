@@ -311,6 +311,14 @@ button.pv-card:focus-visible {
 .pv-plus-side { fill: color-mix(in srgb, var(--tone-fill) 62%, black); }
 .pv-plus-low { stop-color: color-mix(in srgb, var(--tone-fill) 34%, white); }
 
+/* Coloured tabs: see-through while idle, solid when chosen. */
+.pv-tab { background: color-mix(in srgb, var(--tone-fill) 30%, transparent); color: var(--pv-cat-ink); }
+.pv-tab.is-on {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tone-fill) 90%, white), var(--tone-fill));
+  color: var(--tone-ink);
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--tone-fill) 75%, black);
+}
+
 /* Search box: always a light surface, so it stands out from every theme. */
 .pv-search {
   background: linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--primary) 7%, #f3f6f8));

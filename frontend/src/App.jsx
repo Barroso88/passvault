@@ -4136,7 +4136,7 @@ const PasswordManager = () => {
             </div>
 
             <div className="sticky -top-0.5 z-10 -mx-2 bg-[var(--bg)] px-2 pb-2 pt-0.5 sm:-mx-3 sm:px-3 md:pt-3.5">
-              <SegmentedChoice quiet name="passwords-view" label={t('listView')} options={[['categories', t('categoriesLabel')], ['all', t('listAll')], ['favorites', t('listFavorites')]]} value={view} onChange={(next) => { setFolderMenu(null); setView(next); scrollerRef.current?.scrollTo(0, 0); }} />
+              <SegmentedChoice tones={VIEW_TONES} name="passwords-view" label={t('listView')} options={[['categories', t('categoriesLabel')], ['all', t('listAll')], ['favorites', t('listFavorites')]]} value={view} onChange={(next) => { setFolderMenu(null); setView(next); scrollerRef.current?.scrollTo(0, 0); }} />
             </div>
 
             {empty ? (
@@ -4692,12 +4692,24 @@ const SettingsError = ({ children }) => (
   </p>
 );
 
-const SegmentedChoice = ({ name, label, options, value, onChange, quiet = false }) => (
-  <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-[16px] bg-[color-mix(in_srgb,var(--text)_6%,transparent)] p-1">
+// Colours of the three views of the passwords page.
+const VIEW_TONES = {
+  categories: { fill: '#8744f2', ink: '#ffffff' },
+  all: { fill: '#1a64e8', ink: '#ffffff' },
+  favorites: { fill: '#ffb700', ink: '#14232b' },
+};
+
+const SegmentedChoice = ({ name, label, options, value, onChange, tones }) => (
+  <div role="radiogroup" aria-label={label} className={`flex ${tones ? 'gap-1.5' : 'gap-1 rounded-[16px] bg-[color-mix(in_srgb,var(--text)_6%,transparent)] p-1'}`}>
     {options.map(([id, text]) => (
       <label key={id} className="min-w-0 flex-1 cursor-pointer">
         <input type="radio" name={name} checked={value === id} onChange={() => onChange(id)} className="peer sr-only" />
-        <span className={`flex h-11 items-center justify-center whitespace-nowrap rounded-[13px] text-[15px] font-semibold tracking-tight transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--primary)] ${value === id ? (quiet ? 'pv-panel text-[var(--text)]' : 'pv-primary text-[var(--on-primary)]') : 'text-[var(--text-muted)] hover:text-[var(--text)]'}`}>{text}</span>
+        <span
+          style={tones && { '--tone-fill': tones[id].fill, '--tone-ink': tones[id].ink }}
+          className={`flex items-center justify-center whitespace-nowrap text-[15px] tracking-tight transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--primary)] ${tones
+            ? `pv-tab h-12 rounded-[16px] font-bold ${value === id ? 'is-on' : ''}`
+            : `h-11 rounded-[13px] font-semibold ${value === id ? 'pv-primary text-[var(--on-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'}`}`}
+        >{text}</span>
       </label>
     ))}
   </div>
