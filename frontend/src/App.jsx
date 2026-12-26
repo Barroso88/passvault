@@ -169,16 +169,35 @@ const TRANSLATIONS = {
     cardFlipHint: 'Toca no cartão para ver o CVV',
     cardsEmpty: 'Ainda não tens cartões guardados',
     pin: 'PIN / Código Secreto',
-    theme: 'Tema Visual',
+    theme: 'Tema',
     language: 'Idioma',
     timeout: 'Bloqueio Automático (Minutos)',
     never: 'Nunca',
-    logout: 'Bloquear Agora',
-    changeMasterPassword: 'Alterar Palavra-passe Mestra',
-    currentMasterPassword: 'Palavra-passe Mestra Actual',
-    newMasterPassword: 'Nova Palavra-passe Mestra',
-    confirmNewMasterPassword: 'Confirmar Nova Palavra-passe',
-    updateMasterPassword: 'Actualizar Palavra-passe',
+    logout: 'Bloquear agora',
+    setAppearance: 'Aparência',
+    setSecurity: 'Segurança',
+    setData: 'Os teus dados',
+    setAutoLock: 'Bloqueio automático',
+    setAutoLockHint: 'Fecha o cofre ao fim deste tempo sem uso.',
+    setMasterHint: 'Muda a palavra-passe que abre o cofre',
+    setBioOn: 'Ligada',
+    setBioOff: 'Desligada',
+    setBioHint: 'Abre o cofre com a impressão digital ou o rosto.',
+    setBioAdd: 'Adicionar este dispositivo',
+    setBackupHint: 'Guardar ou restaurar um ficheiro encriptado',
+    setBackupWarn: 'Guarda esta password. Sem ela não consegues abrir o backup.',
+    setImportHint: 'Trazer as passwords de um ficheiro CSV',
+    setTrashEmpty: 'Vazio',
+    setTrashDays: 'Dias até sair do lixo:',
+    setTrashToday: 'Sai do lixo hoje',
+    setOneItem: 'item',
+    setOneCard: 'cartão',
+    setOnePassword: 'password',
+    changeMasterPassword: 'Alterar palavra-passe mestra',
+    currentMasterPassword: 'Palavra-passe mestra atual',
+    newMasterPassword: 'Nova palavra-passe mestra',
+    confirmNewMasterPassword: 'Confirmar nova palavra-passe',
+    updateMasterPassword: 'Atualizar palavra-passe',
     masterPasswordUpdated: 'Palavra-passe mestra actualizada.',
     weak: 'Fraca',
     medium: 'Média',
@@ -195,9 +214,9 @@ const TRANSLATIONS = {
     generateShort: 'Gerar',
     generating: 'A gerar...',
     loginWithBiometrics: 'Entrar com biometria',
-    registerBiometrics: 'Registar Biometria',
-    disableBiometrics: 'Desligar Biometria',
-    biometricsSection: 'Biometria / Passkeys',
+    registerBiometrics: 'Ativar biometria',
+    disableBiometrics: 'Desligar',
+    biometricsSection: 'Biometria',
     biometricAlreadyRegistered: 'Já existe uma passkey neste dispositivo.',
     biometricAlreadyRegisteredHint: 'Desliga a biometria existente antes de criar outra.',
     backupSection: 'Backup e Restauro',
@@ -206,7 +225,7 @@ const TRANSLATIONS = {
     backupPasswordPlaceholder: 'Usa uma password forte',
     exportBackup: 'Exportar backup encriptado',
     restoreBackup: 'Restaurar backup',
-    trashSection: 'Caixote do Lixo',
+    trashSection: 'Caixote do lixo',
     trashDescription: 'Os itens apagados podem ser restaurados ou removidos definitivamente. Os itens com mais de 30 dias são limpos automaticamente.',
     trashRestore: 'Restaurar',
     trashDeleteForever: 'Apagar definitivamente',
@@ -354,6 +373,25 @@ const TRANSLATIONS = {
     timeout: 'Auto-lock Timeout (Minutes)',
     never: 'Never',
     logout: 'Lock Now',
+    setAppearance: 'Appearance',
+    setSecurity: 'Security',
+    setData: 'Your data',
+    setAutoLock: 'Auto-lock',
+    setAutoLockHint: 'Closes the vault after this long without use.',
+    setMasterHint: 'Change the password that opens the vault',
+    setBioOn: 'On',
+    setBioOff: 'Off',
+    setBioHint: 'Open the vault with your fingerprint or face.',
+    setBioAdd: 'Add this device',
+    setBackupHint: 'Save or restore an encrypted file',
+    setBackupWarn: 'Keep this password. Without it you cannot open the backup.',
+    setImportHint: 'Bring in passwords from a CSV file',
+    setTrashEmpty: 'Empty',
+    setTrashDays: 'Days until removal:',
+    setTrashToday: 'Removed today',
+    setOneItem: 'item',
+    setOneCard: 'card',
+    setOnePassword: 'password',
     changeMasterPassword: 'Change Master Password',
     currentMasterPassword: 'Current Master Password',
     newMasterPassword: 'New Master Password',
@@ -529,11 +567,30 @@ const TRANSLATIONS = {
     cardFlipHint: 'Toca la tarjeta para ver el CVV',
     cardsEmpty: 'Aún no tienes tarjetas guardadas',
     pin: 'PIN / Código Secreto',
-    theme: 'Tema Visual',
+    theme: 'Tema',
     language: 'Idioma',
     timeout: 'Bloqueo Automático (Minutos)',
     never: 'Nunca',
     logout: 'Bloquear Ahora',
+    setAppearance: 'Apariencia',
+    setSecurity: 'Seguridad',
+    setData: 'Tus datos',
+    setAutoLock: 'Bloqueo automático',
+    setAutoLockHint: 'Cierra la bóveda tras este tiempo sin uso.',
+    setMasterHint: 'Cambia la contraseña que abre la bóveda',
+    setBioOn: 'Activada',
+    setBioOff: 'Desactivada',
+    setBioHint: 'Abre la bóveda con la huella o el rostro.',
+    setBioAdd: 'Añadir este dispositivo',
+    setBackupHint: 'Guardar o restaurar un archivo cifrado',
+    setBackupWarn: 'Guarda esta contraseña. Sin ella no podrás abrir la copia.',
+    setImportHint: 'Traer contraseñas de un archivo CSV',
+    setTrashEmpty: 'Vacía',
+    setTrashDays: 'Días hasta eliminarse:',
+    setTrashToday: 'Se elimina hoy',
+    setOneItem: 'elemento',
+    setOneCard: 'tarjeta',
+    setOnePassword: 'contraseña',
     changeMasterPassword: 'Cambiar Contraseña Maestra',
     currentMasterPassword: 'Contraseña Maestra Actual',
     newMasterPassword: 'Nueva Contraseña Maestra',
@@ -3146,11 +3203,7 @@ const AuthScreen = () => {
     </p>
   );
 
-  const passwordEye = (
-    <button type="button" onClick={() => setShowPwd((value) => !value)} aria-label={showPwd ? t('hide') : t('show')} aria-pressed={showPwd} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text)]">
-      {showPwd ? <EyeOff size={20} /> : <Eye size={20} />}
-    </button>
-  );
+  const passwordEye = <EyeToggle shown={showPwd} onToggle={() => setShowPwd((value) => !value)} />;
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-y-auto overscroll-contain bg-[var(--bg)] text-[var(--text)] md:flex-row">
@@ -4572,6 +4625,74 @@ const PasswordGenerator = () => {
   );
 };
 
+// Trashed items are removed for good after 30 days.
+const daysUntilPurge = (item) => Math.max(0, Math.ceil((TRASH_RETENTION_MS - (Date.now() - getDeletedAtValue(item))) / 86400000));
+
+const SettingsGroup = ({ title, className = '', children }) => (
+  <section className={className}>
+    <h2 className="mb-2.5 pl-1 font-display text-lg font-bold text-[var(--text)]">{title}</h2>
+    <div className="pv-well divide-y divide-[color-mix(in_srgb,var(--text)_9%,transparent)] overflow-hidden rounded-[24px]">{children}</div>
+  </section>
+);
+
+const SettingsLabel = ({ icon, label, detail }) => (
+  <>
+    <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[color-mix(in_srgb,var(--primary)_16%,transparent)] text-[var(--primary)]">{React.createElement(icon, { size: 21 })}</span>
+    <span className="min-w-0 flex-1">
+      <span className="block text-base font-semibold leading-snug text-[var(--text)]">{label}</span>
+      {detail && <span className="block text-sm leading-snug text-[var(--text-muted)]">{detail}</span>}
+    </span>
+  </>
+);
+
+const SettingsRow = ({ icon, label, detail, onClick, children }) => (
+  <button type="button" onClick={onClick} className="flex min-h-[72px] w-full items-center gap-3.5 py-3 pl-3.5 pr-3 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--text)_5%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--primary)]">
+    <SettingsLabel icon={icon} label={label} detail={detail} />
+    {children}
+    <ChevronRight size={20} aria-hidden="true" className="shrink-0 text-[var(--text-muted)]" />
+  </button>
+);
+
+const SettingsBlock = ({ icon, label, detail, status, statusOn, children }) => (
+  <div className="space-y-3 p-3.5">
+    <div className="flex items-center gap-3.5">
+      <SettingsLabel icon={icon} label={label} detail={detail} />
+      {status && (
+        <span className="flex shrink-0 items-center gap-1.5 self-start pt-0.5 text-sm font-semibold text-[var(--text)]">
+          <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: statusOn ? '#46b97a' : 'color-mix(in srgb, var(--text) 30%, transparent)' }} /> {status}
+        </span>
+      )}
+    </div>
+    {children}
+  </div>
+);
+
+const SettingsError = ({ children }) => (
+  <p role="alert" className="flex items-start gap-2.5 rounded-[16px] bg-[color-mix(in_srgb,var(--danger)_14%,transparent)] px-4 py-3 text-[15px] font-medium text-[var(--text)]">
+    <AlertTriangle size={19} className="mt-0.5 shrink-0 text-[var(--danger)]" /> {children}
+  </p>
+);
+
+const SegmentedChoice = ({ name, label, options, value, onChange }) => (
+  <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-[16px] bg-[color-mix(in_srgb,var(--text)_6%,transparent)] p-1">
+    {options.map(([id, text]) => (
+      <label key={id} className="min-w-0 flex-1 cursor-pointer">
+        <input type="radio" name={name} checked={value === id} onChange={() => onChange(id)} className="peer sr-only" />
+        <span className={`flex h-11 items-center justify-center whitespace-nowrap rounded-[13px] text-[15px] font-semibold tracking-tight transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--primary)] ${value === id ? 'pv-primary text-[var(--on-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'}`}>{text}</span>
+      </label>
+    ))}
+  </div>
+);
+
+const EyeToggle = ({ shown, onToggle }) => {
+  const { t } = useContext(AppContext);
+  return (
+    <button type="button" onClick={onToggle} aria-label={shown ? t('hide') : t('show')} aria-pressed={shown} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text)]">
+      {shown ? <EyeOff size={20} /> : <Eye size={20} />}
+    </button>
+  );
+};
+
 const SettingsScreen = () => {
   const {
     theme, setTheme,
@@ -4583,6 +4704,9 @@ const SettingsScreen = () => {
     passkeyCredentials, setPasskeyCredentials, hasPasskeys, setHasPasskeys, nativeBiometricsEnabled, setNativeBiometricsEnabled, syncVault, registerScreenBackHandler,
   } = useContext(AppContext);
   const [isMasterModalOpen, setIsMasterModalOpen] = useState(false);
+  const [showMasterPwd, setShowMasterPwd] = useState(false);
+  const [panel, setPanel] = useState(null); // 'theme' | 'backup' | 'trash' | 'import'
+  const [showBackupPwd, setShowBackupPwd] = useState(false);
   const [currentMasterPwd, setCurrentMasterPwd] = useState('');
   const [newMasterPwd, setNewMasterPwd] = useState('');
   const [confirmNewMasterPwd, setConfirmNewMasterPwd] = useState('');
@@ -4823,8 +4947,12 @@ const SettingsScreen = () => {
       closeMasterModal();
       return true;
     }
+    if (panel) {
+      setPanel(null);
+      return true;
+    }
     return false;
-  }), [registerScreenBackHandler, isMasterModalOpen]);
+  }), [registerScreenBackHandler, isMasterModalOpen, panel]);
 
   const handleExportBackup = async () => {
     if (!backupPassword || backupPassword.length < 8) {
@@ -5206,441 +5334,229 @@ const SettingsScreen = () => {
     }
   };
 
+  const lockNow = () => {
+    setIsLocked(true);
+    setMasterHash(null);
+    setVaultKey(null);
+    setVaultKeyRaw(null);
+    setVaultKeyWrapMaster(null);
+    setVaultSalt(null);
+    sessionStorage.removeItem('pv_master_hash');
+  };
+
+  const openMasterModal = () => {
+    setMasterChangeError('');
+    setCurrentMasterPwd('');
+    setNewMasterPwd('');
+    setConfirmNewMasterPwd('');
+    setShowMasterPwd(false);
+    setIsMasterModalOpen(true);
+  };
+
+  const trashItems = [
+    ...trashedPasswords.map((item) => ({ item, kind: 'password', title: item.title, detail: item.username || item.url })),
+    ...trashedCards.map((item) => ({ item, kind: 'card', title: item.name, detail: `•••• ${item.number?.slice(-4) || ''}` })),
+  ];
+  const activeCardCount = cards.length - trashedCards.length;
+  const keyButton = 'pv-key flex h-12 items-center justify-center gap-2 rounded-2xl px-4 font-semibold disabled:opacity-50';
+  const primaryButton = 'pv-primary flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl px-4 font-bold text-[var(--on-primary)] disabled:opacity-60';
+  const importModes = [['ignore', t('bitwardenImportIgnore')], ['replace', t('bitwardenImportReplace')]];
+  const languages = [['pt', 'Português'], ['en', 'English'], ['es', 'Español']];
+  const lockTimes = [[1, '1 min'], [5, '5 min'], [15, '15 min'], [30, '30 min'], [0, t('never')]];
+
   return (
-    <div className="space-y-8 animate-in fade-in max-w-2xl mx-auto pb-20">
-      <h1 className="text-2xl font-bold text-[var(--text)]">{t('settings')}</h1>
+    <div className="mx-auto max-w-5xl pb-6 animate-in fade-in">
+      <h1 className="mb-4 font-display text-[28px] font-extrabold leading-tight tracking-tight text-[var(--text)] sm:text-3xl">{t('settings')}</h1>
 
-      <div className="space-y-4">
-        <h2 className="text-lg font-semibold text-[var(--text)] flex items-center"><Palette size={20} className="mr-2 text-[var(--primary)]" /> {t('theme')}</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-          {Object.entries(THEMES).map(([key, data]) => (
-            <button key={key} onClick={() => setTheme(key)} className={`p-3 rounded-xl border-2 flex flex-col items-center space-y-2 transition-all ${theme === key ? 'border-[var(--primary)] bg-[var(--surface-hover)]' : 'border-[var(--border)] bg-[var(--surface)] hover:border-[var(--text-muted)]'}`}>
-              <div className="w-8 h-8 rounded-full border border-black/20 shadow-inner" style={{ backgroundColor: data.vars['--bg'], border: `2px solid ${data.vars['--primary']}` }}></div>
-              <span className="text-xs font-medium text-[var(--text)] text-center">{data.name}</span>
-            </button>
+      <section className="pv-gen-panel mb-6 flex flex-wrap items-center gap-x-3.5 gap-y-4 rounded-[28px] p-4 text-[var(--on-primary)] sm:p-5">
+        <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] bg-white font-display text-2xl font-extrabold text-[#1a2328]">{(identifier || 'P').charAt(0).toUpperCase()}</span>
+        <div className="min-w-0 flex-1 basis-40">
+          <p className="truncate text-[17px] font-bold">{identifier || 'PassVault'}</p>
+          <p className="text-[15px] font-medium">{activePasswords.length} {activePasswords.length === 1 ? t('setOnePassword') : t('passwords').toLowerCase()}, {activeCardCount} {activeCardCount === 1 ? t('setOneCard') : t('cards').toLowerCase()}</p>
+        </div>
+        <button type="button" onClick={lockNow} className="pv-press flex h-12 grow items-center justify-center gap-2 rounded-2xl bg-black/[0.18] px-5 font-bold shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.28)] sm:grow-0"><Lock size={18} /> {t('logout')}</button>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+        <SettingsGroup title={t('setAppearance')}>
+          <SettingsRow icon={Palette} label={t('theme')} detail={THEMES[theme].name} onClick={() => setPanel('theme')}>
+            <span aria-hidden="true" className="flex h-7 w-11 overflow-hidden rounded-[9px] shadow-[0_0_0_1.5px_color-mix(in_srgb,var(--text)_25%,transparent)]">
+              <span className="flex-1 bg-[var(--bg)]" /><span className="flex-1 bg-[var(--primary)]" />
+            </span>
+          </SettingsRow>
+          <SettingsBlock icon={Globe} label={t('language')}>
+            <SegmentedChoice name="language" options={languages} value={lang} onChange={setLang} label={t('language')} />
+          </SettingsBlock>
+        </SettingsGroup>
+
+        <SettingsGroup title={t('setSecurity')} className="lg:row-span-2">
+          <SettingsBlock icon={Clock} label={t('setAutoLock')} detail={t('setAutoLockHint')}>
+            <SegmentedChoice name="auto-lock" options={lockTimes} value={timeoutMinutes} onChange={setTimeoutMinutes} label={t('setAutoLock')} />
+          </SettingsBlock>
+          <SettingsBlock icon={Fingerprint} label={t('biometricsSection')} detail={t('setBioHint')} status={hasPasskeys ? t('setBioOn') : t('setBioOff')} statusOn={hasPasskeys}>
+            {biometricError && <SettingsError>{biometricError}</SettingsError>}
+            <div className="flex flex-wrap gap-2.5">
+              <button type="button" onClick={handleRegisterBiometrics} disabled={isBiometricBusy || !masterHash || !vaultKey || !vaultKeyRaw} className={`${keyButton} grow text-[var(--text)]`}>
+                {isBiometricBusy ? <Loader2 size={18} className="animate-spin" /> : <Plus size={18} />} {hasPasskeys ? t('setBioAdd') : t('registerBiometrics')}
+              </button>
+              {hasPasskeys && <button type="button" onClick={handleDisableBiometrics} disabled={isBiometricBusy} className={`${keyButton} grow text-[var(--danger)]`}>{t('disableBiometrics')}</button>}
+            </div>
+          </SettingsBlock>
+          <SettingsRow icon={Key} label={t('changeMasterPassword')} detail={t('setMasterHint')} onClick={openMasterModal} />
+        </SettingsGroup>
+
+        <SettingsGroup title={t('setData')}>
+          <SettingsRow icon={ShieldCheck} label={t('backupSection')} detail={t('setBackupHint')} onClick={() => { setBackupError(''); setPanel('backup'); }} />
+          <SettingsRow icon={Upload} label={t('bitwardenImportSection')} detail={t('setImportHint')} onClick={() => setPanel('import')} />
+          <SettingsRow icon={Trash} label={t('trashSection')} detail={trashItems.length ? `${trashItems.length} ${trashItems.length === 1 ? t('setOneItem') : t('items')}` : t('setTrashEmpty')} onClick={() => setPanel('trash')} />
+        </SettingsGroup>
+      </div>
+
+      <Modal isOpen={panel === 'theme'} onClose={() => setPanel(null)} title={t('theme')}>
+        <div role="radiogroup" aria-label={t('theme')} className="grid grid-cols-3 gap-x-3 gap-y-4">
+          {Object.entries(THEMES).map(([key, { name, vars }]) => (
+            <label key={key} className="block cursor-pointer text-center">
+              <input type="radio" name="theme" checked={theme === key} onChange={() => setTheme(key)} className="peer sr-only" />
+              <span aria-hidden="true" className={`relative block h-[92px] overflow-hidden rounded-[18px] p-2 text-left peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--primary)] ${theme === key ? 'outline outline-[2.5px] outline-offset-2 outline-[var(--text)]' : 'shadow-[0_0_0_1px_color-mix(in_srgb,var(--text)_18%,transparent)]'}`} style={{ background: vars['--bg'] }}>
+                <span className="block h-8 rounded-[10px]" style={{ background: `linear-gradient(145deg, ${vars['--hero-from'] || vars['--primary']}, ${vars['--hero-to'] || vars['--primary-hover']})` }} />
+                <span className="mt-1.5 flex h-[34px] flex-col justify-center gap-1.5 rounded-[10px] px-2" style={{ background: vars['--surface'] }}>
+                  <span className="h-1.5 w-3/4 rounded-full" style={{ background: vars['--text'] }} />
+                  <span className="h-1.5 w-1/2 rounded-full" style={{ background: vars['--text-muted'] }} />
+                </span>
+                {theme === key && <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#1a2328]"><Check size={15} strokeWidth={3} /></span>}
+              </span>
+              <span className={`mt-2 block text-[13px] leading-tight text-[var(--text)] ${theme === key ? 'font-bold' : 'font-medium'}`}>{name}</span>
+            </label>
           ))}
         </div>
-      </div>
+      </Modal>
 
-      <div className="space-y-4">
-        <h2 className="text-lg font-semibold text-[var(--text)] flex items-center"><Globe size={20} className="mr-2 text-[var(--primary)]" /> {t('language')}</h2>
-        <div className="grid grid-cols-3 gap-3">
-          {['pt', 'en', 'es'].map(l => (
-            <button key={l} onClick={() => setLang(l)} className={`py-2 px-4 rounded-xl border text-sm font-medium uppercase transition-all ${lang === l ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--on-primary)]' : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-hover)]'}`}>
-              {l === 'pt' ? 'Português' : l === 'en' ? 'English' : 'Español'}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="space-y-4">
-        <h2 className="text-lg font-semibold text-[var(--text)] flex items-center"><Clock size={20} className="mr-2 text-[var(--primary)]" /> {t('timeout')}</h2>
-        <select value={timeoutMinutes} onChange={e => setTimeoutMinutes(Number(e.target.value))} className="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded-xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]">
-          <option value={1}>1 min</option>
-          <option value={5}>5 min</option>
-          <option value={15}>15 min</option>
-          <option value={30}>30 min</option>
-          <option value={0}>{t('never')}</option>
-        </select>
-      </div>
-
-      <div className="pt-4 border-t border-[var(--border)]">
-        <h2 className="text-lg font-semibold text-[var(--text)] flex items-center">
-          <Shield size={20} className="mr-2 text-[var(--primary)]" />
-          {t('changeMasterPassword')}
-        </h2>
-        <p className="mt-2 text-sm text-[var(--text-muted)]">
-          Actualiza a palavra-passe mestra e reencripta o cofre no servidor.
-        </p>
-        <div className="mt-4">
-          <Button variant="secondary" icon={Lock} className="w-full py-3" onClick={() => {
-            setMasterChangeError('');
-            setCurrentMasterPwd('');
-            setNewMasterPwd('');
-            setConfirmNewMasterPwd('');
-            setIsMasterModalOpen(true);
-          }}>
-            {t('changeMasterPassword')}
-          </Button>
-        </div>
-      </div>
-
-      <div className="pt-4 border-t border-[var(--border)]">
-        <h2 className="text-lg font-semibold text-[var(--text)] flex items-center">
-          <Key size={20} className="mr-2 text-[var(--primary)]" />
-          {t('biometricsSection')}
-        </h2>
-        <p className="mt-2 text-sm text-[var(--text-muted)]">
-          Usa passkeys/biometria para desbloquear o cofre neste dispositivo ou smartphone.
-        </p>
-        {biometricError && (
-          <p className="mt-3 text-[var(--danger)] text-sm flex items-center">
-            <AlertTriangle size={14} className="mr-1" />
-            {biometricError}
-          </p>
-        )}
-        <div className="mt-4 space-y-3">
-          <Button
-            variant="secondary"
-            icon={Shield}
-            className="w-full py-3"
-            onClick={handleRegisterBiometrics}
-            disabled={isBiometricBusy || !masterHash || !vaultKey || !vaultKeyRaw}
-          >
-            {isBiometricBusy ? t('generating') : t('registerBiometrics')}
-          </Button>
-          {hasPasskeys && (
-            <Button
-              variant="danger"
-              icon={Trash}
-              className="w-full py-3"
-              onClick={handleDisableBiometrics}
-              disabled={isBiometricBusy}
-            >
-              {t('disableBiometrics')}
-            </Button>
-          )}
-        </div>
-      </div>
-
-      <div className="pt-4 border-t border-[var(--border)]">
-        <h2 className="text-lg font-semibold text-[var(--text)] flex items-center">
-          <FolderPlus size={20} className="mr-2 text-[var(--primary)]" />
-          {t('backupSection')}
-        </h2>
-        <p className="mt-2 text-sm text-[var(--text-muted)]">
-          {t('backupDescription')}
-        </p>
-        <div className="mt-4 space-y-3">
-          <div>
-            <label className="block text-sm font-medium text-[var(--text)] mb-2">{t('backupPassword')}</label>
-            <input
-              type="password"
-              value={backupPassword}
-              onChange={(e) => setBackupPassword(e.target.value)}
-              placeholder={t('backupPasswordPlaceholder')}
-              className="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded-xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-            />
+      <Modal isOpen={panel === 'backup'} onClose={() => setPanel(null)} title={t('backupSection')}>
+        <div className="space-y-4">
+          <p className="text-[15px] text-[var(--text-muted)]">{t('backupDescription')}</p>
+          <div className={FORM_GROUP}>
+            <FormField label={t('backupPassword')} action={<EyeToggle shown={showBackupPwd} onToggle={() => setShowBackupPwd((value) => !value)} />}>
+              <input type={showBackupPwd ? 'text' : 'password'} value={backupPassword} onChange={(e) => setBackupPassword(e.target.value)} placeholder={t('backupPasswordPlaceholder')} autoComplete="new-password" className={FORM_INPUT} />
+            </FormField>
           </div>
-          {backupError && (
-            <p className="text-[var(--danger)] text-sm flex items-center">
-              <AlertTriangle size={14} className="mr-1" />
-              {backupError}
-            </p>
-          )}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Button
-              variant="secondary"
-              icon={Copy}
-              className="w-full py-3"
-              onClick={handleExportBackup}
-              disabled={isBackupBusy}
-            >
-              {isBackupBusy ? t('generating') : t('exportBackup')}
-            </Button>
-            <Button
-              variant="secondary"
-              icon={Folder}
-              className="w-full py-3"
-              onClick={() => backupInputRef.current?.click()}
-              disabled={isBackupBusy}
-            >
-              {isBackupBusy ? t('generating') : t('restoreBackup')}
-            </Button>
+          <p className="px-1 text-sm text-[var(--text-muted)]">{t('setBackupWarn')}</p>
+          {backupError && <SettingsError>{backupError}</SettingsError>}
+          <div className="space-y-2.5">
+            <button type="button" onClick={handleExportBackup} disabled={isBackupBusy} className={primaryButton}>{isBackupBusy ? <Loader2 size={19} className="animate-spin" /> : <ShieldCheck size={19} />} {t('exportBackup')}</button>
+            <button type="button" onClick={() => backupInputRef.current?.click()} disabled={isBackupBusy} className={`${keyButton} w-full text-[var(--text)]`}><Folder size={18} /> {t('restoreBackup')}</button>
           </div>
-          <input
-            ref={backupInputRef}
-            type="file"
-            accept="application/json"
-            className="hidden"
-            onChange={(e) => handleRestoreBackupFile(e.target.files?.[0])}
-          />
+          <input ref={backupInputRef} type="file" accept="application/json" className="hidden" onChange={(e) => handleRestoreBackupFile(e.target.files?.[0])} />
         </div>
-      </div>
+      </Modal>
 
-      <div className="pt-4 border-t border-[var(--border)]">
-        <h2 className="text-lg font-semibold text-[var(--text)] flex items-center">
-          <Trash size={20} className="mr-2 text-[var(--primary)]" />
-          {t('trashSection')}
-        </h2>
-        <p className="mt-2 text-sm text-[var(--text-muted)]">
-          {t('trashDescription')}
-        </p>
-
-        <div className="mt-4">
-          <div className="flex items-center justify-between bg-[var(--surface)] p-4 rounded-xl border border-[var(--border)] shadow-sm mb-4">
-            <div>
-              <p className="text-sm font-semibold text-[var(--text)]">{trashedPasswords.length + trashedCards.length} {t('items')}</p>
-              <p className="text-xs text-[var(--text-muted)]">{t('trashSection')}</p>
-            </div>
-            {(trashedPasswords.length > 0 || trashedCards.length > 0) && (
-              <Button
-                variant="danger"
-                icon={Trash}
-                onClick={handleEmptyTrash}
-                className="bg-red-500/10 text-red-500 hover:bg-red-500/20 border-none"
-              >
-                {t('trashEmpty')}
-              </Button>
-            )}
-          </div>
-
-          {(trashedPasswords.length > 0 || trashedCards.length > 0) ? (
-            <div className="space-y-3">
-              {trashedPasswords.map(item => (
-                <div key={item.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-3 bg-[var(--surface)] rounded-xl border border-[var(--border)] gap-3 shadow-sm">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-[var(--text)] truncate">{item.title}</p>
-                    <p className="text-xs text-[var(--text-muted)] truncate">{item.username} · {item.url}</p>
-                  </div>
-                  <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                    <span className="text-xs font-mono bg-[var(--bg)] px-2 py-1 rounded text-[var(--text-muted)]">
-                      {new Date(getDeletedAtValue(item)).toLocaleDateString()}
-                    </span>
-                    <Button variant="secondary" onClick={() => handleRestoreTrashItem(item, 'password')} className="px-3 py-1.5 text-xs h-auto">
-                      {t('trashRestore')}
-                    </Button>
-                    <button
-                      onClick={() => handleDeleteForever(item.id, 'password')}
-                      className="text-red-500 hover:text-red-400 text-xs font-medium px-2 py-1"
-                    >
-                      {t('trashDeleteForever')}
-                    </button>
-                  </div>
-                </div>
-              ))}
-              {trashedCards.map(item => (
-                <div key={item.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-3 bg-[var(--surface)] rounded-xl border border-[var(--border)] gap-3 shadow-sm">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-[var(--text)] truncate">{item.name}</p>
-                    <p className="text-xs text-[var(--text-muted)] truncate">{item.holder} · •••• {item.number?.slice(-4)}</p>
-                  </div>
-                  <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                    <span className="text-xs font-mono bg-[var(--bg)] px-2 py-1 rounded text-[var(--text-muted)]">
-                      {new Date(getDeletedAtValue(item)).toLocaleDateString()}
-                    </span>
-                    <Button variant="secondary" onClick={() => handleRestoreTrashItem(item, 'card')} className="px-3 py-1.5 text-xs h-auto">
-                      {t('trashRestore')}
-                    </Button>
-                    <button
-                      onClick={() => handleDeleteForever(item.id, 'card')}
-                      className="text-red-500 hover:text-red-400 text-xs font-medium px-2 py-1"
-                    >
-                      {t('trashDeleteForever')}
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+      <Modal isOpen={panel === 'trash'} onClose={() => setPanel(null)} title={t('trashSection')}>
+        <div className="space-y-4">
+          <p className="text-[15px] text-[var(--text-muted)]">{t('trashDescription')}</p>
+          {trashItems.length === 0 ? (
+            <p className="pv-well rounded-[22px] px-4 py-8 text-center text-[var(--text-muted)]">{t('trashEmptyState')}</p>
           ) : (
-            <div className="text-center py-6 bg-[var(--surface)] rounded-xl border border-[var(--border)] shadow-sm">
-              <Trash size={24} className="mx-auto text-[var(--text-muted)] opacity-50 mb-2" />
-              <p className="text-sm text-[var(--text-muted)]">{t('trashEmptyState')}</p>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="pt-4 border-t border-[var(--border)]">
-        <h2 className="text-lg font-semibold text-[var(--text)] flex items-center">
-          <Upload size={20} className="mr-2 text-[var(--primary)]" />
-          {t('bitwardenImportSection')}
-        </h2>
-        <p className="mt-2 text-sm text-[var(--text-muted)]">
-          {t('bitwardenImportDescription')}
-        </p>
-        <p className="mt-2 text-xs text-[var(--text-muted)]">
-          {t('bitwardenImportHint')}
-        </p>
-        {bitwardenImportError && (
-          <p className="mt-3 text-[var(--danger)] text-sm flex items-center">
-            <AlertTriangle size={14} className="mr-1" />
-            {bitwardenImportError}
-          </p>
-        )}
-        <div className="mt-4 space-y-3">
-          <Button
-            variant="secondary"
-            icon={Upload}
-            className="w-full py-3"
-            onClick={() => bitwardenInputRef.current?.click()}
-            disabled={bitwardenImportBusy}
-          >
-            {bitwardenImportBusy ? t('generating') : t('bitwardenImportSelect')}
-          </Button>
-          <input
-            ref={bitwardenInputRef}
-            type="file"
-            accept=".csv,text/csv"
-            className="hidden"
-            onChange={(e) => handleBitwardenImportFile(e.target.files?.[0])}
-          />
-
-          {bitwardenImportRows.length > 0 ? (
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <p className="text-sm font-semibold text-[var(--text)]">{t('bitwardenImportReview')}</p>
-                  <p className="text-xs text-[var(--text-muted)]">{bitwardenImportFileName}</p>
-                </div>
-                <div className="flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg)]/70 px-3 py-2 text-xs text-[var(--text-muted)]">
-                  <ArrowLeftRight size={12} className="text-[var(--primary)]" />
-                  <span>{t('bitwardenImportDuplicates')}</span>
-                  <select
-                    value={bitwardenDuplicateMode}
-                    onChange={(e) => updateBitwardenImportMode(e.target.value)}
-                    className="bg-transparent text-[var(--text)] outline-none"
-                  >
-                    <option value="ignore">{t('bitwardenImportIgnore')}</option>
-                    <option value="replace">{t('bitwardenImportReplace')}</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/60 px-3 py-2">
-                  <p className="text-[10px] uppercase tracking-[0.18em] text-[var(--text-muted)]">{t('bitwardenImportTotal')}</p>
-                  <p className="mt-1 text-lg font-semibold text-[var(--text)]">{bitwardenImportSummary.total}</p>
-                </div>
-                <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/60 px-3 py-2">
-                  <p className="text-[10px] uppercase tracking-[0.18em] text-[var(--text-muted)]">{t('bitwardenImportNew')}</p>
-                  <p className="mt-1 text-lg font-semibold text-[var(--text)]">{bitwardenImportSummary.newItems}</p>
-                </div>
-                <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/60 px-3 py-2">
-                  <p className="text-[10px] uppercase tracking-[0.18em] text-[var(--text-muted)]">{t('bitwardenImportDuplicates')}</p>
-                  <p className="mt-1 text-lg font-semibold text-[var(--text)]">{bitwardenImportSummary.duplicates}</p>
-                </div>
-                <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/60 px-3 py-2">
-                  <p className="text-[10px] uppercase tracking-[0.18em] text-[var(--text-muted)]">{t('bitwardenImportIgnored')}</p>
-                  <p className="mt-1 text-lg font-semibold text-[var(--text)]">{bitwardenImportSummary.ignored}</p>
-                </div>
-              </div>
-
-              <div className="mt-4 max-h-[24rem] space-y-2 overflow-y-auto pr-1">
-                {bitwardenImportRows.map((row) => (
-                  <div key={row.id} className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/60 px-3 py-3">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <FileText size={14} className="shrink-0 text-[var(--primary)]" />
-                          <p className="truncate text-sm font-semibold text-[var(--text)]">{row.title || 'Sem nome'}</p>
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] ${row.duplicateId ? 'border border-amber-500/30 bg-amber-500/10 text-amber-200/90' : 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-200/90'}`}>
-                            {row.duplicateId ? t('bitwardenImportDuplicates') : t('bitwardenImportNew')}
-                          </span>
+            <>
+              <div className={FORM_GROUP}>
+                {trashItems.map(({ item, kind, title, detail }) => {
+                  const daysLeft = daysUntilPurge(item);
+                  return (
+                    <div key={`${kind}-${item.id}`} className="py-3 pl-3.5 pr-2.5">
+                      <div className="flex items-center gap-3">
+                        {kind === 'password'
+                          ? <EntryIcon url={item.url} title={title} tone={getCategoryTone(categories, item.category)} />
+                          : <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] text-white" style={cardFinishStyle(getCardFinish(item.color))}><CreditCard size={20} /></span>}
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-semibold text-[var(--text)]">{title}</p>
+                          <p className="truncate text-sm text-[var(--text-muted)]">{detail}</p>
                         </div>
-                        <p className="mt-1 truncate text-xs text-[var(--text-muted)]">
-                          {row.username || '—'}
-                          {row.url ? ` • ${row.url}` : ''}
-                        </p>
+                        <button type="button" onClick={() => handleDeleteForever(item.id, kind)} aria-label={`${t('trashDeleteForever')}: ${title}`} title={t('trashDeleteForever')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--danger)] hover:bg-[color-mix(in_srgb,var(--danger)_14%,transparent)]"><Trash size={19} /></button>
                       </div>
-
-                      <div className="flex items-center gap-2 sm:justify-end">
-                        <span className="rounded-full border border-white/10 bg-black/15 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/70">
-                          Other
-                        </span>
-                        {row.duplicateId ? (
-                          <select
-                            value={row.action}
-                            onChange={(e) => updateBitwardenImportRowAction(row.id, e.target.value)}
-                            className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--text)] outline-none"
-                          >
-                            <option value="ignore">{t('bitwardenImportIgnore')}</option>
-                            <option value="replace">{t('bitwardenImportReplace')}</option>
-                          </select>
-                        ) : (
-                          <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-200/90">
-                            {t('bitwardenImportNew')}
-                          </span>
-                        )}
+                      <div className="mt-2 flex items-center justify-between gap-3">
+                        <span className="text-sm text-[var(--text-muted)]">{daysLeft ? `${t('setTrashDays')} ${daysLeft}` : t('setTrashToday')}</span>
+                        <button type="button" onClick={() => handleRestoreTrashItem(item, kind)} className="pv-key flex h-11 items-center gap-2 rounded-[14px] px-4 text-[15px] font-semibold text-[var(--text)]">{t('trashRestore')}</button>
                       </div>
                     </div>
+                  );
+                })}
+              </div>
+              <button type="button" onClick={handleEmptyTrash} className={`${keyButton} w-full text-[var(--danger)]`}><Trash size={18} /> {t('trashEmpty')}</button>
+            </>
+          )}
+        </div>
+      </Modal>
+
+      <Modal isOpen={panel === 'import'} onClose={() => setPanel(null)} title={t('bitwardenImportSection')}>
+        <div className="space-y-4">
+          <p className="text-[15px] text-[var(--text-muted)]">{t('bitwardenImportDescription')}</p>
+          {bitwardenImportError && <SettingsError>{bitwardenImportError}</SettingsError>}
+          <input ref={bitwardenInputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => handleBitwardenImportFile(e.target.files?.[0])} />
+
+          {bitwardenImportRows.length === 0 ? (
+            <button type="button" onClick={() => bitwardenInputRef.current?.click()} disabled={bitwardenImportBusy} className={primaryButton}>
+              {bitwardenImportBusy ? <Loader2 size={19} className="animate-spin" /> : <Upload size={19} />} {t('bitwardenImportSelect')}
+            </button>
+          ) : (
+            <>
+              <button type="button" onClick={() => bitwardenInputRef.current?.click()} disabled={bitwardenImportBusy} className={`${keyButton} w-full text-[var(--text)]`}><FileText size={18} className="shrink-0" /> <span className="truncate">{bitwardenImportFileName || t('bitwardenImportSelect')}</span></button>
+              <dl className="pv-well grid grid-cols-4 rounded-[22px] py-3 text-center">
+                {[['bitwardenImportTotal', bitwardenImportSummary.total], ['bitwardenImportNew', bitwardenImportSummary.newItems], ['bitwardenImportDuplicates', bitwardenImportSummary.duplicates], ['bitwardenImportIgnored', bitwardenImportSummary.ignored]].map(([label, value]) => (
+                  <div key={label} className="flex min-w-0 flex-col-reverse">
+                    <dt className="truncate text-[13px] text-[var(--text-muted)]">{t(label)}</dt>
+                    <dd className="font-display text-2xl font-extrabold tabular-nums text-[var(--text)]">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {bitwardenImportSummary.duplicates > 0 && (
+                <div>
+                  <p className="mb-2 pl-1 text-[15px] font-semibold text-[var(--text)]">{t('bitwardenImportDuplicates')}</p>
+                  <SegmentedChoice name="import-mode" options={importModes} value={bitwardenDuplicateMode} onChange={updateBitwardenImportMode} label={t('bitwardenImportDuplicates')} />
+                </div>
+              )}
+              <div className={FORM_GROUP} role="group" aria-label={t('bitwardenImportReview')}>
+                {bitwardenImportRows.map((row) => (
+                  <div key={row.id} className="flex min-h-[64px] items-center gap-3 py-2 pl-3.5 pr-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold text-[var(--text)]">{row.title || 'Sem nome'}</p>
+                      <p className="truncate text-sm text-[var(--text-muted)]">{[row.username, row.url].filter(Boolean).join(', ') || '—'}</p>
+                    </div>
+                    {row.duplicateId ? (
+                      <select value={row.action} onChange={(e) => updateBitwardenImportRowAction(row.id, e.target.value)} aria-label={`${t('bitwardenImportDuplicates')}: ${row.title}`} className="h-11 shrink-0 rounded-[14px] bg-[var(--surface-hover)] px-3 text-[15px] font-medium text-[var(--text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]">
+                        {importModes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                      </select>
+                    ) : <Check size={20} aria-label={t('bitwardenImportNew')} className="mr-2 shrink-0 text-[#46b97a]" />}
                   </div>
                 ))}
               </div>
-
-              <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-                <Button
-                  variant="primary"
-                  icon={Check}
-                  className="w-full py-3"
-                  onClick={handleConfirmBitwardenImport}
-                  disabled={bitwardenImportBusy}
-                >
-                  {bitwardenImportBusy ? t('generating') : t('bitwardenImportToOther')}
-                </Button>
-                <Button
-                  variant="secondary"
-                  icon={Trash}
-                  className="w-full py-3"
-                  onClick={resetBitwardenImport}
-                  disabled={bitwardenImportBusy}
-                >
-                  {t('bitwardenImportClear')}
-                </Button>
+              <div className="space-y-2.5">
+                <button type="button" onClick={handleConfirmBitwardenImport} disabled={bitwardenImportBusy} className={primaryButton}>{bitwardenImportBusy ? <Loader2 size={19} className="animate-spin" /> : <Check size={19} />} {t('bitwardenImportToOther')}</button>
+                <button type="button" onClick={resetBitwardenImport} disabled={bitwardenImportBusy} className={`${keyButton} w-full text-[var(--text)]`}>{t('bitwardenImportClear')}</button>
               </div>
-            </div>
-          ) : (
-            <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--bg)]/50 px-4 py-4 text-sm text-[var(--text-muted)]">
-              {t('bitwardenImportNoFile')}
-            </div>
+            </>
           )}
         </div>
-      </div>
-
-      <div className="pt-8 border-t border-[var(--border)]">
-        <Button variant="danger" icon={LogOut} className="w-full py-3" onClick={() => {
-          setIsLocked(true);
-          setMasterHash(null);
-          setVaultKey(null);
-          setVaultKeyRaw(null);
-          setVaultKeyWrapMaster(null);
-          setVaultSalt(null);
-          sessionStorage.removeItem('pv_master_hash');
-        }}>{t('logout')}</Button>
-      </div>
+      </Modal>
 
       <Modal isOpen={isMasterModalOpen} onClose={closeMasterModal} title={t('changeMasterPassword')}>
         <form onSubmit={handleChangeMasterPassword} className="space-y-4">
-          <Input
-            label={t('currentMasterPassword')}
-            type="password"
-            icon={Lock}
-            value={currentMasterPwd}
-            onChange={e => setCurrentMasterPwd(e.target.value)}
-            required
-            autoFocus
-          />
-          <Input
-            label={t('newMasterPassword')}
-            type="password"
-            icon={Lock}
-            value={newMasterPwd}
-            onChange={e => setNewMasterPwd(e.target.value)}
-            required
-          />
-          <Input
-            label={t('confirmNewMasterPassword')}
-            type="password"
-            icon={Lock}
-            value={confirmNewMasterPwd}
-            onChange={e => setConfirmNewMasterPwd(e.target.value)}
-            required
-          />
-
-          {masterChangeError && (
-            <p className="text-[var(--danger)] text-sm flex items-center">
-              <AlertTriangle size={14} className="mr-1" />
-              {masterChangeError}
-            </p>
-          )}
-
-          <div className="flex space-x-3 pt-4">
-            <Button type="button" variant="secondary" onClick={closeMasterModal} className="flex-1">
-              {t('cancel')}
-            </Button>
-            <Button type="submit" disabled={isChangingMaster} className="flex-1">
-              {isChangingMaster ? t('generating') : t('updateMasterPassword')}
-            </Button>
+          <div className={FORM_GROUP}>
+            <FormField label={t('currentMasterPassword')} action={<EyeToggle shown={showMasterPwd} onToggle={() => setShowMasterPwd((value) => !value)} />}>
+              <input type={showMasterPwd ? 'text' : 'password'} value={currentMasterPwd} onChange={(e) => setCurrentMasterPwd(e.target.value)} className={FORM_INPUT} required autoFocus />
+            </FormField>
+          </div>
+          <div className={FORM_GROUP}>
+            <FormField label={t('newMasterPassword')}>
+              <input type={showMasterPwd ? 'text' : 'password'} value={newMasterPwd} onChange={(e) => setNewMasterPwd(e.target.value)} autoComplete="new-password" className={FORM_INPUT} required />
+            </FormField>
+            {newMasterPwd && <div className="px-4 py-3.5"><StrengthMeter password={newMasterPwd} /></div>}
+            <FormField label={t('confirmNewMasterPassword')} action={confirmNewMasterPwd && confirmNewMasterPwd === newMasterPwd ? <Check size={20} aria-label={t('passwordsMatch')} className="mr-3 shrink-0 text-[#46b97a]" /> : null}>
+              <input type={showMasterPwd ? 'text' : 'password'} value={confirmNewMasterPwd} onChange={(e) => setConfirmNewMasterPwd(e.target.value)} autoComplete="new-password" className={FORM_INPUT} required />
+            </FormField>
+          </div>
+          <p className="flex items-start gap-2.5 px-1 text-[15px] text-[var(--text-muted)]"><Key size={18} className="mt-0.5 shrink-0 text-[var(--primary)]" /> {t('createWarning')}</p>
+          {masterChangeError && <SettingsError>{masterChangeError}</SettingsError>}
+          <div className="space-y-2.5">
+            <button type="submit" disabled={isChangingMaster} className={primaryButton}>{isChangingMaster && <Loader2 size={19} className="animate-spin" />} {t('updateMasterPassword')}</button>
+            <button type="button" onClick={closeMasterModal} className={`${keyButton} w-full text-[var(--text)]`}>{t('cancel')}</button>
           </div>
         </form>
       </Modal>
