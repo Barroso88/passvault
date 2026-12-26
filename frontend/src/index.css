@@ -302,18 +302,18 @@ button.pv-card:focus-visible {
   .pv-gen-char { animation: none; }
 }
 
-/* Category: a slightly see-through bar in its own vivid colour, slim on phones and taller on wide screens. */
+/* Category: a see-through bar in its own vivid colour, slim on phones and taller on wide screens. */
 .pv-cat {
   --pv-cat-h: 52px;
   background:
-    linear-gradient(100deg, color-mix(in srgb, var(--tone-fill) var(--pv-cat-alpha), transparent), color-mix(in srgb, var(--tone-fill) calc(var(--pv-cat-alpha) - 8%), transparent)) top / 100% var(--pv-cat-h) no-repeat,
+    linear-gradient(100deg, color-mix(in srgb, var(--tone-fill) 58%, transparent), color-mix(in srgb, var(--tone-fill) 46%, transparent)) top / 100% var(--pv-cat-h) no-repeat,
     color-mix(in srgb, var(--tone) 12%, var(--bg));
 }
 
 .pv-cat-pic { filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.26)); }
 
 /* Text and controls on the category colour, in every theme. */
-.pv-on-tone { --text: var(--ink); --text-muted: color-mix(in srgb, var(--ink) 90%, var(--tone-fill)); }
+.pv-on-tone { --ink: var(--pv-cat-ink); --text: var(--ink); --text-muted: color-mix(in srgb, var(--ink) 94%, var(--tone-fill)); }
 button.pv-on-tone { --surface-hover: color-mix(in srgb, var(--ink) 16%, transparent); }
 
 @media (min-width: 768px) {

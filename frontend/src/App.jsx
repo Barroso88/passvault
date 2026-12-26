@@ -706,38 +706,32 @@ const CATEGORY_NEUTRAL = {
   base: 'hsl(215 34% 66%)',
   dark: 'hsl(215 28% 36%)',
   fill: '#566a88',
-  ink: '#ffffff',
 };
 
-// Text on a solid category colour: white on the strong hues, dark on the bright ones.
-const INK_LIGHT = '#ffffff';
-const INK_DARK = '#14232b';
-
-// Each entry: accent, deep shade for tiles, solid fill for the category row, text on that fill.
+// Each entry: accent, deep shade for tiles, fill for the category row (shown see-through).
 // Vivid, pure hues, ordered so neighbouring categories stay clearly different.
 const FOLDER_COLORS = [
-  ['#2f8bff', '#0b4fd0', '#1a64e8', INK_LIGHT], // blue
-  ['#ffd000', '#8a5a00', '#ffd21a', INK_DARK], // yellow
-  ['#1fd65f', '#067a34', '#2ecc62', INK_DARK], // green
-  ['#ff3b4e', '#bd1228', '#d92238', INK_LIGHT], // red
-  ['#9a5cff', '#6420d6', '#8744f2', INK_LIGHT], // violet
-  ['#ff8a1f', '#ad4300', '#ff9429', INK_DARK], // orange
-  ['#12cdf5', '#036a92', '#2cc8f0', INK_DARK], // cyan
-  ['#ff4fa3', '#b81468', '#cf2478', INK_LIGHT], // pink
-  ['#a4e01c', '#426f00', '#a9dd2e', INK_DARK], // lime
-  ['#5a68ff', '#3038cc', '#5159f0', INK_LIGHT], // indigo
-  ['#12d6b4', '#04705f', '#1fd0b3', INK_DARK], // turquoise
-  ['#dd4dff', '#9417b5', '#b02fd2', INK_LIGHT], // magenta
+  ['#2f8bff', '#0b4fd0', '#1a64e8'], // blue
+  ['#ffd000', '#8a5a00', '#ffb700'], // yellow
+  ['#1fd65f', '#067a34', '#2ecc62'], // green
+  ['#ff3b4e', '#bd1228', '#d92238'], // red
+  ['#9a5cff', '#6420d6', '#8744f2'], // violet
+  ['#ff8a1f', '#ad4300', '#ff9429'], // orange
+  ['#12cdf5', '#036a92', '#2cc8f0'], // cyan
+  ['#ff4fa3', '#b81468', '#cf2478'], // pink
+  ['#a4e01c', '#426f00', '#93c718'], // lime
+  ['#5a68ff', '#3038cc', '#5159f0'], // indigo
+  ['#12d6b4', '#04705f', '#1fd0b3'], // turquoise
+  ['#dd4dff', '#9417b5', '#b02fd2'], // magenta
 ];
 
 const createFolderColor = (order = 0) => {
   const seed = Number.isFinite(Number(order)) ? Math.max(0, Math.round(Number(order))) : 0;
-  const [base, dark, fill, ink] = FOLDER_COLORS[seed % FOLDER_COLORS.length];
+  const [base, dark, fill] = FOLDER_COLORS[seed % FOLDER_COLORS.length];
   // Past the last colour the palette repeats in deeper shades.
   const shade = Math.min(36, Math.floor(seed / FOLDER_COLORS.length) * 18);
   const deepen = (color) => (shade ? `color-mix(in srgb, ${color}, black ${shade}%)` : color);
-  const fillShade = shade ? `color-mix(in srgb, ${fill}, ${ink === INK_DARK ? 'white' : 'black'} ${shade}%)` : fill;
-  return { base: deepen(base), dark: deepen(dark), fill: fillShade, ink };
+  return { base: deepen(base), dark: deepen(dark), fill: deepen(fill) };
 };
 
 const getCategoryTone = (categories, name) => {
@@ -1830,7 +1824,7 @@ const AppProvider = ({ children }) => {
       '--hero-to': `color-mix(in srgb, ${themeVars['--primary']} 86%, black)`,
       '--pv-digit': light ? '#8a5a00' : '#ffd766',
       '--pv-symbol': light ? '#c2410c' : '#ff9a62',
-      '--pv-cat-alpha': light ? '94%' : '86%',
+      '--pv-cat-ink': light ? '#14232b' : '#ffffff',
       ...themeVars,
     };
     Object.entries(vars).forEach(([key, value]) => {
@@ -4116,7 +4110,7 @@ const PasswordManager = () => {
     const menuItem = 'flex min-h-[48px] w-full items-center gap-3 px-4 text-left text-[15px] font-medium hover:bg-[var(--surface-hover)]';
     const run = (action) => () => { setFolderMenu(null); action(); };
     return (
-      <section key={cat.name} id={`category-${cat.name}`} aria-label={cat.name} className={`pv-cat relative rounded-[18px] md:rounded-[24px] ${expanded ? 'is-open' : ''} ${menuOpen ? 'z-[5]' : ''}`} style={{ '--tone': tone.base, '--tone-fill': tone.fill, '--ink': tone.ink }}>
+      <section key={cat.name} id={`category-${cat.name}`} aria-label={cat.name} className={`pv-cat relative rounded-[18px] md:rounded-[24px] ${expanded ? 'is-open' : ''} ${menuOpen ? 'z-[5]' : ''}`} style={{ '--tone': tone.base, '--tone-fill': tone.fill }}>
         <div className="flex items-center">
           <h2 className="pv-on-tone min-w-0 flex-1">
             <button type="button" onClick={() => toggleCategory(cat.name)} aria-expanded={expanded} aria-label={`${cat.name}, ${items.length ? `${items.length} ${items.length === 1 ? t('setOnePassword') : t('passwords').toLowerCase()}` : t('listCategoryEmpty')}`} className="pv-cat-head flex h-[var(--pv-cat-h)] w-full min-w-0 items-center gap-3 rounded-[18px] md:rounded-[24px] pl-3 pr-3 text-left md:gap-3.5 md:pl-4 md:pr-3.5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--primary)]">
