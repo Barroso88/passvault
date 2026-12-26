@@ -17,7 +17,7 @@ import vaultLock from './assets/vault-lock.webp';
 import iconHome from './assets/categories/house.webp';
 import iconCard from './assets/categories/credit-card.webp';
 import iconKey from './assets/icons/key.webp';
-import iconDie from './assets/icons/die.webp';
+import iconWand from './assets/icons/wand.webp';
 import iconGear from './assets/icons/gear.webp';
 import iconLock from './assets/icons/lock.webp';
 import iconSearch from './assets/icons/search.webp';
@@ -3588,9 +3588,9 @@ const DockIcon = ({ name, size = 25 }) => {
 };
 
 // Realistic 3D icons of the top, bottom and side bars (Microsoft Fluent Emoji, MIT).
-const BAR_ICONS = { dashboard: iconHome, passwords: iconKey, cards: iconCard, generator: iconDie, settings: iconGear, lock: iconLock, search: iconSearch };
+const BAR_ICONS = { dashboard: iconHome, passwords: iconKey, cards: iconCard, generator: iconWand, settings: iconGear, lock: iconLock, search: iconSearch };
 const BarIcon = ({ name, size = 28, dim = false }) => (
-  <img src={BAR_ICONS[name]} width={size} height={size} alt="" draggable={false} className={`pv-bar-icon max-w-none shrink-0 ${dim ? 'is-dim' : ''} ${name === 'cards' ? 'is-wide' : ''}`} />
+  <img src={BAR_ICONS[name]} width={size} height={size} alt="" draggable={false} className={`pv-bar-icon max-w-none shrink-0 ${dim ? 'is-dim' : ''} ${name === 'cards' ? 'is-wide' : ''} ${name === 'generator' ? 'is-lit' : ''}`} />
 );
 
 const SearchBox = ({ value, onChange, placeholder, className = '' }) => {

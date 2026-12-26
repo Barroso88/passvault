@@ -74,6 +74,8 @@ body {
 .pv-bar-icon.is-dim { opacity: 0.8; }
 /* The card is wide and low, so it needs more size to weigh the same as the others. */
 .pv-bar-icon.is-wide { transform: translateY(-12%) scale(1.26); }
+/* The wand's dark handle needs light to show on the dark bars. */
+.pv-bar-icon.is-lit { filter: brightness(1.5) drop-shadow(0 1.5px 2px rgb(0 0 0 / 0.28)); }
 
 /* Raised glass surfaces, matching the dock. */
 .pv-panel {
