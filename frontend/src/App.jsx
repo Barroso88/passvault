@@ -204,8 +204,17 @@ const TRANSLATIONS = {
     strong: 'Forte',
     noData: 'Nenhum registo encontrado.',
     confirmDelete: 'Tem a certeza que deseja apagar este registo?',
-    newCategory: 'Nova Categoria',
-    editCategory: 'Editar Categoria',
+    listAll: 'Todas',
+    listFavorites: 'Favoritas',
+    listEmpty: 'Ainda não tens passwords.',
+    listNoFavorites: 'Marca uma password com a estrela para a veres aqui.',
+    listSearchAll: 'Procurar em todas',
+    listCategoryEmpty: 'Sem passwords',
+    listOptionsFor: 'Opções de',
+    listDedupe: 'Retirar duplicados',
+    listView: 'Ver',
+    newCategory: 'Nova categoria',
+    editCategory: 'Editar categoria',
     categoryName: 'Nome da Categoria',
     all: 'Todos',
     items: 'itens',
@@ -403,6 +412,15 @@ const TRANSLATIONS = {
     strong: 'Strong',
     noData: 'No records found.',
     confirmDelete: 'Are you sure you want to delete this record?',
+    listAll: 'All',
+    listFavorites: 'Favourites',
+    listEmpty: 'You have no passwords yet.',
+    listNoFavorites: 'Star a password to see it here.',
+    listSearchAll: 'Search in all',
+    listCategoryEmpty: 'No passwords',
+    listOptionsFor: 'Options for',
+    listDedupe: 'Remove duplicates',
+    listView: 'View',
     newCategory: 'New Category',
     editCategory: 'Edit Category',
     categoryName: 'Category Name',
@@ -602,6 +620,15 @@ const TRANSLATIONS = {
     strong: 'Fuerte',
     noData: 'No se encontraron registros.',
     confirmDelete: '¿Está seguro de que desea borrar este registro?',
+    listAll: 'Todas',
+    listFavorites: 'Favoritas',
+    listEmpty: 'Todavía no tienes contraseñas.',
+    listNoFavorites: 'Marca una contraseña con la estrella para verla aquí.',
+    listSearchAll: 'Buscar en todas',
+    listCategoryEmpty: 'Sin contraseñas',
+    listOptionsFor: 'Opciones de',
+    listDedupe: 'Quitar duplicados',
+    listView: 'Vista',
     newCategory: 'Nueva Categoría',
     editCategory: 'Editar Categoría',
     categoryName: 'Nombre de la Categoría',
@@ -1071,22 +1098,6 @@ const splitSearchTerms = (value = '') => normalizeSearchValue(value).split(/\s+/
 const matchesSearchTerms = (fields = [], terms = []) => {
   if (!terms.length) return true;
   return terms.every((term) => fields.some((field) => String(field || '').toLowerCase().includes(term)));
-};
-
-const findBestPasswordMatch = (passwords = [], terms = [], rawSearch = '') => {
-  if (!terms.length) return null;
-
-  const normalizedRawSearch = normalizeSearchValue(rawSearch);
-  const normalizedTerms = terms.filter(Boolean);
-  const matchAnyField = (item) => matchesSearchTerms(passwordSearchFields(item), normalizedTerms);
-  const titleValue = (item) => normalizeSearchValue(item?.title || '');
-
-  return (
-    passwords.find((item) => titleValue(item) === normalizedRawSearch)
-    || passwords.find((item) => normalizedRawSearch && titleValue(item).startsWith(normalizedRawSearch))
-    || passwords.find((item) => matchAnyField(item))
-    || null
-  );
 };
 
 const passwordSearchFields = (password) => [
@@ -2359,6 +2370,7 @@ const EntryIcon = ({ url, title, tone, className = 'h-11 w-11', imgClassName = '
         <img
           src={src}
           alt=""
+          loading="lazy"
           className={`${imgClassName} rounded-md object-contain ${status === 'ok' ? '' : 'absolute opacity-0'}`}
           onLoad={() => setStatus('ok')}
           onError={() => setStatus('failed')}
@@ -2372,16 +2384,26 @@ const toExternalUrl = (url) => (url.startsWith('http') ? url : `https://${url}`)
 
 const ICON_BUTTON = 'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)]';
 
-const EntryRow = ({ item, onOpen, active = false, panel = false }) => {
+const EntryRow = ({ item, onOpen, active = false, list = false }) => {
   const { categories, copyToClipboard, markUsed } = useContext(AppContext);
+  const [copied, setCopied] = useState(false);
+  const copyTimer = useRef(null);
+  useEffect(() => () => clearTimeout(copyTimer.current), []);
+  const copyPassword = () => {
+    markUsed(item.id);
+    copyToClipboard(item.password);
+    setCopied(true);
+    clearTimeout(copyTimer.current);
+    copyTimer.current = setTimeout(() => setCopied(false), 1500);
+  };
   return (
-    <div className={`flex items-center transition-colors ${panel ? 'gap-1 py-1 pl-3.5 pr-2.5' : ''} ${active ? 'bg-[color-mix(in_srgb,var(--primary)_13%,transparent)]' : panel ? 'hover:bg-[color-mix(in_srgb,var(--text)_4%,transparent)]' : ''}`} aria-current={active ? 'true' : undefined}>
-      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3.5 py-2.5 text-left">
-        <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} tone={getCategoryTone(categories, item.category)} className={panel ? 'h-12 w-12' : undefined} />
+    <div className={`flex items-center transition-colors ${list ? '-mx-2 rounded-[18px] px-2 sm:-mx-3 sm:px-3' : ''} ${active ? 'bg-[color-mix(in_srgb,var(--primary)_14%,transparent)]' : list ? 'hover:bg-[color-mix(in_srgb,var(--text)_5%,transparent)]' : ''}`} aria-current={active ? 'true' : undefined}>
+      <button type="button" onClick={onOpen} className={`flex min-w-0 flex-1 items-center gap-3.5 rounded-[16px] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)] ${list ? 'py-3' : 'py-2.5'}`}>
+        <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} tone={getCategoryTone(categories, item.category)} className={list ? 'h-12 w-12' : undefined} imgClassName={list ? 'h-10 w-10' : undefined} />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
-            <span className="truncate text-base font-bold text-[var(--text)]">{item.title}</span>
-            {item.favorite && <Star size={14} className="shrink-0 fill-current text-yellow-500" />}
+            <span className={`truncate font-semibold text-[var(--text)] ${list ? 'text-[17px] leading-snug' : 'text-base'}`}>{item.title}</span>
+            {item.favorite && <Star size={14} aria-hidden="true" className="shrink-0 fill-current text-yellow-500" />}
           </span>
           <span className="block truncate text-sm text-[var(--text-muted)]">{item.username || '—'}</span>
         </span>
@@ -2391,14 +2413,8 @@ const EntryRow = ({ item, onOpen, active = false, panel = false }) => {
           <ExternalLink size={18} />
         </a>
       )}
-      <button
-        type="button"
-        onClick={() => { markUsed(item.id); copyToClipboard(item.password); }}
-        className={panel ? 'pv-key flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px] text-[var(--text)]' : `${ICON_BUTTON} -mr-2.5`}
-        title="Copiar password"
-        aria-label={`Copiar password de ${item.title}`}
-      >
-        <Copy size={panel ? 18 : 19} />
+      <button type="button" onClick={copyPassword} className={`${ICON_BUTTON} ${list ? '' : '-mr-2.5'}`} title="Copiar password" aria-label={`Copiar password de ${item.title}`}>
+        {copied ? <Check size={20} strokeWidth={2.6} className="text-[#46b97a]" /> : <Copy size={19} />}
       </button>
     </div>
   );
@@ -3678,8 +3694,11 @@ const useMediaQuery = (query) => {
 const PasswordManager = () => {
   const { passwords, setPasswords, cards, categories, setCategories, syncVault, t, showToast, globalSearch, registerScreenBackHandler, markUsed } = useContext(AppContext);
   const isWide = useMediaQuery('(min-width: 1024px)');
-  const [search, setSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState(() => sessionStorage.getItem(PASSWORDS_PENDING_CATEGORY_KEY) || null);
+  // Set when another screen (import) or a new category should be brought into view.
+  const [focusCategory, setFocusCategory] = useState(() => sessionStorage.getItem(PASSWORDS_PENDING_CATEGORY_KEY) || null);
+  const [view, setView] = useState(focusCategory ? 'categories' : 'all'); // 'all' | 'favorites' | 'categories'
+  const scrollerRef = useRef(null);
+  const [closedCategories, setClosedCategories] = useState(() => new Set());
   const [detailItem, setDetailItem] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
@@ -3700,57 +3719,27 @@ const PasswordManager = () => {
 
   const [form, setForm] = useState({ title: '', url: '', username: '', password: '', notes: '', category: 'Other', favorite: false });
   const globalTerms = useMemo(() => splitSearchTerms(globalSearch), [globalSearch]);
-  const localTerms = useMemo(() => splitSearchTerms(search), [search]);
   const activePasswords = useMemo(() => passwords.filter((item) => !isTrashedVaultEntry(item)), [passwords]);
-  const trashedPasswords = useMemo(() => passwords.filter((item) => isTrashedVaultEntry(item)), [passwords]);
-  const bestGlobalMatch = useMemo(
-    () => findBestPasswordMatch(activePasswords, globalTerms, globalSearch),
-    [activePasswords, globalTerms, globalSearch]
-  );
 
   useEffect(() => {
-    const pendingCategory = sessionStorage.getItem(PASSWORDS_PENDING_CATEGORY_KEY);
-    if (pendingCategory) {
-      setSelectedCategory(pendingCategory);
-      sessionStorage.removeItem(PASSWORDS_PENDING_CATEGORY_KEY);
-    }
-  }, []);
+    if (!focusCategory) return;
+    sessionStorage.removeItem(PASSWORDS_PENDING_CATEGORY_KEY);
+    document.getElementById(`category-${focusCategory}`)?.scrollIntoView({ block: 'center' });
+  }, [focusCategory]);
 
-  const selectedCategoryCount = useMemo(() => {
-    if (!selectedCategory) return 0;
-    return activePasswords.filter((p) => p.category === selectedCategory && matchesSearchTerms(passwordSearchFields(p), globalTerms)).length;
-  }, [activePasswords, selectedCategory, globalTerms]);
-
-  const otherDuplicatesCount = useMemo(() => {
-    if (selectedCategory !== 'Other') return 0;
-    const { removed } = dedupePasswordsByCategory(activePasswords, 'Other');
-    return removed.length;
-  }, [activePasswords, selectedCategory]);
-
-  const categoryMatchesSearch = useCallback((categoryName) => {
-    if (!globalTerms.length) return true;
-    if (matchesSearchTerms([categoryName], globalTerms)) return true;
-    return activePasswords.some((item) => item.category === categoryName && matchesSearchTerms(passwordSearchFields(item), globalTerms));
+  const matches = useMemo(() => {
+    const label = (item) => (item.title || item.username || '').trim();
+    return activePasswords
+      .filter((item) => matchesSearchTerms(passwordSearchFields(item), globalTerms))
+      .sort((a, b) => label(a).localeCompare(label(b), undefined, { sensitivity: 'base' }));
   }, [activePasswords, globalTerms]);
-
-  const filtered = useMemo(() => {
-    if (!selectedCategory) return [];
-    const activeTerms = globalTerms.length ? globalTerms : localTerms;
-    return activePasswords.filter(p => {
-      const searchMatch = matchesSearchTerms(passwordSearchFields(p), activeTerms);
-      return searchMatch && p.category === selectedCategory;
-    }).sort((a, b) => {
-      const aLabel = (a.title || a.username || '').trim().toLocaleLowerCase();
-      const bLabel = (b.title || b.username || '').trim().toLocaleLowerCase();
-      return aLabel.localeCompare(bLabel, undefined, { sensitivity: 'base' });
-    });
-  }, [activePasswords, localTerms, globalTerms, selectedCategory]);
-
-  useEffect(() => {
-    if (!globalTerms.length || !bestGlobalMatch) return;
-    setSelectedCategory((current) => (current === bestGlobalMatch.category ? current : bestGlobalMatch.category));
-    setDetailItem(null);
-  }, [bestGlobalMatch, globalTerms.length]);
+  const groups = useMemo(() => {
+    const known = sortCategoriesForDisplay(categories);
+    const names = new Set(known.map((cat) => cat.name));
+    return known
+      .map((cat) => ({ cat, items: matches.filter((item) => (names.has(item.category) ? item.category : 'Other') === cat.name) }))
+      .filter(({ items }) => items.length || !globalTerms.length);
+  }, [categories, matches, globalTerms]);
 
   useEffect(() => registerScreenBackHandler(() => {
     if (detailItem) {
@@ -3765,30 +3754,27 @@ const PasswordManager = () => {
       setIsCatModalOpen(false);
       return true;
     }
-    if (selectedCategory) {
-      setSelectedCategory(null);
-      setSearch('');
-      setDetailItem(null);
-      sessionStorage.removeItem(PASSWORDS_PENDING_CATEGORY_KEY);
+    if (view !== 'all') {
+      setView('all');
       return true;
     }
     return false;
-  }), [registerScreenBackHandler, detailItem, isModalOpen, isCatModalOpen, selectedCategory]);
+  }), [registerScreenBackHandler, detailItem, isModalOpen, isCatModalOpen, view]);
 
 
-  const handleOpenModal = (item = null) => {
+  const handleOpenModal = (item = null, category = 'Other') => {
     if (item) {
       setEditingItem(item);
       setForm(item);
     } else {
       setEditingItem(null);
-      setForm({ title: '', url: '', username: '', password: '', notes: '', category: selectedCategory || 'Other', favorite: false });
+      setForm({ title: '', url: '', username: '', password: '', notes: '', category, favorite: false });
     }
     setIsModalOpen(true);
   };
 
   const handleRemoveOtherDuplicates = async () => {
-    const { kept, removed } = dedupePasswordsByCategory(activePasswords, 'Other');
+    const { removed } = dedupePasswordsByCategory(activePasswords, 'Other');
     if (!removed.length) {
       showToast(t('removeOtherDuplicatesNone'));
       return;
@@ -3799,9 +3785,7 @@ const PasswordManager = () => {
     const removedIds = new Set(removed.map(r => r.id));
     const nextPasswords = passwords.filter(p => !removedIds.has(p.id));
     setPasswords(nextPasswords);
-    if (selectedCategory === 'Other') {
-      setDetailItem(null);
-    }
+    setDetailItem(null);
 
     try {
       await persistVault(categories, nextPasswords);
@@ -3872,10 +3856,6 @@ const PasswordManager = () => {
       }));
       setCategories(nextCategories);
       setPasswords(prev => prev.map(p => p.category === editingCategory.name ? { ...p, category: trimmed } : p));
-      if (selectedCategory === editingCategory.name) {
-        setSelectedCategory(trimmed);
-        setDetailItem(null);
-      }
       const nextPasswords = passwords.map(p => p.category === editingCategory.name ? { ...p, category: trimmed } : p);
       persistVault(nextCategories, nextPasswords).catch(error => {
         showToast('Não foi possível gravar a alteração da pasta.');
@@ -3892,8 +3872,8 @@ const PasswordManager = () => {
       const nextOrder = Math.min(highestNonSystemOrder + 1, otherOrder - 1);
       const nextCategories = normalizeCategories([...categories, { name: trimmed, order: nextOrder }]);
       setCategories(nextCategories);
-      setSelectedCategory(trimmed);
-      setDetailItem(null);
+      setView('categories');
+      setFocusCategory(trimmed);
       persistVault(nextCategories, passwords).catch(error => {
         showToast('Não foi possível gravar a nova pasta.');
         console.error(error);
@@ -3925,11 +3905,6 @@ const PasswordManager = () => {
 
     setPasswords(nextPasswords);
     setCategories(nextCategories);
-    if (selectedCategory === categoryName) {
-      setSelectedCategory(fallbackCategory);
-      setSearch('');
-      setDetailItem(null);
-    }
 
     try {
       await persistVault(nextCategories, nextPasswords);
@@ -3937,41 +3912,21 @@ const PasswordManager = () => {
     } catch (error) {
       setPasswords(passwords);
       setCategories(categories);
-      if (selectedCategory === categoryName) {
-        setSelectedCategory(categoryName);
-        setDetailItem(null);
-      }
       showToast('Não foi possível gravar a alteração da pasta.');
       console.error(error);
     }
   };
 
-  const getCatCount = (cat) => {
-    return activePasswords.filter((p) => p.category === cat && matchesSearchTerms(passwordSearchFields(p), globalTerms)).length;
-  };
-
-  const orderedCategories = useMemo(() => sortCategoriesForDisplay(categories), [categories]);
-  const visibleCategories = useMemo(() => (
-    orderedCategories.filter((cat) => categoryMatchesSearch(cat.name))
-  ), [orderedCategories, categoryMatchesSearch]);
-
-  const selectedTone = getCategoryTone(categories, selectedCategory);
-  const SelectedCategoryIcon = getCategoryIcon(selectedCategory || '');
-  const countLabel = (count) => `${count} ${count === 1 ? ({ itens: 'item', items: 'item', elementos: 'elemento' }[t('items')] || t('items')) : t('items')}`;
+  const shown = view === 'favorites' ? matches.filter((item) => item.favorite) : matches;
   const openItem = detailItem ? activePasswords.find((item) => item.id === detailItem.id) || null : null;
-  const panelItem = openItem && openItem.category === selectedCategory ? openItem : filtered[0] || null;
-
-  const openCategory = (name) => {
-    setFolderMenu(null);
-    setDetailItem(null);
-    setSearch('');
-    setSelectedCategory(name);
-  };
-  const closeCategory = () => {
-    setDetailItem(null);
-    setSelectedCategory(null);
-    setSearch('');
-  };
+  const panelItem = shown.find((item) => item.id === openItem?.id)
+    || (view === 'categories' ? groups.find(({ cat, items }) => items.length && !closedCategories.has(cat.name))?.items[0] : shown[0])
+    || null;
+  const toggleCategory = (name) => setClosedCategories((current) => {
+    const next = new Set(current);
+    if (!next.delete(name)) next.add(name);
+    return next;
+  });
   const openDetail = (item) => {
     markUsed(item.id);
     setDetailItem(item);
@@ -3985,162 +3940,94 @@ const PasswordManager = () => {
     handleDelete(item.id);
   };
 
-  const renderCategoryTile = (cat) => {
-    const tone = getCategoryTone(categories, cat.name);
+  const renderRows = (items) => (
+    <div className="divide-y divide-[color-mix(in_srgb,var(--text)_8%,transparent)]">
+      {items.map((item) => <div key={item.id}><EntryRow list item={item} active={isWide && panelItem?.id === item.id} onOpen={() => openDetail(item)} /></div>)}
+    </div>
+  );
+
+  const renderCategory = ({ cat, items }) => {
     const CategoryIcon = getCategoryIcon(cat.name);
     const menuOpen = folderMenu === cat.name;
-    const system = isSystemCategory(cat.name);
+    const expanded = globalTerms.length > 0 || !closedCategories.has(cat.name);
+    const menuItem = 'flex min-h-[48px] w-full items-center gap-3 px-4 text-left text-[15px] font-medium hover:bg-[var(--surface-hover)]';
+    const run = (action) => () => { setFolderMenu(null); action(); };
     return (
-      <div key={cat.name} className={`relative h-[140px] min-w-0 rounded-[24px] text-white ${menuOpen ? 'z-20' : ''}`} style={tileStyle(tone)}>
-        <TileOrb tone={tone} />
-        <button type="button" onClick={() => openCategory(cat.name)} className="absolute inset-0 flex flex-col justify-between rounded-[24px] p-3.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]">
-          <span className="flex w-full items-start justify-between">
-            <span className="pv-badge flex h-12 w-12 items-center justify-center rounded-[16px]">
-              <CategoryIcon size={24} strokeWidth={2} fill="currentColor" fillOpacity={0.2} />
-            </span>
-            {system && <span className="pr-0.5 pt-0.5 text-xs font-medium text-white/85">sistema</span>}
-          </span>
-          <span className="block w-full min-w-0">
-            <span className="block truncate font-display text-xl font-extrabold leading-tight tracking-tight">{cat.name}</span>
-            <span className="mt-0.5 block truncate text-sm font-medium text-white/90">{countLabel(getCatCount(cat.name))}</span>
-          </span>
-        </button>
-
-        {!system && (
-          <div className="absolute right-1 top-1" data-folder-actions="true">
-            <button
-              type="button"
-              onClick={() => setFolderMenu((current) => (current === cat.name ? null : cat.name))}
-              className="flex h-11 w-11 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15"
-              aria-label={`Opções de ${cat.name}`}
-              aria-expanded={menuOpen}
-            >
-              <Ellipsis size={20} />
+      <section key={cat.name} id={`category-${cat.name}`} aria-label={cat.name} className="mt-3 first:mt-0">
+        <div className="flex items-center gap-1">
+          <h2 className="min-w-0 flex-1">
+            <button type="button" onClick={() => toggleCategory(cat.name)} aria-expanded={expanded} className="flex min-h-[48px] w-full min-w-0 items-center gap-2.5 rounded-[14px] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)]">
+              <CategoryIcon size={22} aria-hidden="true" fill="currentColor" fillOpacity={0.2} className="shrink-0" style={{ color: `color-mix(in srgb, ${getCategoryTone(categories, cat.name).base} 68%, var(--text))` }} />
+              <span className="truncate font-display text-lg font-bold text-[var(--text)]">{cat.name}</span>
+              <span className="text-[15px] font-medium tabular-nums text-[var(--text-muted)]">{items.length}</span>
+              <ChevronRight size={18} aria-hidden="true" className={`shrink-0 text-[var(--text-muted)] transition-transform duration-200 motion-reduce:transition-none ${expanded ? 'rotate-90' : ''}`} />
             </button>
+          </h2>
+          <div className="relative" data-folder-actions="true">
+            <button type="button" onClick={() => setFolderMenu((current) => (current === cat.name ? null : cat.name))} className={ICON_BUTTON} aria-label={`${t('listOptionsFor')} ${cat.name}`} aria-expanded={menuOpen}><Ellipsis size={21} /></button>
             {menuOpen && (
-              <div className="absolute right-1 top-[calc(100%-4px)] z-40 w-36 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] py-1 shadow-xl shadow-black/40">
-                <button type="button" onClick={() => { setFolderMenu(null); openEditCategory(cat); }} className="flex w-full items-center gap-2.5 px-3 py-2.5 text-sm text-[var(--text)] hover:bg-[var(--surface-hover)]">
-                  <Edit size={16} /> {t('edit')}
-                </button>
-                <button type="button" onClick={() => { setFolderMenu(null); handleDeleteCategory(cat.name); }} className="flex w-full items-center gap-2.5 px-3 py-2.5 text-sm text-[var(--danger)] hover:bg-[var(--surface-hover)]">
-                  <Trash size={16} /> {t('delete')}
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  return (
-    <div className="relative mx-auto flex h-full min-h-0 max-w-6xl flex-col">
-      {!selectedCategory ? (
-        <>
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <h1 className="truncate font-display text-[28px] font-extrabold leading-tight tracking-tight text-[var(--text)] sm:text-3xl">{t('passwords')}</h1>
-              <p className="truncate text-sm text-[var(--text-muted)]">{countLabel(activePasswords.length)}, {orderedCategories.length} {t('categoriesLabel').toLowerCase()}</p>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <button type="button" onClick={openNewCategory} className="pv-panel pv-press inline-flex h-12 min-w-[48px] items-center justify-center gap-2 rounded-[17px] px-3 text-sm font-semibold text-[var(--text)]" aria-label={t('newCategory')} title={t('newCategory')}>
-                <FolderPlus size={22} fill="currentColor" fillOpacity={0.16} className="text-[var(--primary)]" />
-                <span className="hidden sm:inline">{t('newCategory')}</span>
-              </button>
-              <Button onClick={() => handleOpenModal()} icon={Plus} className="hidden h-12 !rounded-[17px] sm:flex">{t('addPassword')}</Button>
-            </div>
-          </div>
-
-          <div className="mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] md:pb-10">
-            {visibleCategories.length === 0 ? (
-              <p className="py-5 text-center text-sm text-[var(--text-muted)]">{t('noData')}</p>
-            ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:gap-4 xl:grid-cols-4">
-                {visibleCategories.map(renderCategoryTile)}
-              </div>
-            )}
-          </div>
-        </>
-      ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] md:pb-10">
-          {isWide && (
-            <nav aria-label={t('categoriesLabel')} className="mb-6 flex flex-wrap gap-2.5">
-              {visibleCategories.map((cat) => {
-                const tone = getCategoryTone(categories, cat.name);
-                const CategoryIcon = getCategoryIcon(cat.name);
-                const current = cat.name === selectedCategory;
-                return (
-                  <button
-                    key={cat.name}
-                    type="button"
-                    onClick={() => openCategory(cat.name)}
-                    aria-current={current ? 'true' : undefined}
-                    className={`flex h-11 items-center gap-2 rounded-xl px-3.5 text-sm font-semibold text-white transition-opacity ${current ? 'outline outline-2 -outline-offset-2 outline-white/90' : 'opacity-80 hover:opacity-100'}`}
-                    style={tileStyle(tone)}
-                  >
-                    <CategoryIcon size={18} /> {cat.name}
-                  </button>
-                );
-              })}
-            </nav>
-          )}
-
-          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-start lg:gap-9">
-            <div className="min-w-0">
-              <div className="relative rounded-[28px] p-3 pb-4 text-white" style={tileStyle(selectedTone)}>
-                <TileOrb tone={selectedTone} large />
-                <div className="relative flex items-center justify-between">
-                  <button type="button" onClick={closeCategory} className="pv-badge flex h-11 w-11 items-center justify-center rounded-[15px] transition-[filter] hover:brightness-125" aria-label={`Voltar a ${t('passwords')}`}>
-                    <ArrowLeft size={22} />
-                  </button>
-                  <div className="flex shrink-0 items-center gap-2">
-                    {selectedCategory === 'Other' && (
-                      <button type="button" onClick={handleRemoveOtherDuplicates} className="pv-badge flex h-11 w-11 items-center justify-center rounded-[15px] transition-[filter] hover:brightness-125" title={t('removeOtherDuplicates')} aria-label={t('removeOtherDuplicates')}>
-                        <Trash size={20} />
-                      </button>
-                    )}
-                    <button type="button" onClick={() => handleOpenModal()} className="flex h-11 items-center justify-center gap-1.5 rounded-[15px] bg-white pl-3 pr-4 text-[15px] font-bold transition-transform active:scale-[0.97]" style={{ color: `color-mix(in srgb, ${selectedTone.dark} 85%, black)` }} aria-label={t('addPassword')}>
-                      <Plus size={19} strokeWidth={2.8} /> {t('addPassword').split(' ')[0]}
-                    </button>
-                  </div>
-                </div>
-                <div className="relative mt-5 flex items-center gap-3.5 px-1">
-                  <span className="pv-badge flex h-14 w-14 shrink-0 items-center justify-center rounded-[19px]">
-                    <SelectedCategoryIcon size={29} fill="currentColor" fillOpacity={0.2} />
-                  </span>
-                  <div className="min-w-0">
-                    <h1 className="truncate font-display text-[28px] font-extrabold leading-tight tracking-tight">{selectedCategory}</h1>
-                    <p className="text-[15px] text-white/90">{countLabel(selectedCategoryCount)}</p>
-                  </div>
-                </div>
-              </div>
-
-              <SearchBox value={search} onChange={setSearch} placeholder={`${t('search').replace(/\.+$/, '')} (${selectedCategory})`} className="mt-4" />
-
-              <div className="mt-3">
-                {filtered.length === 0 ? (
-                  <div className="flex min-h-[200px] flex-col items-center justify-center gap-4 text-center text-[var(--text-muted)]">
-                    <span>{search || globalTerms.length ? t('noData') : `Ainda não tens passwords em ${selectedCategory}`}</span>
-                    {!search && !globalTerms.length && (
-                      <Button onClick={() => handleOpenModal()} icon={Plus} variant="secondary">{t('addPassword')}</Button>
-                    )}
-                  </div>
+              <div className="absolute right-0 top-full z-40 w-60 overflow-hidden rounded-[18px] bg-[var(--surface)] py-1.5 text-[var(--text)] shadow-2xl shadow-black/50 ring-1 ring-[var(--border)]">
+                <button type="button" onClick={run(() => handleOpenModal(null, cat.name))} className={menuItem}><Plus size={18} /> {t('addPassword')}</button>
+                {isSystemCategory(cat.name) ? (
+                  <button type="button" onClick={run(handleRemoveOtherDuplicates)} className={menuItem}><Copy size={18} /> {t('listDedupe')}</button>
                 ) : (
-                  <div className="pv-panel divide-y divide-[color-mix(in_srgb,var(--text)_9%,transparent)] overflow-hidden rounded-[26px]">
-                    {filtered.map((item) => <EntryRow key={item.id} panel item={item} active={isWide && panelItem?.id === item.id} onOpen={() => openDetail(item)} />)}
-                  </div>
+                  <>
+                    <button type="button" onClick={run(() => openEditCategory(cat))} className={menuItem}><Edit size={18} /> {t('editCategory')}</button>
+                    <button type="button" onClick={run(() => handleDeleteCategory(cat.name))} className={`${menuItem} text-[var(--danger)]`}><Trash size={18} /> {t('delete')}</button>
+                  </>
                 )}
               </div>
-            </div>
-
-            {isWide && panelItem && (
-              <section aria-label={panelItem.title} className="pv-panel sticky top-0 rounded-[28px] p-6">
-                <PasswordDetail key={panelItem.id} item={panelItem} onEdit={() => editFromDetail(panelItem)} onDelete={() => deleteFromDetail(panelItem)} />
-              </section>
             )}
           </div>
         </div>
-      )}
+        {expanded && (items.length ? renderRows(items) : <p className="pb-2 pl-8 text-[15px] text-[var(--text-muted)]">{t('listCategoryEmpty')}</p>)}
+      </section>
+    );
+  };
+
+  const emptyList = () => {
+    if (view === 'favorites' && globalTerms.length && matches.length) {
+      return { text: t('noData'), action: <Button variant="secondary" onClick={() => setView('all')} className="h-12">{t('listSearchAll')}</Button> };
+    }
+    if (globalTerms.length) return { text: t('noData') };
+    if (view === 'favorites') return { text: t('listNoFavorites') };
+    return { text: t('listEmpty'), action: <Button icon={Plus} onClick={() => handleOpenModal()} className="h-12">{t('addPassword')}</Button> };
+  };
+  const empty = (view === 'categories' ? groups : shown).length === 0 ? emptyList() : null;
+
+  return (
+    <div className="relative mx-auto h-full min-h-0 max-w-6xl">
+      <div ref={scrollerRef} className="-mx-4 h-full overflow-y-auto overscroll-contain px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] md:pb-10">
+        <div className={isWide && panelItem ? 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-start gap-10' : 'mx-auto max-w-3xl'}>
+          <div className="min-w-0">
+            <div className="flex min-h-[44px] items-center justify-between gap-3">
+              <h1 className="truncate font-display text-[28px] font-extrabold leading-tight tracking-tight text-[var(--text)] sm:text-3xl">{t('passwords')}</h1>
+              <div className="flex shrink-0 items-center gap-4">
+                <p aria-live="polite" className="text-[15px] tabular-nums text-[var(--text-muted)]">{shown.length} {shown.length === 1 ? t('setOnePassword') : t('passwords').toLowerCase()}</p>
+                <Button onClick={() => handleOpenModal()} icon={Plus} className="hidden h-12 !rounded-[17px] md:flex">{t('addPassword')}</Button>
+              </div>
+            </div>
+
+            <div className="sticky -top-0.5 z-10 -mx-2 bg-[var(--bg)] px-2 pb-2 pt-3.5 sm:-mx-3 sm:px-3">
+              <SegmentedChoice name="passwords-view" label={t('listView')} options={[['all', t('listAll')], ['favorites', t('listFavorites')], ['categories', t('categoriesLabel')]]} value={view} onChange={(next) => { setFolderMenu(null); setView(next); scrollerRef.current?.scrollTo(0, 0); }} />
+            </div>
+
+            {empty ? (
+              <div className="flex min-h-[240px] flex-col items-center justify-center gap-4 px-6 text-center text-[var(--text-muted)]"><p>{empty.text}</p>{empty.action}</div>
+            ) : view === 'categories' ? groups.map(renderCategory) : renderRows(shown)}
+
+            {view === 'categories' && !globalTerms.length && (
+              <button type="button" onClick={openNewCategory} className="pv-key mt-5 flex h-[52px] w-full items-center justify-center gap-2.5 rounded-[17px] font-semibold text-[var(--text)]"><FolderPlus size={20} className="text-[var(--primary)]" /> {t('newCategory')}</button>
+            )}
+          </div>
+
+          {isWide && panelItem && (
+            <section aria-label={panelItem.title} className="pv-panel sticky top-0 rounded-[28px] p-6">
+              <PasswordDetail key={panelItem.id} item={panelItem} onEdit={() => editFromDetail(panelItem)} onDelete={() => deleteFromDetail(panelItem)} />
+            </section>
+          )}
+        </div>
+      </div>
 
       <div>
         <Modal hero isOpen={!isWide && !!openItem} onClose={() => setDetailItem(null)} title={openItem?.title || t('passwords')}>
