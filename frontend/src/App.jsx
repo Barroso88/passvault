@@ -131,7 +131,7 @@ const TRANSLATIONS = {
     favorites: 'Favoritos',
     quickActions: 'Ações Rápidas',
     addPassword: 'Nova password',
-    addCard: 'Novo Cartão',
+    addCard: 'Novo cartão',
     vaultOverview: 'Visão do Cofre',
     passwordsSubtitle: 'Uma biblioteca de credenciais com leitura rápida, filtros claros e acesso imediato.',
     protectedEntries: 'Entradas protegidas',
@@ -339,8 +339,8 @@ const TRANSLATIONS = {
     totalCards: 'Total Cards',
     favorites: 'Favorites',
     quickActions: 'Quick Actions',
-    addPassword: 'New Password',
-    addCard: 'New Card',
+    addPassword: 'New password',
+    addCard: 'New card',
     vaultOverview: 'Vault Overview',
     passwordsSubtitle: 'A credential library with quick scanning, clean filters, and immediate access.',
     protectedEntries: 'Protected entries',
@@ -548,8 +548,8 @@ const TRANSLATIONS = {
     totalCards: 'Total Tarjetas',
     favorites: 'Favoritos',
     quickActions: 'Acciones Rápidas',
-    addPassword: 'Nueva Contraseña',
-    addCard: 'Nueva Tarjeta',
+    addPassword: 'Nueva contraseña',
+    addCard: 'Nueva tarjeta',
     vaultOverview: 'Vista de la Bóveda',
     passwordsSubtitle: 'Una biblioteca de credenciales con lectura rápida, filtros claros y acceso inmediato.',
     protectedEntries: 'Entradas protegidas',
@@ -3753,19 +3753,18 @@ const Dashboard = () => {
 
       <section aria-label={t('quickActions')} className="grid grid-cols-2 gap-3 md:gap-4">
         {[
-          { kind: 'password', icon: 'passwords', label: t('addPassword') },
-          { kind: 'card', icon: 'cards', label: t('addCard') },
+          { kind: 'password', icon: 'passwords', label: t('addPassword'), fill: '#8744f2' },
+          { kind: 'card', icon: 'cards', label: t('addCard'), fill: '#1fd0b3' },
         ].map((action) => {
           const [first, ...rest] = action.label.split(' ');
           return (
-            <button key={action.kind} type="button" onClick={() => setQuickCreate(action.kind)} className="pv-panel pv-press flex h-[76px] min-w-0 items-center gap-2.5 rounded-[24px] px-2 text-left min-[380px]:px-2.5 sm:gap-3.5 sm:px-3.5">
+            <button key={action.kind} type="button" onClick={() => setQuickCreate(action.kind)} style={{ '--tone-fill': action.fill }} className="pv-tint pv-on-tone pv-press flex h-[76px] min-w-0 items-center gap-2.5 rounded-[24px] px-2 text-left min-[380px]:px-2.5 sm:gap-3.5 sm:px-3.5">
               <span className="relative flex h-11 w-11 shrink-0 items-center justify-center min-[380px]:h-12 min-[380px]:w-12">
                 <BarIcon name={action.icon} size={action.icon === 'cards' ? 34 : 40} />
-                <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--text)] text-[var(--bg)]"><Plus size={13} strokeWidth={3.2} /></span>
+                <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-white text-[#14232b]"><Plus size={13} strokeWidth={3.2} /></span>
               </span>
-              <span className="min-w-0">
-                <span className="block text-sm leading-tight text-[var(--text-muted)]">{first}</span>
-                <span className="block truncate font-display text-[15px] font-extrabold min-[380px]:text-base sm:text-lg leading-tight text-[var(--text)]">{rest.join(' ')}</span>
+              <span className="min-w-0 font-display text-base font-extrabold leading-[1.2] tracking-tight text-[var(--text)] sm:text-lg">
+                <span className="block truncate sm:inline">{first}</span> <span className="block truncate sm:inline">{rest.join(' ')}</span>
               </span>
             </button>
           );
