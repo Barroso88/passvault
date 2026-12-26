@@ -3652,6 +3652,23 @@ const RecentRow = ({ item, at, onOpen }) => {
   );
 };
 
+// Plus sign with volume: a lit face over a darker side in the button's colour.
+const PLUS_SHAPE = 'M9.4 4.6a2.6 2.6 0 0 1 5.2 0v4.8h4.8a2.6 2.6 0 0 1 0 5.2h-4.8v4.8a2.6 2.6 0 0 1-5.2 0v-4.8H4.6a2.6 2.6 0 0 1 0-5.2h4.8z';
+const PlusSolid = ({ id }) => (
+  <svg viewBox="0 0 24 27" aria-hidden="true" className="pv-plus h-[27px] w-[23px] shrink-0 sm:h-[34px] sm:w-[30px]">
+    <defs>
+      <linearGradient id={`plus-${id}`} x1="0" y1="0" x2="0.35" y2="1">
+        <stop offset="0.1" stopColor="#ffffff" />
+        <stop offset="1" className="pv-plus-low" />
+      </linearGradient>
+    </defs>
+    <path d={PLUS_SHAPE} transform="translate(0 2.6)" className="pv-plus-side" />
+    <path d={PLUS_SHAPE} transform="translate(0 1.3)" className="pv-plus-side" />
+    <path d={PLUS_SHAPE} fill={`url(#plus-${id})`} />
+    <path d="M10.7 9.2V4.7a1.3 1.3 0 0 1 1.3-1.3M4.8 10.7h4.6" fill="none" stroke="#ffffff" strokeWidth="0.9" strokeLinecap="round" />
+  </svg>
+);
+
 const Dashboard = () => {
   const { passwords, setPasswords, cards, setActiveTab, setQuickEdit, setQuickCreate, t, globalSearch, recentUses, markUsed, registerScreenBackHandler } = useContext(AppContext);
   const [detailId, setDetailId] = useState(null);
@@ -3758,14 +3775,14 @@ const Dashboard = () => {
         ].map((action) => {
           const [first, ...rest] = action.label.split(' ');
           return (
-            <button key={action.kind} type="button" onClick={() => setQuickCreate(action.kind)} style={{ '--tone-fill': action.fill }} className="pv-tint pv-on-tone pv-press flex h-[76px] min-w-0 items-center gap-2.5 rounded-[24px] px-2 text-left min-[380px]:px-2.5 sm:gap-3.5 sm:px-3.5">
-              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center min-[380px]:h-12 min-[380px]:w-12">
-                <BarIcon name={action.icon} size={action.icon === 'cards' ? 34 : 40} />
-                <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-white text-[#14232b]"><Plus size={13} strokeWidth={3.2} /></span>
+            <button key={action.kind} type="button" onClick={() => setQuickCreate(action.kind)} style={{ '--tone-fill': action.fill }} className="pv-tint pv-on-tone pv-press flex h-[76px] min-w-0 items-center gap-1.5 rounded-[24px] pl-2 pr-2 text-left min-[380px]:pl-2.5 min-[380px]:pr-2.5 sm:gap-3.5 sm:px-4">
+              <span className="flex w-9 shrink-0 justify-center sm:w-11">
+                <BarIcon name={action.icon} size={action.icon === 'cards' ? 28 : 36} />
               </span>
-              <span className="min-w-0 font-display text-base font-extrabold leading-[1.2] tracking-tight text-[var(--text)] sm:text-lg">
+              <span className="min-w-0 flex-1 font-display text-[14px] font-extrabold leading-[1.25] tracking-tight text-[var(--text)] min-[380px]:text-[15px] sm:text-lg">
                 <span className="block truncate sm:inline">{first}</span> <span className="block truncate sm:inline">{rest.join(' ')}</span>
               </span>
+              <PlusSolid id={action.kind} />
             </button>
           );
         })}
