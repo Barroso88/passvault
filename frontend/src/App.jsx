@@ -8,7 +8,7 @@ import {
   Lock, Unlock, Shield, Key, CreditCard, LayoutDashboard, Settings, Plus,
   Search, Eye, EyeOff, Copy, Trash, Edit, Check, Star, AlertTriangle,
   LogOut, Clock, Globe, Menu, X, ChevronRight, ChevronDown, Hash, RefreshCw, Palette, Sparkles, Loader2,
-  Folder, FolderPlus, ArrowLeft, Upload, FileText, ArrowLeftRight, Ellipsis, ExternalLink,
+  Fingerprint, Folder, FolderPlus, ArrowLeft, Upload, FileText, ArrowLeftRight, Ellipsis, ExternalLink,
   ShoppingCart, Landmark, Users, Tv, Music, Briefcase, Mail, Gamepad2, Plane, HeartPulse, GraduationCap,
   House, Wifi, Car, Utensils, Camera, Cloud, Code, ShieldCheck, Smartphone, Newspaper, Gift, Building2, Dumbbell, Zap, Bitcoin
 } from 'lucide-react';
@@ -66,16 +66,35 @@ const TRANSLATIONS = {
   pt: {
     welcome: 'Bem-vindo ao PassVault',
     signIn: 'Entrar',
-    signUp: 'Criar Conta',
-    accountIdentifier: 'Email / Username',
+    signUp: 'Criar conta',
+    welcomeBack: 'Olá de novo',
+    signInTitle: 'Entrar no cofre',
+    createTitle: 'Cria o teu cofre',
+    createWarning: 'Guarda bem esta palavra-passe. Só tu a conheces e ninguém a consegue recuperar.',
+    verifyTitle: 'Confirma o teu email',
+    verifyCode: 'Código de 6 dígitos',
+    verifyConfirm: 'Confirmar email',
+    verifyResend: 'Reenviar código',
+    verifyChangeEmail: 'Corrigir email',
+    switchAccount: 'Trocar',
+    orPassword: 'ou com a palavra-passe',
+    opening: 'A abrir o cofre...',
+    creating: 'A criar o cofre...',
+    connecting: 'A ligar ao servidor...',
+    confirming: 'A confirmar...',
+    resending: 'A reenviar...',
+    passwordsMatch: 'As palavras-passe coincidem',
+    passwordTooShort: 'A palavra-passe precisa de pelo menos 6 caracteres.',
+    offline: 'Sem ligação ao servidor. Confirma a tua rede e tenta de novo.',
+    accountIdentifier: 'Email',
     accountIdentifierPlaceholder: 'Insira o seu e-mail',
     createMasterDesc: 'Crie uma palavra-passe mestra forte para proteger o seu cofre. Não a perca, não poderá ser recuperada.',
     unlockDesc: 'Insira a sua palavra-passe mestra para aceder ao cofre remoto.',
     masterPassword: 'Palavra-passe Mestra',
     masterPasswordPlaceholder: 'Insira a sua palavra-passe',
     confirmMasterPassword: 'Confirmar Palavra-passe Mestra',
-    createVault: 'Criar Cofre na Base de Dados',
-    unlockVault: 'Desbloquear Cofre',
+    createVault: 'Criar cofre',
+    unlockVault: 'Abrir cofre',
     passwordsMismatch: 'As palavras-passe não coincidem.',
     invalidPassword: 'Palavra-passe incorreta ou cofre não encontrado.',
     dashboard: 'Início',
@@ -167,7 +186,7 @@ const TRANSLATIONS = {
     smartPassphrase: '✨ Passphrase Temática',
     themePrompt: 'Tema (ex: Espaço, Cinema)',
     generating: 'A gerar...',
-    loginWithBiometrics: 'Entrar com Biometria',
+    loginWithBiometrics: 'Entrar com biometria',
     registerBiometrics: 'Registar Biometria',
     disableBiometrics: 'Desligar Biometria',
     biometricsSection: 'Biometria / Passkeys',
@@ -219,16 +238,35 @@ const TRANSLATIONS = {
   en: {
     welcome: 'Welcome to PassVault',
     signIn: 'Sign In',
-    signUp: 'Create Account',
-    accountIdentifier: 'Email / Username',
+    signUp: 'Create account',
+    welcomeBack: 'Welcome back',
+    signInTitle: 'Sign in to your vault',
+    createTitle: 'Create your vault',
+    createWarning: 'Keep this password safe. Only you know it and nobody can recover it.',
+    verifyTitle: 'Confirm your email',
+    verifyCode: '6-digit code',
+    verifyConfirm: 'Confirm email',
+    verifyResend: 'Resend code',
+    verifyChangeEmail: 'Change email',
+    switchAccount: 'Switch',
+    orPassword: 'or with your password',
+    opening: 'Opening the vault...',
+    creating: 'Creating the vault...',
+    connecting: 'Connecting to the server...',
+    confirming: 'Confirming...',
+    resending: 'Resending...',
+    passwordsMatch: 'The passwords match',
+    passwordTooShort: 'The password needs at least 6 characters.',
+    offline: 'Cannot reach the server. Check your network and try again.',
+    accountIdentifier: 'Email',
     accountIdentifierPlaceholder: 'Enter your email',
     createMasterDesc: 'Create a strong master password to secure your vault. Do not lose it, it cannot be recovered.',
     unlockDesc: 'Enter your master password to access your remote vault.',
     masterPassword: 'Master Password',
     masterPasswordPlaceholder: 'Enter your password',
     confirmMasterPassword: 'Confirm Master Password',
-    createVault: 'Create Secure Vault',
-    unlockVault: 'Unlock Vault',
+    createVault: 'Create vault',
+    unlockVault: 'Open vault',
     passwordsMismatch: 'Passwords do not match.',
     invalidPassword: 'Invalid password or server error.',
     dashboard: 'Home',
@@ -372,7 +410,26 @@ const TRANSLATIONS = {
   es: {
     welcome: 'Bienvenido a PassVault',
     signIn: 'Entrar',
-    signUp: 'Crear Cuenta',
+    signUp: 'Crear cuenta',
+    welcomeBack: 'Hola de nuevo',
+    signInTitle: 'Entrar en la bóveda',
+    createTitle: 'Crea tu bóveda',
+    createWarning: 'Guarda bien esta contraseña. Solo tú la conoces y nadie puede recuperarla.',
+    verifyTitle: 'Confirma tu email',
+    verifyCode: 'Código de 6 dígitos',
+    verifyConfirm: 'Confirmar email',
+    verifyResend: 'Reenviar código',
+    verifyChangeEmail: 'Corregir email',
+    switchAccount: 'Cambiar',
+    orPassword: 'o con la contraseña',
+    opening: 'Abriendo la bóveda...',
+    creating: 'Creando la bóveda...',
+    connecting: 'Conectando con el servidor...',
+    confirming: 'Confirmando...',
+    resending: 'Reenviando...',
+    passwordsMatch: 'Las contraseñas coinciden',
+    passwordTooShort: 'La contraseña necesita al menos 6 caracteres.',
+    offline: 'Sin conexión con el servidor. Revisa tu red e inténtalo de nuevo.',
     accountIdentifier: 'Email / Usuario',
     accountIdentifierPlaceholder: 'Introduce tu e-mail',
     createMasterDesc: 'Cree una contraseña maestra segura para su bóveda. No la pierda, no se puede recuperar.',
@@ -380,8 +437,8 @@ const TRANSLATIONS = {
     masterPassword: 'Contraseña Maestra',
     masterPasswordPlaceholder: 'Introduce tu contraseña',
     confirmMasterPassword: 'Confirmar Contraseña',
-    createVault: 'Crear Bóveda Segura',
-    unlockVault: 'Desbloquear Bóveda',
+    createVault: 'Crear bóveda',
+    unlockVault: 'Abrir bóveda',
     passwordsMismatch: 'Las contraseñas no coinciden.',
     invalidPassword: 'Contraseña inválida o error de servidor.',
     dashboard: 'Inicio',
@@ -2522,6 +2579,10 @@ const AuthScreen = () => {
     const storedIdentifier = getPersistedAuthIdentifier();
     return storedIdentifier && storedIdentifier !== 'admin' ? storedIdentifier : '';
   });
+  // Someone has signed in on this device before, so the screen can greet them instead of asking for the email.
+  const [isKnownAccount, setIsKnownAccount] = useState(!!identifier);
+  const [showPwd, setShowPwd] = useState(false);
+  const pwdInputRef = useRef(null);
   const [pwd, setPwd] = useState('');
   const [confirmPwd, setConfirmPwd] = useState('');
   const [error, setError] = useState('');
@@ -2530,7 +2591,7 @@ const AuthScreen = () => {
   const [isVerificationPending, setIsVerificationPending] = useState(false);
   const [isVerifyingCode, setIsVerifyingCode] = useState(false);
   const [isResendingCode, setIsResendingCode] = useState(false);
-  const [isSetupState, setIsSetupState] = useState(true);
+  const [isSetupState, setIsSetupState] = useState(!identifier);
   const [isLoading, setIsLoading] = useState(true);
   const [isBiometricLoading, setIsBiometricLoading] = useState(false);
   const pendingRegistrationRef = useRef(null);
@@ -2553,7 +2614,8 @@ const AuthScreen = () => {
         setIsSetupState(!vaultStatus.isSetup);
         setVaultSalt(vaultStatus.vaultSalt || null);
         setVaultVersion(vaultStatus.vaultVersion || 1);
-        if (vaultStatus.user) {
+        // Without a stored account the server answers with the vault owner's, which must not be shown to someone else.
+        if (vaultStatus.user && storedIdentifier) {
           const resolvedIdentifier = vaultStatus.user.email || vaultStatus.user.username || '';
           if (resolvedIdentifier && resolvedIdentifier.toLowerCase() !== 'admin') {
             setIdentifier(resolvedIdentifier);
@@ -2561,6 +2623,7 @@ const AuthScreen = () => {
             setPersistedAuthIdentifier(resolvedIdentifier);
           } else {
             setIdentifier('');
+            setIsKnownAccount(false);
             sessionStorage.removeItem('pv_auth_identifier');
             localStorage.removeItem(LAST_AUTH_IDENTIFIER_KEY);
           }
@@ -2583,9 +2646,10 @@ const AuthScreen = () => {
       })
       .catch((err) => {
         console.error("API Error:", err);
-        setError("Não foi possível conectar à API Postgres. Verifique o servidor.");
+        setError(t('offline'));
         setIsLoading(false);
       });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t changes on every render
   }, [setHasPasskeys, setVaultSalt, setVaultVersion, nativeBiometricsEnabled, setUserId]);
 
   const legacyHash = (str) => btoa(str);
@@ -2647,7 +2711,7 @@ const AuthScreen = () => {
   const handleSetup = async (e) => {
     e.preventDefault();
     if (pwd !== confirmPwd) { setError(t('passwordsMismatch')); return; }
-    if (pwd.length < 6) { setError('Password too short (min 6)'); return; }
+    if (pwd.length < 6) { setError(t('passwordTooShort')); return; }
     const normalizedIdentifier = identifier.trim().toLowerCase();
     if (!isValidEmail(normalizedIdentifier)) {
       setError('Usa um email válido para confirmar a conta.');
@@ -2693,12 +2757,13 @@ const AuthScreen = () => {
       setIsVerificationPending(true);
       setError('');
     } catch (err) {
-      setError(err.message || "Falha de rede. Servidor Docker em execução?");
+      setError(err instanceof TypeError ? t('offline') : err.message);
     }
     setIsLoading(false);
   };
 
-  const handleVerifyRegistration = async () => {
+  const handleVerifyRegistration = async (event) => {
+    event.preventDefault();
     const pending = pendingRegistrationRef.current;
     if (!pending?.identifier) {
       setError('Não existe nenhum registo pendente.');
@@ -2759,7 +2824,7 @@ const AuthScreen = () => {
       setPwd('');
       setConfirmPwd('');
     } catch (err) {
-      setError(err.message || 'Não foi possível confirmar o email.');
+      setError(err instanceof TypeError ? t('offline') : err.message);
     } finally {
       setIsVerifyingCode(false);
     }
@@ -2782,7 +2847,7 @@ const AuthScreen = () => {
       }
       setVerificationMessage(`Enviámos um novo código para ${pending.identifier}.`);
     } catch (err) {
-      setError(err.message || 'Não foi possível reenviar o código.');
+      setError(err instanceof TypeError ? t('offline') : err.message);
     } finally {
       setIsResendingCode(false);
     }
@@ -2904,7 +2969,7 @@ const AuthScreen = () => {
         setIsLocked(false);
       }
     } catch (err) {
-      setError(err.message || "Falha de rede. Servidor Docker em execução?");
+      setError(err instanceof TypeError ? t('offline') : err.message);
     }
     setIsLoading(false);
   };
@@ -3002,140 +3067,167 @@ const AuthScreen = () => {
     }
   };
 
+  const canUseBiometrics = !isSetupState && (IS_ANDROID_NATIVE ? nativeBiometricsEnabled : (hasPasskeys && isKnownAccount));
+  const isReturning = !isSetupState && isKnownAccount;
+  const isBusy = isLoading || isBiometricLoading || isVerifyingCode;
+  const step = isSetupState ? (isVerificationPending ? 'verify' : 'create') : (isReturning ? 'unlock' : 'signIn');
+  const title = { verify: t('verifyTitle'), create: t('createTitle'), unlock: t('welcomeBack'), signIn: t('signInTitle') }[step];
+
+  // With a keyboard at hand start on the password; on a phone it would cover the biometric button.
+  useEffect(() => {
+    if (!isLoading && step === 'unlock' && !canUseBiometrics && window.matchMedia('(pointer: fine)').matches) pwdInputRef.current?.focus();
+  }, [isLoading, step, canUseBiometrics]);
+
+  const switchMode = (setup) => {
+    setIsSetupState(setup);
+    resetPendingRegistration();
+    setConfirmPwd('');
+    setError('');
+  };
+
+  const switchAccount = () => {
+    setIsKnownAccount(false);
+    setIdentifier('');
+    setPwd('');
+    setError('');
+  };
+
+  const submitLabel = isLoading
+    ? (pwd ? t(isSetupState ? 'creating' : 'opening') : t('connecting'))
+    : t(isSetupState ? 'createVault' : 'unlockVault');
+  const spinner = <Loader2 size={20} className="animate-spin motion-reduce:animate-none" />;
+  const buttonClass = 'flex h-14 w-full items-center justify-center gap-2.5 rounded-[18px] text-[17px] font-bold disabled:cursor-not-allowed disabled:opacity-60';
+
+  const errorNotice = error && (
+    <p role="alert" className="flex items-start gap-2.5 rounded-[16px] bg-[color-mix(in_srgb,var(--danger)_14%,transparent)] px-4 py-3 text-[15px] font-medium text-[var(--text)]">
+      <AlertTriangle size={19} className="mt-0.5 shrink-0 text-[var(--danger)]" /> {error}
+    </p>
+  );
+
+  const passwordEye = (
+    <button type="button" onClick={() => setShowPwd((value) => !value)} aria-label={showPwd ? t('hide') : t('show')} aria-pressed={showPwd} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text)]">
+      {showPwd ? <EyeOff size={20} /> : <Eye size={20} />}
+    </button>
+  );
+
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-[var(--bg)] text-[var(--text)]">
-      <div className="max-w-md w-full bg-[var(--surface)] p-8 rounded-3xl shadow-2xl border border-[var(--border)] text-center">
-        <AppLogo className="mx-auto mb-6 h-20 w-20" />
-        <h1 className="text-2xl font-bold mb-2">{t('welcome')}</h1>
-        <p className="text-[var(--text-muted)] mb-8 text-sm">
-          {isLoading ? "A ligar à Base de Dados..." : (isSetupState ? t('createMasterDesc') : t('unlockDesc'))}
-        </p>
-
-        <div className="mb-4 grid grid-cols-2 gap-2">
-          <Button
-            type="button"
-            variant={!isSetupState ? 'primary' : 'secondary'}
-            className="w-full py-2 text-sm"
-            onClick={() => {
-              setIsSetupState(false);
-              resetPendingRegistration();
-            }}
-          >
-            {t('signIn')}
-          </Button>
-          <Button
-            type="button"
-            variant={isSetupState ? 'primary' : 'secondary'}
-            className="w-full py-2 text-sm"
-            onClick={() => {
-              setIsSetupState(true);
-              resetPendingRegistration();
-            }}
-          >
-            {t('signUp')}
-          </Button>
+    <div className="flex h-[100dvh] flex-col overflow-y-auto overscroll-contain bg-[var(--bg)] text-[var(--text)] md:flex-row">
+      <div className="pv-auth-hero relative flex min-h-[210px] flex-1 items-center justify-center overflow-hidden pb-8 pt-[env(safe-area-inset-top,0px)] md:min-h-full md:pb-0">
+        <span className="absolute left-6 top-[calc(1.25rem+env(safe-area-inset-top,0px))] font-display text-xl font-extrabold tracking-tight text-[var(--on-primary)] md:left-9 md:top-8 md:text-2xl">PassVault</span>
+        <div className="relative flex h-[min(74%,250px)] min-h-[150px] items-center justify-center md:h-[min(52%,420px)]">
+          <svg aria-hidden="true" viewBox="0 0 200 200" fill="none" stroke="currentColor" className={`pv-auth-dial absolute left-1/2 top-1/2 h-[162%] w-auto max-w-none text-[var(--on-primary)] ${isBusy ? 'is-turning' : ''}`}>
+            <circle cx="100" cy="100" r="58" strokeWidth="0.7" opacity="0.2" />
+            <circle cx="100" cy="100" r="74" strokeWidth="7" strokeDasharray="1.1 6.649" opacity="0.32" />
+            <circle cx="100" cy="100" r="74" strokeWidth="11" strokeDasharray="1.8 36.945" opacity="0.5" />
+            <circle cx="100" cy="100" r="92" strokeWidth="0.7" opacity="0.18" />
+          </svg>
+          <img src={vaultLock} alt="" className="relative h-full w-auto drop-shadow-[0_18px_20px_rgba(60,15,0,0.38)]" />
         </div>
+      </div>
 
-        <form onSubmit={isSetupState ? handleSetup : handleLogin} className="space-y-4 text-left">
-          <Input
-            label={t('accountIdentifier')}
-            type="text"
-            icon={Globe}
-            value={identifier}
-            onChange={e => setIdentifier(e.target.value)}
-            required={!isSetupState}
-            name="passvault-login-identifier"
-            placeholder={t('accountIdentifierPlaceholder')}
-            autoComplete="new-password"
-            autoCorrect="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            inputMode="email"
-            disabled={isLoading}
-          />
-          <Input
-            label={t('masterPassword')}
-            type="password"
-            icon={Lock}
-            value={pwd}
-            onChange={e => setPwd(e.target.value)}
-            required
-            autoFocus
-            placeholder={t('masterPasswordPlaceholder')}
-            disabled={isLoading}
-          />
-          {isSetupState && !isLoading && (
-            <Input
-              label={t('confirmMasterPassword')}
-              type="password"
-              icon={Lock}
-              value={confirmPwd}
-              onChange={e => setConfirmPwd(e.target.value)}
-              required
-            />
-          )}
-          {isSetupState && isVerificationPending && (
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-hover)]/60 p-4 space-y-3">
-              <div>
-                <p className="text-sm font-semibold text-[var(--text)]">Confirma o email</p>
-                <p className="text-xs text-[var(--text-muted)] mt-1">
-                  {verificationMessage || 'Introduz o código que enviámos para o email indicado.'}
-                </p>
-              </div>
-              <Input
-                label="Código de confirmação"
-                type="text"
-                value={verificationCode}
-                onChange={e => setVerificationCode(e.target.value)}
-                placeholder="000000"
-                disabled={isVerifyingCode || isResendingCode}
-              />
-              <div className="flex gap-3">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="flex-1"
-                  onClick={handleResendCode}
-                  disabled={isVerifyingCode || isResendingCode}
-                >
-                  {isResendingCode ? 'A reenviar...' : 'Reenviar código'}
-                </Button>
-                <Button
-                  type="button"
-                  className="flex-1"
-                  onClick={handleVerifyRegistration}
-                  disabled={isVerifyingCode || isResendingCode}
-                >
-                  {isVerifyingCode ? 'A confirmar...' : 'Confirmar email'}
-                </Button>
-              </div>
-            </div>
-          )}
-          {error && <p className="text-[var(--danger)] text-sm flex items-center"><AlertTriangle size={14} className="mr-1" /> {error}</p>}
-          <Button
-            type="submit"
-            disabled={isLoading || (isSetupState && isVerificationPending)}
-            className="w-full mt-4 py-3 text-lg"
-            icon={isLoading ? Loader2 : (isSetupState ? Shield : Unlock)}
-          >
-            {isLoading ? "A carregar..." : (isSetupState ? (isVerificationPending ? 'Aguardando confirmação' : t('createVault')) : t('unlockVault'))}
-          </Button>
-        </form>
+      <div className="relative z-10 -mt-7 shrink-0 rounded-t-[32px] bg-[var(--bg)] px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] pt-7 md:mt-0 md:flex md:w-[min(50%,560px)] md:items-center md:overflow-y-auto md:rounded-none md:px-12 md:py-10">
+        <div className="mx-auto w-full max-w-md md:my-auto">
+          <h1 className="font-display text-[30px] font-extrabold leading-tight tracking-tight md:text-4xl">{title}</h1>
 
-        {!isSetupState && (hasPasskeys || (IS_ANDROID_NATIVE && nativeBiometricsEnabled)) && (
-          <div className="mt-4">
-            <Button
-              type="button"
-              variant="secondary"
-              className="w-full py-3"
-              onClick={handleBiometricLogin}
-              disabled={isBiometricLoading || isLoading}
-              icon={isBiometricLoading ? Loader2 : Shield}
-            >
-              {isBiometricLoading ? t('generating') : t('loginWithBiometrics')}
-            </Button>
-          </div>
-        )}
+          {step === 'verify' ? (
+            <form onSubmit={handleVerifyRegistration} className="mt-2 space-y-4">
+              <p className="text-base text-[var(--text-muted)]">{verificationMessage}</p>
+              <div className={FORM_GROUP}>
+                <FormField label={t('verifyCode')}>
+                  <input
+                    className="mt-1 block w-full min-w-0 bg-transparent font-mono text-[30px] font-semibold leading-tight tracking-[0.3em] text-[var(--text)] outline-none placeholder:text-[color-mix(in_srgb,var(--text)_22%,transparent)]"
+                    value={verificationCode}
+                    onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ''))}
+                    placeholder="000000"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    autoFocus
+                    disabled={isVerifyingCode || isResendingCode}
+                  />
+                </FormField>
+              </div>
+              {errorNotice}
+              <button type="submit" disabled={isVerifyingCode || isResendingCode || verificationCode.length < 6} className={`pv-primary text-[var(--on-primary)] ${buttonClass}`}>
+                {isVerifyingCode ? spinner : <Check size={20} />} {isVerifyingCode ? t('confirming') : t('verifyConfirm')}
+              </button>
+              <div className="flex gap-2.5">
+                <button type="button" onClick={() => { resetPendingRegistration(); setError(''); }} disabled={isVerifyingCode || isResendingCode} className="pv-key h-12 flex-1 rounded-2xl font-semibold disabled:opacity-60">{t('verifyChangeEmail')}</button>
+                <button type="button" onClick={handleResendCode} disabled={isVerifyingCode || isResendingCode} className="pv-key h-12 flex-1 rounded-2xl font-semibold disabled:opacity-60">{isResendingCode ? t('resending') : t('verifyResend')}</button>
+              </div>
+            </form>
+          ) : (
+            <>
+              {isReturning ? (
+                <div className="mt-1 flex min-h-11 items-center gap-2 text-base">
+                  <span className="min-w-0 truncate text-[var(--text-muted)]">{identifier}</span>
+                  <button type="button" onClick={switchAccount} disabled={isBusy} className="h-11 shrink-0 rounded-xl px-2 font-semibold text-[var(--text)] underline decoration-[var(--primary)] decoration-2 underline-offset-4">{t('switchAccount')}</button>
+                </div>
+              ) : (
+                <div role="group" className="pv-well mt-4 grid grid-cols-2 gap-1 rounded-[18px] p-1">
+                  {[false, true].map((setup) => (
+                    <button key={String(setup)} type="button" aria-pressed={isSetupState === setup} onClick={() => switchMode(setup)} disabled={isBusy} className={`h-11 rounded-[14px] text-[15px] font-semibold transition-colors ${isSetupState === setup ? 'pv-key text-[var(--text)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'}`}>
+                      {setup ? t('signUp') : t('signIn')}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {canUseBiometrics && (
+                <>
+                  <button type="button" onClick={handleBiometricLogin} disabled={isBusy} className={`pv-primary mt-4 text-[var(--on-primary)] ${buttonClass}`}>
+                    {isBiometricLoading ? spinner : <Fingerprint size={24} />} {isBiometricLoading ? t('opening') : t('loginWithBiometrics')}
+                  </button>
+                  <p className="mt-4 text-center text-sm text-[var(--text-muted)]">{t('orPassword')}</p>
+                </>
+              )}
+
+              <form onSubmit={isSetupState ? handleSetup : handleLogin} className="mt-4 space-y-4">
+                <div className={FORM_GROUP}>
+                  {!isReturning && (
+                    <FormField label={t('accountIdentifier')}>
+                      <input
+                        className={FORM_INPUT}
+                        type="text"
+                        value={identifier}
+                        onChange={(e) => setIdentifier(e.target.value)}
+                        required
+                        name="passvault-login-identifier"
+                        placeholder="nome@exemplo.com"
+                        autoComplete="new-password"
+                        autoCorrect="off"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        inputMode="email"
+                        disabled={isLoading}
+                      />
+                    </FormField>
+                  )}
+                  <FormField label={t('masterPassword')} action={passwordEye}>
+                    <input ref={pwdInputRef} className={`${FORM_INPUT} ${showPwd ? 'font-mono' : ''}`} type={showPwd ? 'text' : 'password'} value={pwd} onChange={(e) => setPwd(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} required disabled={isLoading} />
+                  </FormField>
+                  {isSetupState && pwd && <div className="px-4 py-3.5"><StrengthMeter password={pwd} /></div>}
+                  {isSetupState && (
+                    <FormField label={t('confirmMasterPassword')} action={confirmPwd && confirmPwd === pwd ? <Check size={20} aria-label={t('passwordsMatch')} className="mr-3 shrink-0 text-[#46b97a]" /> : null}>
+                      <input className={`${FORM_INPUT} ${showPwd ? 'font-mono' : ''}`} type={showPwd ? 'text' : 'password'} value={confirmPwd} onChange={(e) => setConfirmPwd(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} required disabled={isLoading} />
+                    </FormField>
+                  )}
+                </div>
+
+                {isSetupState && (
+                  <p className="flex items-start gap-2.5 px-1 text-[15px] text-[var(--text-muted)]">
+                    <Key size={18} className="mt-0.5 shrink-0 text-[var(--primary)]" /> {t('createWarning')}
+                  </p>
+                )}
+                {errorNotice}
+
+                <button type="submit" disabled={isBusy} className={`${canUseBiometrics ? 'pv-key text-[var(--text)]' : 'pv-primary text-[var(--on-primary)]'} ${buttonClass}`}>
+                  {isLoading ? spinner : (isSetupState ? <Shield size={20} /> : <Unlock size={20} />)} {submitLabel}
+                </button>
+              </form>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
