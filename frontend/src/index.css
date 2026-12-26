@@ -121,3 +121,27 @@ body {
     inset 0 1px 0 rgb(255 255 255 / 0.4),
     inset 0 0 0 1px rgb(255 255 255 / 0.14);
 }
+
+/* Inset group for fields inside a sheet. */
+.pv-well {
+  background: color-mix(in srgb, var(--bg) 55%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+.pv-form-field { transition: background-color 160ms ease-out, box-shadow 160ms ease-out; }
+
+.pv-form-field:has(input:focus, textarea:focus) {
+  background: color-mix(in srgb, var(--primary) 9%, transparent);
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+/* Main action button. */
+.pv-primary {
+  background: linear-gradient(145deg, var(--hero-from), var(--primary) 50%, var(--hero-to));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 6px 14px -8px color-mix(in srgb, var(--primary) 70%, transparent);
+}
+
+.pv-primary:hover { filter: brightness(1.06); }
+.pv-primary:active { transform: scale(0.98); }

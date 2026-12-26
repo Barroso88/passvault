@@ -156,6 +156,8 @@ const TRANSLATIONS = {
     all: 'Todos',
     items: 'itens',
     smartFill: 'Autopreencher (IA)',
+    smartFillShort: 'Sugerir',
+    generateShort: 'Gerar',
     smartPassphrase: '✨ Passphrase Temática',
     themePrompt: 'Tema (ex: Espaço, Cinema)',
     generating: 'A gerar...',
@@ -301,6 +303,8 @@ const TRANSLATIONS = {
     all: 'All',
     items: 'items',
     smartFill: 'Smart Fill (AI)',
+    smartFillShort: 'Suggest',
+    generateShort: 'Generate',
     smartPassphrase: '✨ Thematic Passphrase',
     themePrompt: 'Theme (e.g., Space, Movies)',
     generating: 'Generating...',
@@ -446,6 +450,8 @@ const TRANSLATIONS = {
     all: 'Todos',
     items: 'elementos',
     smartFill: 'Autocompletar (IA)',
+    smartFillShort: 'Sugerir',
+    generateShort: 'Generar',
     smartPassphrase: '✨ Frase de Contraseña Temática',
     themePrompt: 'Tema (ej: Espacio, Cine)',
     generating: 'Generando...',
@@ -1850,25 +1856,25 @@ const CustomFieldsEditor = ({ fields, onChange }) => {
   const update = (id, patch) => onChange(list.map((field) => (field.id === id ? { ...field, ...patch } : field)));
   const remove = (id) => onChange(list.filter((field) => field.id !== id));
   const add = () => onChange([...list, { id: `cf-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`, label: '', value: '', secret: false }]);
-  const inputClass = 'w-full rounded-xl border border-[var(--border)] bg-[var(--surface-hover)] px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]';
+  const inputClass = 'h-11 w-full min-w-0 rounded-[14px] bg-[color-mix(in_srgb,var(--text)_7%,transparent)] px-3.5 text-base text-[var(--text)] outline-none placeholder:text-[var(--text-muted)] focus:ring-2 focus:ring-inset focus:ring-[var(--primary)]';
 
   return (
-    <div className="mb-4">
-      <div className="mb-2 flex items-center justify-between">
-        <span className="text-sm font-medium text-[var(--text-muted)]">Campos personalizados</span>
+    <div>
+      <div className="flex items-center justify-between gap-3 pl-1">
+        <span className="text-[15px] font-semibold text-[var(--text)]">Campos personalizados</span>
         <button
           type="button"
           onClick={add}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-muted)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
+          className="pv-key inline-flex h-11 items-center gap-1.5 rounded-[14px] px-3.5 text-sm font-semibold text-[var(--text)]"
         >
-          <Plus size={13} /> Adicionar campo
+          <Plus size={16} className="text-[var(--primary)]" /> Adicionar campo
         </button>
       </div>
 
       {list.length > 0 && (
-        <div className="space-y-2.5">
+        <div className="mt-3 space-y-2.5">
           {list.map((field) => (
-            <div key={field.id} className="space-y-2 rounded-2xl border border-[var(--border)] bg-black/5 p-3">
+            <div key={field.id} className="pv-well space-y-2 rounded-[20px] p-3">
               <div className="flex items-center gap-2">
                 <input
                   value={field.label}
@@ -1880,11 +1886,11 @@ const CustomFieldsEditor = ({ fields, onChange }) => {
                 <button
                   type="button"
                   onClick={() => remove(field.id)}
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--danger)]/10 hover:text-[var(--danger)]"
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] text-[var(--text-muted)] transition-colors hover:bg-[var(--danger)]/10 hover:text-[var(--danger)]"
                   title="Remover campo"
                   aria-label="Remover campo"
                 >
-                  <Trash size={15} />
+                  <Trash size={18} />
                 </button>
               </div>
               <div className="relative">
@@ -1894,26 +1900,26 @@ const CustomFieldsEditor = ({ fields, onChange }) => {
                   onChange={(e) => update(field.id, { value: e.target.value })}
                   placeholder="Valor"
                   autoComplete="off"
-                  className={`${inputClass} ${field.secret ? 'pr-10' : ''}`}
+                  className={`${inputClass} ${field.secret ? 'pr-12' : ''}`}
                   aria-label="Valor do campo"
                 />
                 {field.secret && (
                   <button
                     type="button"
                     onClick={() => setRevealed((current) => ({ ...current, [field.id]: !current[field.id] }))}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text)]"
+                    className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)]"
                     aria-label={revealed[field.id] ? 'Esconder valor' : 'Mostrar valor'}
                   >
                     {revealed[field.id] ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 )}
               </div>
-              <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--text-muted)]">
+              <label className="flex cursor-pointer items-center min-h-[36px] gap-2.5 px-1 text-sm text-[var(--text-muted)]">
                 <input
                   type="checkbox"
                   checked={!!field.secret}
                   onChange={(e) => update(field.id, { secret: e.target.checked })}
-                  className="h-3.5 w-3.5 accent-[var(--primary)]"
+                  className="h-[18px] w-[18px] accent-[var(--primary)]"
                 />
                 Ocultar valor (como uma password)
               </label>
@@ -1925,11 +1931,154 @@ const CustomFieldsEditor = ({ fields, onChange }) => {
   );
 };
 
+const FormField = ({ label, action, children }) => (
+  <div className="pv-form-field flex min-h-[66px] items-center gap-1 pr-2">
+    <label className="min-w-0 flex-1 cursor-text py-2.5 pl-4">
+      <span className="block text-[13px] font-medium text-[var(--text-muted)]">{label}</span>
+      {children}
+    </label>
+    {action}
+  </div>
+);
+
+const FORM_INPUT = 'mt-0.5 block w-full min-w-0 bg-transparent text-base font-medium text-[var(--text)] outline-none placeholder:font-normal placeholder:text-[var(--text-muted)]';
+const FORM_GROUP = 'pv-well divide-y divide-[color-mix(in_srgb,var(--text)_9%,transparent)] overflow-hidden rounded-[22px]';
+
+// One form for creating and editing a password, wherever it is opened from.
+const PasswordForm = ({ form, setForm, onSubmit, onCancel, onDelete }) => {
+  const { categories, t, showToast } = useContext(AppContext);
+  const [revealed, setRevealed] = useState(false);
+  const [isFilling, setIsFilling] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [iconUrl, setIconUrl] = useState(form.url);
+  const set = (patch) => setForm((current) => ({ ...current, ...patch }));
+
+  // Wait for a pause in typing before asking for the site's icon.
+  useEffect(() => {
+    const timer = setTimeout(() => setIconUrl(form.url), 600);
+    return () => clearTimeout(timer);
+  }, [form.url]);
+
+  const fillUrl = async () => {
+    setIsFilling(true);
+    try {
+      const prompt = `Identifica o URL oficial mais provável para o serviço com o nome "${form.title}" e o URL atual "${form.url}". Responde apenas com um URL completo e válido, incluindo https://, sem texto adicional.`;
+      const result = await callGemini(prompt, { type: 'OBJECT', properties: { url: { type: 'STRING' } } });
+      const url = result?.url || inferUrlFallback(form.title, form.url);
+      setForm((current) => ({ ...current, url: url || current.url }));
+      setNotice('');
+      showToast('Website preenchido.');
+    } catch {
+      const url = inferUrlFallback(form.title, form.url);
+      setForm((current) => ({ ...current, url: url || current.url }));
+      setNotice('IA indisponível. O website foi sugerido a partir do nome, confirma se está certo.');
+    } finally {
+      setIsFilling(false);
+    }
+  };
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-4">
+      <EntryHero
+        title={form.title || t('addPassword')}
+        iconTitle={form.title}
+        url={iconUrl}
+        category={form.category}
+        closeSpace
+        action={(
+          <button type="button" onClick={() => set({ favorite: !form.favorite })} aria-pressed={!!form.favorite} aria-label={t('favorites')} title={t('favorites')} className="pv-badge flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px]">
+            <Star size={21} className={form.favorite ? 'fill-current text-yellow-300' : ''} />
+          </button>
+        )}
+      />
+
+      <div className={FORM_GROUP}>
+        <FormField label={t('serviceName')}>
+          <input className={FORM_INPUT} value={form.title || ''} onChange={(e) => set({ title: e.target.value })} placeholder="ex.: Netflix" autoComplete="off" required />
+        </FormField>
+        <FormField
+          label={t('url')}
+          action={(
+            <button type="button" onClick={fillUrl} disabled={isFilling || (!form.title && !form.url)} aria-label={t('smartFill')} title={t('smartFill')} className="pv-key flex h-11 shrink-0 items-center gap-1.5 rounded-[14px] px-3 text-sm font-semibold text-[var(--text)] disabled:opacity-45">
+              {isFilling ? <Loader2 size={17} className="animate-spin" /> : <Sparkles size={17} className="text-[var(--primary)]" />} {t('smartFillShort')}
+            </button>
+          )}
+        >
+          <input className={FORM_INPUT} value={form.url || ''} onChange={(e) => set({ url: e.target.value })} placeholder="https://" inputMode="url" autoCapitalize="none" autoComplete="off" />
+        </FormField>
+      </div>
+
+      {notice && (
+        <p role="status" className="flex items-start gap-2 px-1 text-sm text-[var(--text-muted)]"><AlertTriangle size={16} className="mt-0.5 shrink-0 text-[var(--primary)]" /> {notice}</p>
+      )}
+
+      <div className={FORM_GROUP}>
+        <FormField label={t('username')}>
+          <input className={FORM_INPUT} value={form.username || ''} onChange={(e) => set({ username: e.target.value })} placeholder="email ou nome de utilizador" autoCapitalize="none" autoComplete="off" />
+        </FormField>
+        <div>
+          <FormField
+            label={t('password')}
+            action={(
+              <>
+                <button type="button" onClick={() => setRevealed((value) => !value)} aria-label={revealed ? t('hide') : t('show')} title={revealed ? t('hide') : t('show')} className="flex h-11 w-10 shrink-0 items-center justify-center rounded-[14px] text-[var(--text-muted)] transition-colors hover:text-[var(--text)]">
+                  {revealed ? <EyeOff size={19} /> : <Eye size={19} />}
+                </button>
+                <button type="button" onClick={() => { set({ password: generateRandomPassword() }); setRevealed(true); }} aria-label="Gerar password" className="pv-key flex h-11 shrink-0 items-center gap-1.5 rounded-[14px] px-3 text-sm font-semibold text-[var(--text)]">
+                  <RefreshCw size={16} className="text-[var(--primary)]" /> {t('generateShort')}
+                </button>
+              </>
+            )}
+          >
+            <input className={`${FORM_INPUT} ${form.password ? 'font-mono' : ''}`} type={revealed ? 'text' : 'password'} value={form.password || ''} onChange={(e) => set({ password: e.target.value })} autoComplete="new-password" autoCapitalize="none" spellCheck={false} required />
+          </FormField>
+          {form.password && <div className="px-4 pb-3.5"><StrengthMeter password={form.password} /></div>}
+        </div>
+      </div>
+
+      <fieldset>
+        <legend className="mb-2.5 pl-1 text-[15px] font-semibold text-[var(--text)]">{t('category')}</legend>
+        <div className="flex flex-wrap gap-2">
+          {sortCategoriesForDisplay(categories).filter((cat) => cat.name).map((cat) => {
+            const CategoryIcon = getCategoryIcon(cat.name);
+            const selected = form.category === cat.name;
+            return (
+              <label key={cat.name} className="relative cursor-pointer">
+                <input type="radio" name="password-category" value={cat.name} checked={selected} onChange={() => set({ category: cat.name })} className="peer sr-only" />
+                <span
+                  className={`flex h-11 items-center gap-2 rounded-[14px] px-3.5 text-sm font-semibold transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--primary)] ${selected ? 'text-white' : 'pv-key text-[var(--text)]'}`}
+                  style={selected ? tileStyle(getCategoryTone(categories, cat.name)) : undefined}
+                >
+                  <CategoryIcon size={17} /> {cat.name}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      <div className={FORM_GROUP}>
+        <FormField label={t('notes')}>
+          <textarea className={`${FORM_INPUT} resize-none [field-sizing:content]`} rows={2} value={form.notes || ''} onChange={(e) => set({ notes: e.target.value })} />
+        </FormField>
+      </div>
+
+      <CustomFieldsEditor fields={form.customFields} onChange={(customFields) => set({ customFields })} />
+
+      <div className="sticky bottom-0 z-10 -mx-3 !-mb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] flex gap-2.5 bg-[var(--surface)] px-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-3 shadow-[0_-1px_0_color-mix(in_srgb,var(--text)_9%,transparent)]">
+        {onDelete && <button type="button" onClick={onDelete} aria-label={t('delete')} title={t('delete')} className="pv-key flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl text-[var(--danger)]"><Trash size={20} /></button>}
+        <button type="button" onClick={onCancel} className="pv-key h-[52px] flex-1 rounded-2xl font-semibold text-[var(--text)]">{t('cancel')}</button>
+        <Button type="submit" className="h-[52px] flex-[1.4]">{t('save')}</Button>
+      </div>
+    </form>
+  );
+};
+
 // Button Component
 const Button = ({ children, variant = 'primary', icon: Icon, className = '', disabled, ...props }) => {
   const baseStyle = "flex items-center justify-center font-semibold rounded-2xl py-2.5 px-4 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed";
   const variants = {
-    primary: "bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-hover)]",
+    primary: "pv-primary text-[var(--on-primary)]",
     secondary: "bg-[var(--surface-hover)] text-[var(--text)] hover:bg-[var(--border)]",
     danger: "border border-[var(--danger)] text-[var(--danger)] hover:bg-[var(--danger)] hover:text-[var(--bg)]",
     ghost: "text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)]"
@@ -1978,16 +2127,22 @@ const SecretText = ({
 };
 
 // Modal Component
-const Modal = ({ isOpen, onClose, title, children }) => {
+const Modal = ({ isOpen, onClose, title, children, hero = false }) => {
   if (!isOpen) return null;
   return (
     <div className="fixed inset-0 z-50 !m-0 flex items-end justify-center bg-black/60 sm:items-center sm:p-4 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-[var(--surface)] rounded-t-[28px] sm:rounded-[28px] w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl animate-in zoom-in-95 duration-200">
-        <div className="flex justify-between items-center gap-3 pl-5 pr-2.5 py-2.5 sticky top-0 bg-[var(--surface)] z-10">
-          <h2 className="min-w-0 truncate font-display text-xl font-extrabold text-[var(--text)]">{title}</h2>
-          <button type="button" aria-label="Fechar" onClick={onClose} className={ICON_BUTTON}><X size={22} /></button>
-        </div>
-        <div className="px-5 pt-1 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]">{children}</div>
+      <div role="dialog" aria-modal="true" aria-label={title} className="bg-[var(--surface)] rounded-t-[28px] sm:rounded-[28px] w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl animate-in zoom-in-95 duration-200">
+        {hero ? (
+          <div className={`${hero === 'form' ? 'relative' : 'sticky top-0'} z-20 flex h-0 justify-end`}>
+            <button type="button" aria-label="Fechar" onClick={onClose} className="mr-5 mt-5 flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px] bg-black/35 text-white backdrop-blur-md transition-colors hover:bg-black/50"><X size={21} /></button>
+          </div>
+        ) : (
+          <div className="flex justify-between items-center gap-3 pl-5 pr-2.5 py-2.5 sticky top-0 bg-[var(--surface)] z-10">
+            <h2 className="min-w-0 truncate font-display text-xl font-extrabold text-[var(--text)]">{title}</h2>
+            <button type="button" aria-label="Fechar" onClick={onClose} className={ICON_BUTTON}><X size={22} /></button>
+          </div>
+        )}
+        <div className={`${hero ? 'px-3 pt-3' : 'px-5 pt-1'} pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]`}>{children}</div>
       </div>
     </div>
   );
@@ -2083,9 +2238,48 @@ const CopyFieldButton = ({ label, onClick }) => (
   </button>
 );
 
+// Coloured header shared by the password detail and the password form.
+const EntryHero = ({ title, iconTitle = title, url, category, action, closeSpace = false }) => {
+  const { categories } = useContext(AppContext);
+  const tone = getCategoryTone(categories, category);
+  const CategoryIcon = getCategoryIcon(category);
+  return (
+    <div className="relative rounded-[22px] p-4 text-white transition-[background] duration-300" style={tileStyle(tone)}>
+      <TileOrb tone={tone} large />
+      <div className={`relative ${closeSpace ? 'pr-14' : ''}`}>
+        <EntryIcon key={getFavicon(url) || 'none'} url={url} title={iconTitle} className="pv-badge h-16 w-16 !rounded-[20px] [&>svg]:h-7 [&>svg]:w-7 !text-[28px] !text-white" imgClassName="h-10 w-10" />
+      </div>
+      <div className="relative mt-4 flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="truncate font-display text-[26px] font-extrabold leading-tight tracking-tight">{title}</h2>
+          <p className="mt-0.5 flex items-center gap-1.5 text-[15px] text-white/90"><CategoryIcon size={16} className="shrink-0" /><span className="truncate">{category}</span></p>
+        </div>
+        {action}
+      </div>
+    </div>
+  );
+};
+
+const STRENGTH_TONES = { weak: 'var(--danger)', medium: '#e5a50a', strong: '#2fb56f' };
+
+const StrengthMeter = ({ password, note }) => {
+  const strength = checkPasswordStrength(password);
+  const filled = { weak: 1, medium: 2, strong: 3 }[strength.label];
+  return (
+    <div className="flex items-center gap-3">
+      <span aria-hidden="true" className="flex w-24 shrink-0 gap-1">
+        {[1, 2, 3].map((step) => (
+          <span key={step} className="h-1.5 flex-1 rounded-full transition-colors duration-300" style={{ background: step <= filled ? STRENGTH_TONES[strength.label] : 'color-mix(in srgb, var(--text) 14%, transparent)' }} />
+        ))}
+      </span>
+      <span className="min-w-0 text-sm font-medium text-[var(--text)]">{STRENGTH_LABELS[strength.label]}{note ? `, ${note}` : ''}</span>
+    </div>
+  );
+};
+
 // Everything about one password. Used in the mobile sheet, the desktop panel and the home screen.
-const PasswordDetail = ({ item, onEdit, onDelete, heading = true }) => {
-  const { categories, copyToClipboard, markUsed, t } = useContext(AppContext);
+const PasswordDetail = ({ item, onEdit, onDelete, closeSpace = false }) => {
+  const { passwords, copyToClipboard, markUsed, t } = useContext(AppContext);
   const [revealed, setRevealed] = useState(false);
 
   useEffect(() => {
@@ -2094,29 +2288,32 @@ const PasswordDetail = ({ item, onEdit, onDelete, heading = true }) => {
     return () => clearTimeout(timer);
   }, [revealed]);
 
-  return (
-    <div className="space-y-5">
-      <div className="flex items-center gap-3.5">
-        <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} tone={getCategoryTone(categories, item.category)} className="h-12 w-12" imgClassName="h-10 w-10" />
-        <div className="min-w-0">
-          {heading && <h2 className="truncate font-display text-2xl font-extrabold tracking-tight text-[var(--text)]">{item.title}</h2>}
-          <p className="truncate text-sm text-[var(--text-muted)]">{item.category}</p>
-        </div>
-      </div>
+  const reuseCount = item.password ? passwords.filter((other) => other.id !== item.id && other.password === item.password && !isTrashedVaultEntry(other)).length : 0;
 
-      <div className="space-y-4 rounded-3xl bg-[var(--surface-hover)] p-5">
-        <div className="flex min-h-[64px] items-center">
-          <p className="w-full break-all font-mono text-[26px] font-semibold leading-tight text-[var(--text)]" aria-label={revealed ? undefined : 'Palavra-passe oculta'}>
-            {revealed ? <ColoredSecret text={item.password} /> : <span className="text-[var(--text-muted)]">••••••••••</span>}
-          </p>
-        </div>
+  return (
+    <div className="space-y-4">
+      <EntryHero
+        title={item.title}
+        url={item.url}
+        category={item.category}
+        closeSpace={closeSpace}
+        action={item.favorite && <Star size={22} aria-label={t('favorites')} className="mb-1 shrink-0 fill-current text-yellow-300" />}
+      />
+
+      <div className="pv-well space-y-4 rounded-[22px] p-4">
+        <p className="flex min-h-[44px] w-full items-center break-all font-mono text-2xl font-semibold leading-tight text-[var(--text)]" aria-label={revealed ? undefined : 'Palavra-passe oculta'}>
+          {revealed ? <span><ColoredSecret text={item.password} /></span> : <span className="tracking-[0.12em] text-[var(--text-muted)]">••••••••••</span>}
+        </p>
+        {item.password && <StrengthMeter password={item.password} note={reuseCount > 0 ? `repetida em mais ${reuseCount} ${reuseCount === 1 ? 'sítio' : 'sítios'}` : ''} />}
         <div className="flex gap-2.5">
           <Button type="button" onClick={() => { markUsed(item.id); copyToClipboard(item.password); }} icon={Copy} className="h-12 flex-1">{t('copy')}</Button>
-          <Button type="button" variant="secondary" onClick={() => { markUsed(item.id); setRevealed((value) => !value); }} icon={revealed ? EyeOff : Eye} className="h-12 flex-1 !bg-[var(--surface)]">{revealed ? t('hide') : t('show')}</Button>
+          <button type="button" onClick={() => { markUsed(item.id); setRevealed((value) => !value); }} className="pv-key flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl font-semibold text-[var(--text)]">
+            {revealed ? <EyeOff size={18} /> : <Eye size={18} />} {revealed ? t('hide') : t('show')}
+          </button>
         </div>
       </div>
 
-      <div>
+      <div className="pv-well divide-y divide-[color-mix(in_srgb,var(--text)_9%,transparent)] rounded-[22px] px-4 [&>*]:border-b-0">
         <DetailField label={t('username')} action={item.username && <CopyFieldButton label={t('username')} onClick={() => copyToClipboard(item.username)} />}>
           {item.username || '—'}
         </DetailField>
@@ -2147,14 +2344,14 @@ const PasswordDetail = ({ item, onEdit, onDelete, heading = true }) => {
       </div>
 
       {item.date && (
-        <p className="text-sm text-[var(--text-muted)]">
+        <p className="px-1 text-sm text-[var(--text-muted)]">
           Última alteração: {new Date(item.date).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' })}
         </p>
       )}
 
       <div className="flex gap-2.5">
-        <Button type="button" variant="secondary" icon={Edit} onClick={onEdit} className="h-12 flex-1">{t('edit')}</Button>
-        <Button type="button" variant="danger" icon={Trash} onClick={onDelete} className="h-12 flex-1">{t('delete')}</Button>
+        <button type="button" onClick={onEdit} className="pv-key flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl font-semibold text-[var(--text)]"><Edit size={18} /> {t('edit')}</button>
+        <button type="button" onClick={onDelete} className="pv-key flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl font-semibold text-[var(--danger)]"><Trash size={18} /> {t('delete')}</button>
       </div>
     </div>
   );
@@ -3158,12 +3355,12 @@ const Dashboard = () => {
         </div>
       </Modal>
 
-      <Modal isOpen={!!detailItem} onClose={() => setDetailId(null)} title={detailItem?.title}>
+      <Modal hero isOpen={!!detailItem} onClose={() => setDetailId(null)} title={detailItem?.title}>
         {detailItem && (
           <PasswordDetail
             key={detailItem.id}
             item={detailItem}
-            heading={false}
+            closeSpace
             onEdit={() => { setDetailId(null); setQuickEdit({ type: 'password', item: detailItem }); }}
             onDelete={() => handleDelete(detailItem)}
           />
@@ -3209,9 +3406,6 @@ const PasswordManager = () => {
   }, [folderMenu]);
 
   const [form, setForm] = useState({ title: '', url: '', username: '', password: '', notes: '', category: 'Other', favorite: false });
-  const [showPwdInForm, setShowPwdInForm] = useState(false);
-  const [isGeneratingInfo, setIsGeneratingInfo] = useState(false);
-  const [aiFallbackNotice, setAiFallbackNotice] = useState('');
   const globalTerms = useMemo(() => splitSearchTerms(globalSearch), [globalSearch]);
   const localTerms = useMemo(() => splitSearchTerms(search), [search]);
   const activePasswords = useMemo(() => passwords.filter((item) => !isTrashedVaultEntry(item)), [passwords]);
@@ -3219,11 +3413,6 @@ const PasswordManager = () => {
   const bestGlobalMatch = useMemo(
     () => findBestPasswordMatch(activePasswords, globalTerms, globalSearch),
     [activePasswords, globalTerms, globalSearch]
-  );
-
-  const categoryOptions = useMemo(
-    () => sortCategoriesForDisplay(categories).map(getCategoryName).filter(name => name),
-    [categories]
   );
 
   useEffect(() => {
@@ -3362,43 +3551,6 @@ const PasswordManager = () => {
     if (window.confirm(t('confirmDelete'))) {
       setPasswords(prev => prev.map((p) => (p.id === id ? { ...p, deletedAt: Date.now() } : p)));
       setIsModalOpen(false);
-    }
-  };
-
-  const handleSmartFill = async () => {
-    if (!form.title && !form.url) {
-      showToast("Insira o Nome ou URL primeiro.");
-      return;
-    }
-    setIsGeneratingInfo(true);
-    try {
-      const prompt = `Identifica o URL oficial mais provável para o serviço com o nome "${form.title}" e o URL atual "${form.url}". Responde apenas com um URL completo e válido, incluindo https://, sem texto adicional.`;
-      const schema = {
-        type: "OBJECT",
-        properties: {
-          url: { type: "STRING" }
-        }
-      };
-      const result = await callGemini(prompt, schema);
-      if (result) {
-        const fallbackUrl = inferUrlFallback(form.title, form.url);
-        setForm(prev => ({
-          ...prev,
-          url: result.url || fallbackUrl || prev.url
-        }));
-        setAiFallbackNotice('');
-        showToast("Informação preenchida com ✨ IA!");
-      }
-    } catch (error) {
-      const fallbackUrl = inferUrlFallback(form.title, form.url);
-      setForm(prev => ({
-        ...prev,
-        url: fallbackUrl || prev.url,
-      }));
-      setAiFallbackNotice('Modo sem IA ativo: usei sugestões locais.');
-      showToast("IA indisponível, usei sugestões locais.");
-    } finally {
-      setIsGeneratingInfo(false);
     }
   };
 
@@ -3630,7 +3782,7 @@ const PasswordManager = () => {
                     type="button"
                     onClick={() => openCategory(cat.name)}
                     aria-current={current ? 'true' : undefined}
-                    className={`flex h-11 items-center gap-2 rounded-xl px-3.5 text-sm font-semibold text-white transition-opacity ${current ? 'outline outline-2 outline-offset-2 outline-[var(--text)]' : 'opacity-80 hover:opacity-100'}`}
+                    className={`flex h-11 items-center gap-2 rounded-xl px-3.5 text-sm font-semibold text-white transition-opacity ${current ? 'outline outline-2 -outline-offset-2 outline-white/90' : 'opacity-80 hover:opacity-100'}`}
                     style={tileStyle(tone)}
                   >
                     <CategoryIcon size={18} /> {cat.name}
@@ -3698,83 +3850,14 @@ const PasswordManager = () => {
       )}
 
       <div>
-        <Modal isOpen={!isWide && !!openItem} onClose={() => setDetailItem(null)} title={openItem?.title || t('passwords')}>
+        <Modal hero isOpen={!isWide && !!openItem} onClose={() => setDetailItem(null)} title={openItem?.title || t('passwords')}>
           {openItem && (
-            <PasswordDetail key={openItem.id} item={openItem} heading={false} onEdit={() => editFromDetail(openItem)} onDelete={() => deleteFromDetail(openItem)} />
+            <PasswordDetail key={openItem.id} item={openItem} closeSpace onEdit={() => editFromDetail(openItem)} onDelete={() => deleteFromDetail(openItem)} />
           )}
         </Modal>
 
-        <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingItem ? t('edit') : t('addPassword')}>
-          <form onSubmit={handleSave} className="space-y-4">
-            <div className="flex items-center justify-center mb-4">
-              <EntryIcon key={getFavicon(form.url) || 'none'} url={form.url} title={form.title} className="h-16 w-16" imgClassName="h-12 w-12" />
-            </div>
-
-            <div className="flex items-center justify-between mb-2">
-              <button type="button" onClick={() => setForm({ ...form, favorite: !form.favorite })} className={`text-sm flex items-center ${form.favorite ? 'text-yellow-500' : 'text-[var(--text-muted)]'}`}>
-                <Star size={16} className={`mr-1 ${form.favorite ? 'fill-current' : ''}`} /> {t('favorites')}
-              </button>
-              <div className="flex items-center space-x-2">
-                <button
-                  type="button"
-                  onClick={handleSmartFill}
-                  disabled={isGeneratingInfo || (!form.title && !form.url)}
-                  className="flex items-center text-xs font-medium px-2.5 py-1.5 rounded-lg bg-purple-500/15 text-purple-300 hover:bg-purple-500/25 border border-purple-400/40 transition-all disabled:opacity-50"
-                >
-                  {isGeneratingInfo ? <Loader2 size={12} className="animate-spin mr-1" /> : <Sparkles size={12} className="mr-1" />}
-                  {t('smartFill')}
-                </button>
-                <select value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} className="bg-transparent text-sm text-[var(--text)] border border-[var(--border)] rounded-lg p-1 outline-none">
-                  {categoryOptions.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </div>
-            </div>
-
-            {aiFallbackNotice && (
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/8 px-3 py-2 text-xs text-amber-200/90 flex items-center gap-2">
-                <AlertTriangle size={14} className="shrink-0" />
-                <span>{aiFallbackNotice}</span>
-              </div>
-            )}
-
-            <Input label={t('serviceName')} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="ex.: Netflix" required />
-            <Input label={t('url')} value={form.url} onChange={e => setForm({ ...form, url: e.target.value })} placeholder="https://" />
-            <Input label={t('username')} value={form.username} onChange={e => setForm({ ...form, username: e.target.value })} placeholder="email ou nome de utilizador" autoComplete="off" />
-
-            <div className="relative">
-              <Input label={t('password')} type={showPwdInForm ? 'text' : 'password'} value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} rightIcon={showPwdInForm ? <EyeOff size={18} /> : <Eye size={18} />} onRightIconClick={() => setShowPwdInForm(!showPwdInForm)} className="!mb-2" required />
-              <div className="mb-4 flex items-center justify-between gap-3">
-                {form.password ? (
-                  <div className="flex min-w-0 flex-1 items-center gap-2">
-                    <div className="h-1.5 w-24 overflow-hidden rounded-full bg-white/10">
-                      <div
-                        className={`h-full rounded-full transition-all ${checkPasswordStrength(form.password).color}`}
-                        style={{ width: `${Math.max(20, (checkPasswordStrength(form.password).score / 5) * 100)}%` }}
-                      />
-                    </div>
-                    <span className="text-xs text-[var(--text-muted)]">{STRENGTH_LABELS[checkPasswordStrength(form.password).label]}</span>
-                  </div>
-                ) : <span />}
-                <button
-                  type="button"
-                  onClick={() => { setForm({ ...form, password: generateRandomPassword() }); setShowPwdInForm(true); }}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-muted)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
-                >
-                  <RefreshCw size={12} /> Gerar password
-                </button>
-              </div>
-            </div>
-
-            <Input label={t('notes')} value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} placeholder="Opcional" />
-
-            <CustomFieldsEditor fields={form.customFields} onChange={(customFields) => setForm({ ...form, customFields })} />
-
-            <div className="flex space-x-3 pt-4">
-              {editingItem && <Button type="button" variant="danger" icon={Trash} onClick={() => handleDelete(editingItem.id)} className="px-3" />}
-              <Button type="button" variant="secondary" onClick={() => setIsModalOpen(false)} className="flex-1">{t('cancel')}</Button>
-              <Button type="submit" className="flex-1">{t('save')}</Button>
-            </div>
-          </form>
+        <Modal hero="form" isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingItem ? t('edit') : t('addPassword')}>
+          <PasswordForm form={form} setForm={setForm} onSubmit={handleSave} onCancel={() => setIsModalOpen(false)} onDelete={editingItem ? () => handleDelete(editingItem.id) : undefined} />
         </Modal>
 
         <Modal isOpen={isCatModalOpen} onClose={() => setIsCatModalOpen(false)} title={editingCategory ? t('editCategory') : t('newCategory')}>
@@ -3929,11 +4012,9 @@ const CardManager = () => {
 };
 
 const GlobalQuickCreateModals = () => {
-  const { quickCreate, setQuickCreate, categories, setPasswords, setCards, t } = useContext(AppContext);
+  const { quickCreate, setQuickCreate, setPasswords, setCards, t } = useContext(AppContext);
   const [passwordForm, setPasswordForm] = useState({ title: '', url: '', username: '', password: '', notes: '', category: 'Other', favorite: false });
   const [cardForm, setCardForm] = useState({ name: '', number: '', holder: '', expiry: '', cvv: '', pin: '', color: 'from-blue-600 to-blue-900' });
-  const [isGeneratingInfo, setIsGeneratingInfo] = useState(false);
-  const [aiFallbackNotice, setAiFallbackNotice] = useState('');
 
   const CARD_COLORS = [
     'from-blue-600 to-blue-900', 'from-gray-700 to-black', 'from-emerald-500 to-emerald-900',
@@ -3963,81 +4044,10 @@ const GlobalQuickCreateModals = () => {
     setQuickCreate(null);
   };
 
-  const handleSmartFillPassword = async () => {
-    if (!passwordForm.title && !passwordForm.url) {
-      return;
-    }
-
-    setIsGeneratingInfo(true);
-    try {
-      const prompt = `Identifica o URL oficial mais provável para o serviço com o nome "${passwordForm.title}" e o URL atual "${passwordForm.url}". Responde apenas com um URL completo e válido, incluindo https://, sem texto adicional.`;
-      const schema = {
-        type: "OBJECT",
-        properties: {
-          url: { type: "STRING" }
-        }
-      };
-      const result = await callGemini(prompt, schema);
-      const fallbackUrl = inferUrlFallback(passwordForm.title, passwordForm.url);
-      setPasswordForm(prev => ({ ...prev, url: result?.url || fallbackUrl || prev.url }));
-      setAiFallbackNotice('');
-    } catch {
-      const fallbackUrl = inferUrlFallback(passwordForm.title, passwordForm.url);
-      setPasswordForm(prev => ({ ...prev, url: fallbackUrl || prev.url }));
-      setAiFallbackNotice('Modo sem IA ativo: usei uma URL sugerida localmente.');
-    } finally {
-      setIsGeneratingInfo(false);
-    }
-  };
-
-  const passwordPreview = passwordForm.url ? getFavicon(passwordForm.url) : null;
-
   return (
     <>
-      <Modal isOpen={quickCreate === 'password'} onClose={() => setQuickCreate(null)} title={t('addPassword')}>
-        <form onSubmit={handleSavePassword} className="space-y-4">
-          <div className="flex items-center justify-center mb-4">
-            <img src={passwordPreview} alt="" className="w-16 h-16 rounded-2xl bg-[var(--bg)] p-2 border border-[var(--border)]" onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'flex'; }} />
-            <div className="w-16 h-16 rounded-2xl bg-[var(--primary)]/20 text-[var(--primary)] hidden items-center justify-center font-bold text-2xl border border-[var(--border)]">{passwordForm.title ? passwordForm.title.charAt(0) : <Globe />}</div>
-          </div>
-
-          <div className="flex items-center justify-end">
-            <button
-              type="button"
-              onClick={handleSmartFillPassword}
-              disabled={isGeneratingInfo || (!passwordForm.title && !passwordForm.url)}
-              className="flex items-center text-xs font-medium px-2 py-1 rounded bg-gradient-to-r from-purple-500/10 to-pink-500/10 text-purple-500 hover:from-purple-500/20 hover:to-pink-500/20 border border-purple-500/30 transition-all disabled:opacity-50"
-            >
-              {isGeneratingInfo ? <Loader2 size={12} className="animate-spin mr-1" /> : <Sparkles size={12} className="mr-1" />}
-              {t('smartFill')}
-            </button>
-          </div>
-
-          {aiFallbackNotice && (
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/8 px-3 py-2 text-xs text-amber-200/90 flex items-center gap-2">
-              <AlertTriangle size={14} className="shrink-0" />
-              <span>{aiFallbackNotice}</span>
-            </div>
-          )}
-
-          <Input label={t('serviceName')} value={passwordForm.title} onChange={e => setPasswordForm({ ...passwordForm, title: e.target.value })} required />
-          <Input label={t('url')} value={passwordForm.url} onChange={e => setPasswordForm({ ...passwordForm, url: e.target.value })} placeholder="https://" />
-          <Input label={t('username')} value={passwordForm.username} onChange={e => setPasswordForm({ ...passwordForm, username: e.target.value })} />
-          <Input label={t('password')} type="password" value={passwordForm.password} onChange={e => setPasswordForm({ ...passwordForm, password: e.target.value })} required />
-          <Input label={t('notes')} value={passwordForm.notes} onChange={e => setPasswordForm({ ...passwordForm, notes: e.target.value })} />
-          <CustomFieldsEditor fields={passwordForm.customFields} onChange={(customFields) => setPasswordForm({ ...passwordForm, customFields })} />
-          <div>
-            <label className="text-sm font-medium text-[var(--text-muted)] mb-2 block">{t('category')}</label>
-            <select value={passwordForm.category} onChange={e => setPasswordForm({ ...passwordForm, category: e.target.value })} className="w-full bg-transparent text-sm text-[var(--text)] border border-[var(--border)] rounded-lg p-2 outline-none">
-              {sortCategoriesForDisplay(categories).map(cat => <option key={cat.name} value={cat.name}>{cat.name}</option>)}
-            </select>
-          </div>
-
-          <div className="flex space-x-3 pt-4">
-            <Button type="button" variant="secondary" onClick={() => setQuickCreate(null)} className="flex-1">{t('cancel')}</Button>
-            <Button type="submit" className="flex-1">{t('save')}</Button>
-          </div>
-        </form>
+      <Modal hero="form" isOpen={quickCreate === 'password'} onClose={() => setQuickCreate(null)} title={t('addPassword')}>
+        <PasswordForm form={passwordForm} setForm={setPasswordForm} onSubmit={handleSavePassword} onCancel={() => setQuickCreate(null)} />
       </Modal>
 
       <Modal isOpen={quickCreate === 'card'} onClose={() => setQuickCreate(null)} title={t('addCard')}>
@@ -4075,7 +4085,7 @@ const GlobalQuickCreateModals = () => {
 };
 
 const GlobalQuickEditModals = () => {
-  const { quickEdit, setQuickEdit, categories, setPasswords, setCards, t } = useContext(AppContext);
+  const { quickEdit, setQuickEdit, setPasswords, setCards, t } = useContext(AppContext);
   const [passwordForm, setPasswordForm] = useState(null);
   const [cardForm, setCardForm] = useState(null);
 
@@ -4116,42 +4126,10 @@ const GlobalQuickEditModals = () => {
     setQuickEdit(null);
   };
 
-  const passwordPreview = passwordForm?.url ? getFavicon(passwordForm.url) : null;
-
   return (
     <>
-      <Modal isOpen={quickEdit?.type === 'password'} onClose={() => setQuickEdit(null)} title={t('edit')}>
-        {passwordForm && (
-          <form onSubmit={handleSavePassword} className="space-y-4">
-            <div className="flex items-center justify-center mb-4">
-              <img src={passwordPreview} alt="" className="w-16 h-16 rounded-2xl bg-[var(--bg)] p-2 border border-[var(--border)]" onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'flex'; }} />
-              <div className="w-16 h-16 rounded-2xl bg-[var(--primary)]/20 text-[var(--primary)] hidden items-center justify-center font-bold text-2xl border border-[var(--border)]">{passwordForm.title ? passwordForm.title.charAt(0) : <Globe />}</div>
-            </div>
-
-            <Input label={t('serviceName')} value={passwordForm.title} onChange={e => setPasswordForm({ ...passwordForm, title: e.target.value })} required />
-            <Input label={t('url')} value={passwordForm.url} onChange={e => setPasswordForm({ ...passwordForm, url: e.target.value })} placeholder="https://" />
-            <Input label={t('username')} value={passwordForm.username} onChange={e => setPasswordForm({ ...passwordForm, username: e.target.value })} />
-            <Input label={t('password')} type="password" value={passwordForm.password} onChange={e => setPasswordForm({ ...passwordForm, password: e.target.value })} required />
-            <Input label={t('notes')} value={passwordForm.notes} onChange={e => setPasswordForm({ ...passwordForm, notes: e.target.value })} />
-          <CustomFieldsEditor fields={passwordForm.customFields} onChange={(customFields) => setPasswordForm({ ...passwordForm, customFields })} />
-            <div>
-              <label className="text-sm font-medium text-[var(--text-muted)] mb-2 block">{t('category')}</label>
-              <select value={passwordForm.category} onChange={e => setPasswordForm({ ...passwordForm, category: e.target.value })} className="w-full bg-transparent text-sm text-[var(--text)] border border-[var(--border)] rounded-lg p-2 outline-none">
-                {sortCategoriesForDisplay(categories).map(cat => <option key={cat.name} value={cat.name}>{cat.name}</option>)}
-              </select>
-            </div>
-            <div className="flex items-center justify-between">
-              <button type="button" onClick={() => setPasswordForm({ ...passwordForm, favorite: !passwordForm.favorite })} className={`text-sm flex items-center ${passwordForm.favorite ? 'text-yellow-500' : 'text-[var(--text-muted)]'}`}>
-                <Star size={16} className={`mr-1 ${passwordForm.favorite ? 'fill-current' : ''}`} /> {t('favorites')}
-              </button>
-            </div>
-
-            <div className="flex space-x-3 pt-4">
-              <Button type="button" variant="secondary" onClick={() => setQuickEdit(null)} className="flex-1">{t('cancel')}</Button>
-              <Button type="submit" className="flex-1">{t('save')}</Button>
-            </div>
-          </form>
-        )}
+      <Modal hero="form" isOpen={quickEdit?.type === 'password'} onClose={() => setQuickEdit(null)} title={t('edit')}>
+        {passwordForm && <PasswordForm form={passwordForm} setForm={setPasswordForm} onSubmit={handleSavePassword} onCancel={() => setQuickEdit(null)} />}
       </Modal>
 
       <Modal isOpen={quickEdit?.type === 'card'} onClose={() => setQuickEdit(null)} title={t('edit')}>
