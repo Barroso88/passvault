@@ -5313,6 +5313,43 @@ const SettingsScreen = () => {
 // 5. MAIN LAYOUT
 // ==========================================
 
+// Two-tone icons drawn for the dock. `body` is the main shape, `detail` sits on top of it.
+const DOCK_ICONS = {
+  dashboard: {
+    body: <path d="M3.8 11.2a2.6 2.6 0 0 1 .95-2l5.6-4.6a2.6 2.6 0 0 1 3.3 0l5.6 4.6a2.6 2.6 0 0 1 .95 2v6.5a2.8 2.8 0 0 1-2.8 2.8H6.6a2.8 2.8 0 0 1-2.8-2.8z" />,
+    detail: <path d="M9.5 20.2v-3.7a2.5 2.5 0 0 1 5 0v3.7" />,
+  },
+  passwords: {
+    body: <path d="M14.9 2.9a6.2 6.2 0 0 0-5.9 8.1l-5.3 5.3a2 2 0 0 0-.6 1.4v2.2c0 .7.5 1.2 1.2 1.2h2.4c.6 0 1.1-.5 1.1-1.1v-1.2h1.2c.6 0 1.1-.5 1.1-1.1v-1.2h.6c.4 0 .8-.2 1.1-.5l1.1-1.1a6.2 6.2 0 1 0 2-12z" />,
+    detail: <path d="M16.3 7.7h.01" strokeWidth="3" />,
+  },
+  cards: {
+    body: <rect x="2.6" y="4.8" width="18.8" height="14.4" rx="3.6" />,
+    detail: <path d="M2.8 9.9h18.4M6.6 14.9h3.6" />,
+  },
+  generator: {
+    body: <rect x="3.6" y="3.6" width="16.8" height="16.8" rx="5" />,
+    detail: <path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" strokeWidth="2.6" />,
+  },
+};
+
+const DockIcon = ({ name, active }) => {
+  const icon = DOCK_ICONS[name];
+  const gradientId = `pv-dock-${name}`;
+  return (
+    <svg viewBox="0 0 24 24" width="25" height="25" fill="none" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <defs>
+        <linearGradient id={gradientId} x1="4" y1="3" x2="20" y2="21" gradientUnits="userSpaceOnUse">
+          <stop style={{ stopColor: 'var(--hero-from)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--hero-to)' }} />
+        </linearGradient>
+      </defs>
+      <g fill={active ? `url(#${gradientId})` : 'currentColor'} fillOpacity={active ? 1 : 0.2} stroke={active ? `url(#${gradientId})` : 'currentColor'}>{icon.body}</g>
+      <g stroke={active ? 'var(--on-primary)' : 'currentColor'}>{icon.detail}</g>
+    </svg>
+  );
+};
+
 const MainLayout = () => {
   const {
     activeTab,
@@ -5503,12 +5540,12 @@ const MainLayout = () => {
             {dockItems.map((item, index) => (
               <React.Fragment key={item.id}>
                 {index === 2 && (
-                  <button type="button" onClick={() => setAddOpen(true)} aria-label={t('quickActions')} className="pv-dock-add relative -mt-5 flex h-[60px] w-[60px] items-center justify-center justify-self-center rounded-[22px] text-[var(--on-primary)]">
-                    <Plus size={29} strokeWidth={2.5} />
+                  <button type="button" onClick={() => setAddOpen(true)} aria-label={t('quickActions')} className="pv-dock-add relative flex h-[52px] w-[52px] items-center justify-center self-center justify-self-center rounded-[19px] text-[var(--on-primary)]">
+                    <Plus size={26} strokeWidth={2.6} />
                   </button>
                 )}
                 <button type="button" onClick={() => setActiveTab(item.id)} aria-current={activeTab === item.id ? 'page' : undefined} className={`relative flex h-14 min-w-0 flex-col items-center justify-center gap-1 whitespace-nowrap rounded-[22px] transition-colors duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)] ${activeTab === item.id ? 'text-[color-mix(in_srgb,var(--primary)_68%,var(--text))]' : 'text-[var(--text-muted)]'}`}>
-                  <item.icon size={22} strokeWidth={activeTab === item.id ? 2.4 : 1.9} />
+                  <DockIcon name={item.id} active={activeTab === item.id} />
                   <span className="text-[11.5px] font-semibold tracking-tight">{item.label}</span>
                 </button>
               </React.Fragment>
