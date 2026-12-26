@@ -1833,12 +1833,14 @@ const AppProvider = ({ children }) => {
       '--pv-digit': light ? '#8a5a00' : '#ffd766',
       '--pv-symbol': light ? '#c2410c' : '#ff9a62',
       '--pv-search-edge': light ? themeVars['--primary'] : 'transparent',
+      '--pv-status': light ? `color-mix(in srgb, ${themeVars['--primary']} 80%, black)` : 'transparent',
       '--pv-cat-ink': light ? '#14232b' : '#ffffff',
       ...themeVars,
     };
     Object.entries(vars).forEach(([key, value]) => {
       root.style.setProperty(key, value);
     });
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeVars['--bg']);
   }, [theme]);
 
   // Auto-Lock Timeout Logic
@@ -2477,7 +2479,7 @@ const Modal = ({ isOpen, onClose, title, children, hero = false }) => {
   if (!isOpen) return null;
   return (
     <div className="fixed inset-0 z-50 !m-0 flex items-end justify-center bg-black/60 sm:items-center sm:p-4 backdrop-blur-sm animate-in fade-in duration-200">
-      <div role="dialog" aria-modal="true" aria-label={title} className="bg-[var(--surface)] rounded-t-[28px] sm:rounded-[28px] w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl animate-in zoom-in-95 duration-200">
+      <div role="dialog" aria-modal="true" aria-label={title} className="bg-[var(--surface)] rounded-t-[28px] sm:rounded-[28px] w-full max-w-md max-h-[92dvh] overflow-y-auto shadow-2xl animate-in zoom-in-95 duration-200">
         {hero ? (
           <div className={`${hero === 'form' ? 'relative' : 'sticky top-0'} z-20 flex h-0 justify-end`}>
             <button type="button" aria-label="Fechar" onClick={onClose} className="mr-5 mt-5 flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px] bg-black/35 text-white backdrop-blur-md transition-colors hover:bg-black/50"><X size={21} /></button>
@@ -3704,10 +3706,10 @@ const Dashboard = () => {
           className="pv-hero relative row-span-2 flex min-h-[252px] flex-col justify-between overflow-hidden rounded-[28px] p-[18px] pt-3 text-[var(--on-primary)] md:min-h-[272px] md:p-8 md:pt-6"
           style={{ background: 'linear-gradient(140deg, var(--hero-from), var(--primary) 48%, var(--hero-to))' }}
         >
-          <img src={vaultLock} alt="" draggable={false} className="h-[104px] w-auto rotate-[8deg] self-end drop-shadow-[0_8px_9px_rgba(60,15,0,0.35)] md:absolute md:right-12 md:top-1/2 md:h-[190px] md:-translate-y-1/2" />
+          <img src={vaultLock} alt="" draggable={false} className="h-[104px] w-auto rotate-[8deg] self-end drop-shadow-[0_8px_9px_rgba(60,15,0,0.35)] lg:absolute lg:right-12 lg:top-1/2 lg:h-[190px] lg:-translate-y-1/2" />
           <div className="md:mt-auto">
             {health.total === 0 ? (
-              <p className="text-base font-semibold leading-snug md:max-w-[50%] md:text-xl">{t('vaultEmpty')}</p>
+              <p className="text-base font-semibold leading-snug lg:max-w-[50%] lg:text-xl">{t('vaultEmpty')}</p>
             ) : (
               <>
                 <p className="font-display font-extrabold leading-none tracking-tight">
@@ -5721,9 +5723,9 @@ const MainLayout = () => {
   }, [activeTab, addOpen, quickCreate, quickEdit, setActiveTab, setQuickCreate, setQuickEdit, triggerScreenBackHandler]);
 
   return (
-    <div className="flex h-screen bg-[var(--bg)] text-[var(--text)] overflow-hidden font-sans">
+    <div className="pv-shell flex h-[100dvh] bg-[var(--bg)] text-[var(--text)] overflow-hidden font-sans">
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-64 bg-[var(--surface)]">
+      <aside className="hidden md:flex flex-col w-64 shrink-0 overflow-y-auto overscroll-contain bg-[var(--surface)]">
         <div className="flex items-center gap-3 px-6 py-6">
           <AppLogo />
           <span className="font-display text-[21px] font-extrabold text-[var(--text)]">PassVault</span>
@@ -5731,7 +5733,7 @@ const MainLayout = () => {
         <div className="px-4 pb-2">
           <SearchBox value={globalSearch} onChange={setGlobalSearch} placeholder={t('searchVault')} className="!h-12" />
         </div>
-        <nav className="flex-1 px-4 space-y-1 mt-4">
+        <nav className="flex-1 shrink-0 basis-auto px-4 space-y-1 mt-4">
           {navItems.map(item => (
             <button key={item.id} onClick={() => setActiveTab(item.id)} className={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all ${activeTab === item.id ? 'bg-[var(--surface-hover)] text-[var(--text)]' : 'text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'}`}>
               <BarIcon name={item.id} size={26} dim={activeTab !== item.id} />

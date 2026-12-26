@@ -328,6 +328,21 @@ button.pv-card:focus-visible {
 }
 .pv-search:focus-within { box-shadow: 0 0 0 3px var(--primary), 0 8px 20px -8px rgb(0 0 0 / 0.45); }
 
+/* iPhone and iPad: keep clear of the status bar and the camera, whose white text needs a dark strip on light themes. */
+.is-ios .pv-shell {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+}
+.is-ios .pv-shell::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 25;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--pv-status, transparent);
+}
+/* Safari zooms the page into any field with text under 16px. */
+.is-ios :is(input, textarea, select) { font-size: max(16px, 1em) !important; }
+
 .pv-cat-pic { filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.26)); }
 
 /* Text and controls on the category colour, in every theme. */
