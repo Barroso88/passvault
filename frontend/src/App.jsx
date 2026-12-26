@@ -2368,24 +2368,28 @@ const AppLogo = ({ className = 'h-9 w-9' }) => (
   <img src={`${import.meta.env.BASE_URL}favicon.png`} alt="" className={`${className} shrink-0`} />
 );
 
-const EntryIcon = ({ url, title, tone, glass = false, className = 'h-11 w-11', imgClassName = 'h-8 w-8' }) => {
+// App Store artwork arrives at this width (see APP_ICON_SIZE in the backend) with a light rim drawn into it.
+const APP_ICON_WIDTH = 300;
+
+// Site icon at full size with no frame; the coloured initial only shows when there is no icon.
+const EntryIcon = ({ url, title, tone, className = 'h-11 w-11 rounded-[12px]', emptyClassName = 'text-lg' }) => {
   const src = getFavicon(url);
   const [status, setStatus] = useState('loading');
   const initial = (title || '').trim().charAt(0).toUpperCase();
-  const showTile = tone && status !== 'ok';
+  const loaded = status === 'ok' || status === 'app';
   return (
     <div
-      className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-[14px] font-display text-lg font-extrabold ${glass && !showTile ? 'pv-site' : ''} ${tone ? 'text-white' : 'text-[var(--primary)]'} ${className}`}
-      style={showTile ? tileStyle(tone) : glass ? { '--tone': tone.base } : undefined}
+      className={`relative flex shrink-0 items-center justify-center overflow-hidden font-display font-extrabold text-white ${className} ${loaded ? '' : `${emptyClassName} ${tone ? '' : 'bg-white/20'}`}`}
+      style={!loaded && tone ? { background: tileStyle(tone).background } : undefined}
     >
-      {status !== 'ok' && (initial || <Lock size={16} />)}
+      {!loaded && (initial || <Lock size={16} />)}
       {src && status !== 'failed' && (
         <img
           src={src}
           alt=""
           loading="lazy"
-          className={`${imgClassName} rounded-md object-contain ${status === 'ok' ? '' : 'absolute opacity-0'}`}
-          onLoad={() => setStatus('ok')}
+          className={`h-full w-full object-contain ${status === 'app' ? 'scale-[1.09]' : ''} ${loaded ? '' : 'absolute inset-0 opacity-0'}`}
+          onLoad={(event) => setStatus(event.currentTarget.naturalWidth === APP_ICON_WIDTH ? 'app' : 'ok')}
           onError={() => setStatus('failed')}
         />
       )}
@@ -2412,7 +2416,7 @@ const EntryRow = ({ item, onOpen, active = false, list = false }) => {
   return (
     <div className={`flex items-center transition-colors ${list ? 'rounded-[18px] px-2 sm:px-3' : ''} ${active ? 'bg-[color-mix(in_srgb,var(--primary)_14%,transparent)]' : list ? 'hover:bg-[color-mix(in_srgb,var(--text)_5%,transparent)]' : ''}`} aria-current={active ? 'true' : undefined}>
       <button type="button" onClick={onOpen} className={`flex min-w-0 flex-1 items-center gap-3.5 rounded-[16px] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)] ${list ? 'py-3' : 'py-2.5'}`}>
-        <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} tone={getCategoryTone(categories, item.category)} glass={list} className={list ? 'h-12 w-12' : undefined} imgClassName={list ? 'h-[30px] w-[30px]' : undefined} />
+        <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} tone={getCategoryTone(categories, item.category)} className={list ? 'h-12 w-12 rounded-[13px]' : undefined} />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
             <span className={`truncate font-semibold text-[var(--text)] ${list ? 'text-[17px] leading-snug' : 'text-base'}`}>{item.title}</span>
@@ -2457,7 +2461,7 @@ const EntryHero = ({ title, iconTitle = title, url, category, action, closeSpace
     <div className="relative rounded-[22px] p-4 text-white transition-[background] duration-300" style={tileStyle(tone)}>
       <TileOrb tone={tone} large />
       <div className={`relative ${closeSpace ? 'pr-14' : ''}`}>
-        <EntryIcon key={getFavicon(url) || 'none'} url={url} title={iconTitle} className="pv-badge h-16 w-16 !rounded-[20px] [&>svg]:h-7 [&>svg]:w-7 !text-[28px] !text-white" imgClassName="h-10 w-10" />
+        <EntryIcon key={getFavicon(url) || 'none'} url={url} title={iconTitle} className="h-16 w-16 rounded-[17px]" emptyClassName="text-[28px] [&>svg]:h-7 [&>svg]:w-7" />
       </div>
       <div className="relative mt-4 flex items-end justify-between gap-3">
         <div className="min-w-0">
@@ -3469,7 +3473,7 @@ const FavoriteTile = ({ item, onOpen }) => {
     <div className="relative h-[124px] min-w-0 rounded-[22px] text-white md:h-[148px]" style={tileStyle(tone)}>
       <TileOrb tone={tone} />
       <button type="button" onClick={onOpen} className="absolute inset-0 flex flex-col justify-between rounded-[22px] p-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] md:p-4">
-        <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} className="h-11 w-11 bg-white/20 !text-white ring-1 ring-inset ring-white/25" imgClassName="h-7 w-7" />
+        <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} />
         <span className="block w-full min-w-0">
           <span className="block truncate font-display text-base font-bold leading-tight md:text-lg">{item.title}</span>
           <span className="block truncate text-xs text-white/90 md:text-sm">{item.username || '—'}</span>
@@ -3504,7 +3508,7 @@ const RecentRow = ({ item, at, onOpen }) => {
   return (
     <div className="flex items-center gap-2 py-1 pl-3.5 pr-2.5 transition-colors hover:bg-[color-mix(in_srgb,var(--text)_4%,transparent)]">
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3.5 py-2 text-left">
-        <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} tone={getCategoryTone(categories, item.category)} className="h-12 w-12" />
+        <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} tone={getCategoryTone(categories, item.category)} className="h-12 w-12 rounded-[13px]" />
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
             <span className="truncate text-base font-bold text-[var(--text)]">{item.title}</span>
@@ -3975,11 +3979,9 @@ const PasswordManager = () => {
                 <span className="mt-0.5 block truncate text-[15px] text-[color-mix(in_srgb,var(--text)_90%,transparent)]">{items.length ? `${items.length} ${items.length === 1 ? t('setOnePassword') : t('passwords').toLowerCase()}` : t('listCategoryEmpty')}</span>
               </span>
               {!expanded && items.length > 0 && (
-                <span aria-hidden="true" className="flex shrink-0 pl-1">
+                <span aria-hidden="true" className="flex shrink-0 gap-1.5">
                   {items.slice(0, 3).map((item) => (
-                    <span key={item.id} className="pv-cat-peek -ml-1 rounded-[11px]">
-                      <EntryIcon key={getFavicon(item.url) || item.id} glass url={item.url} title={item.title} tone={tone} className="h-[34px] w-[34px] !rounded-[11px] !text-[15px]" imgClassName="h-[22px] w-[22px]" />
-                    </span>
+                    <EntryIcon key={`${item.id}-${getFavicon(item.url)}`} url={item.url} title={item.title} className="h-[34px] w-[34px] rounded-[9px]" emptyClassName="text-[15px]" />
                   ))}
                 </span>
               )}
