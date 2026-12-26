@@ -3893,11 +3893,7 @@ const PasswordManager = () => {
       showToast('Precisas de manter pelo menos uma pasta.');
       return;
     }
-    const fallbackCategory = categories.find(cat => cat.name !== categoryName && !isSystemCategory(cat.name))?.name || categories.find(cat => cat.name !== categoryName)?.name;
-    if (!fallbackCategory) {
-      showToast('Não foi possível escolher uma pasta destino.');
-      return;
-    }
+    const fallbackCategory = 'Other'; // always present, see normalizeCategories
     if (!window.confirm(`Apagar a pasta "${categoryName}"? As passwords serão movidas para "${fallbackCategory}".`)) return;
 
     const nextPasswords = passwords.map(p => p.category === categoryName ? { ...p, category: fallbackCategory } : p);
