@@ -7,13 +7,20 @@ import { SecureStorage } from '@aparajita/capacitor-secure-storage';
 import {
   Lock, Unlock, Shield, Key, CreditCard, LayoutDashboard, Settings, Plus,
   Search, Eye, EyeOff, Copy, Trash, Edit, Check, Star, AlertTriangle,
-  LogOut, Clock, Globe, Menu, X, ChevronRight, ChevronDown, Hash, RefreshCw, Palette, Sparkles, Loader2,
+  Clock, Globe, Menu, X, ChevronRight, ChevronDown, RefreshCw, Palette, Sparkles, Loader2,
   Fingerprint, Folder, FolderPlus, ArrowLeft, Upload, FileText, ArrowLeftRight, Ellipsis, ExternalLink,
-  House, ShieldCheck
+  ShieldCheck
 } from 'lucide-react';
 import { CATEGORY_GLYPHS } from './categoryGlyphs';
 import { mergeRecords, mergeVault, sameData } from './vaultMerge';
 import vaultLock from './assets/vault-lock.webp';
+import iconHome from './assets/categories/house.webp';
+import iconCard from './assets/categories/credit-card.webp';
+import iconKey from './assets/icons/key.webp';
+import iconDie from './assets/icons/die.webp';
+import iconGear from './assets/icons/gear.webp';
+import iconLock from './assets/icons/lock.webp';
+import iconSearch from './assets/icons/search.webp';
 
 // ==========================================
 // CONFIGURAÇÃO DA API (Backend Unraid)
@@ -3551,12 +3558,8 @@ const VaultDial = ({ ratio }) => {
   );
 };
 
-// Two-tone icons drawn for the dock. `body` is the main shape, `detail` sits on top of it.
+// Two-tone icons of the quick actions and the empty card list. `body` is the main shape, `detail` sits on top of it.
 const DOCK_ICONS = {
-  dashboard: {
-    body: <path d="M3.8 11.2a2.6 2.6 0 0 1 .95-2l5.6-4.6a2.6 2.6 0 0 1 3.3 0l5.6 4.6a2.6 2.6 0 0 1 .95 2v6.5a2.8 2.8 0 0 1-2.8 2.8H6.6a2.8 2.8 0 0 1-2.8-2.8z" />,
-    detail: <path d="M9.5 20.2v-3.7a2.5 2.5 0 0 1 5 0v3.7" />,
-  },
   passwords: {
     body: <path d="M14.9 2.9a6.2 6.2 0 0 0-5.9 8.1l-5.3 5.3a2 2 0 0 0-.6 1.4v2.2c0 .7.5 1.2 1.2 1.2h2.4c.6 0 1.1-.5 1.1-1.1v-1.2h1.2c.6 0 1.1-.5 1.1-1.1v-1.2h.6c.4 0 .8-.2 1.1-.5l1.1-1.1a6.2 6.2 0 1 0 2-12z" />,
     detail: <path d="M16.3 7.7h.01" strokeWidth="3" />,
@@ -3565,13 +3568,9 @@ const DOCK_ICONS = {
     body: <rect x="2.6" y="4.8" width="18.8" height="14.4" rx="3.6" />,
     detail: <path d="M2.8 9.9h18.4M6.6 14.9h3.6" />,
   },
-  generator: {
-    body: <rect x="3.6" y="3.6" width="16.8" height="16.8" rx="5" />,
-    detail: <path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" strokeWidth="2.6" />,
-  },
 };
 
-const DockIcon = ({ name, active, size = 25 }) => {
+const DockIcon = ({ name, size = 25 }) => {
   const icon = DOCK_ICONS[name];
   const gradientId = useId();
   return (
@@ -3582,20 +3581,23 @@ const DockIcon = ({ name, active, size = 25 }) => {
           <stop offset="1" style={{ stopColor: 'var(--hero-to)' }} />
         </linearGradient>
       </defs>
-      <g fill={active ? `url(#${gradientId})` : 'currentColor'} fillOpacity={active ? 1 : 0.2} stroke={active ? `url(#${gradientId})` : 'currentColor'}>{icon.body}</g>
-      <g stroke={active ? 'var(--on-primary)' : 'currentColor'}>{icon.detail}</g>
+      <g fill={`url(#${gradientId})`} stroke={`url(#${gradientId})`}>{icon.body}</g>
+      <g stroke="var(--on-primary)">{icon.detail}</g>
     </svg>
   );
 };
+
+// Realistic 3D icons of the top, bottom and side bars (Microsoft Fluent Emoji, MIT).
+const BAR_ICONS = { dashboard: iconHome, passwords: iconKey, cards: iconCard, generator: iconDie, settings: iconGear, lock: iconLock, search: iconSearch };
+const BarIcon = ({ name, size = 28, dim = false }) => (
+  <img src={BAR_ICONS[name]} width={size} height={size} alt="" draggable={false} className={`pv-bar-icon max-w-none shrink-0 ${dim ? 'is-dim' : ''} ${name === 'cards' ? 'is-wide' : ''}`} />
+);
 
 const SearchBox = ({ value, onChange, placeholder, className = '' }) => {
   const inputRef = useRef(null);
   return (
     <label className={`pv-field flex h-[54px] cursor-text items-center gap-3 rounded-[20px] pl-4 pr-1.5 ${className}`}>
-      <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="pv-field-icon shrink-0">
-        <circle cx="10.6" cy="10.6" r="6.9" fill="currentColor" fillOpacity="0.2" />
-        <path d="m16 16 4.6 4.6" strokeWidth="2.6" />
-      </svg>
+      <BarIcon name="search" size={25} />
       <input
         ref={inputRef}
         value={value}
@@ -3786,7 +3788,7 @@ const Dashboard = () => {
           return (
             <button key={action.kind} type="button" onClick={() => setQuickCreate(action.kind)} className="pv-panel pv-press flex h-[76px] min-w-0 items-center gap-2.5 rounded-[24px] px-2 text-left min-[380px]:px-2.5 sm:gap-3.5 sm:px-3.5">
               <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px] min-[380px]:h-12 min-[380px]:w-12 bg-[color-mix(in_srgb,var(--primary)_16%,transparent)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--primary)_28%,transparent)]">
-                <DockIcon name={action.icon} active size={27} />
+                <DockIcon name={action.icon} size={27} />
                 <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--text)] text-[var(--bg)]"><Plus size={13} strokeWidth={3.2} /></span>
               </span>
               <span className="min-w-0">
@@ -4378,7 +4380,7 @@ const CardManager = () => {
             <p className="py-10 text-center text-[var(--text-muted)]">{t('noData')}</p>
           ) : (
             <button type="button" onClick={() => handleOpenModal()} className="flex aspect-[1.586] w-full max-w-md flex-col items-center justify-center gap-3 rounded-[22px] border-2 border-dashed border-[color-mix(in_srgb,var(--text)_22%,transparent)] px-6 text-center transition-colors hover:border-[var(--primary)]">
-              <DockIcon name="cards" active size={44} />
+              <DockIcon name="cards" size={44} />
               <span className="text-[var(--text-muted)]">{t('cardsEmpty')}</span>
               <span className="font-bold text-[var(--text)]">{t('addCard')}</span>
             </button>
@@ -5681,11 +5683,11 @@ const MainLayout = () => {
   const [addOpen, setAddOpen] = useState(false);
 
   const navItems = [
-    { id: 'dashboard', icon: House, label: t('dashboard') },
-    { id: 'passwords', icon: Key, label: t('passwords') },
-    { id: 'cards', icon: CreditCard, label: t('cards') },
-    { id: 'generator', icon: Hash, label: t('generator') },
-    { id: 'settings', icon: Settings, label: t('settings') },
+    { id: 'dashboard', label: t('dashboard') },
+    { id: 'passwords', label: t('passwords') },
+    { id: 'cards', label: t('cards') },
+    { id: 'generator', label: t('generator') },
+    { id: 'settings', label: t('settings') },
   ];
   // Mobile dock: five equal slots, with the add button in the middle one.
   const dockItems = navItems.filter((item) => item.id !== 'settings');
@@ -5764,14 +5766,14 @@ const MainLayout = () => {
         <nav className="flex-1 px-4 space-y-1 mt-4">
           {navItems.map(item => (
             <button key={item.id} onClick={() => setActiveTab(item.id)} className={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all ${activeTab === item.id ? 'bg-[var(--surface-hover)] text-[var(--text)]' : 'text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'}`}>
-              <item.icon size={20} />
+              <BarIcon name={item.id} size={26} dim={activeTab !== item.id} />
               <span className="font-medium">{item.label}</span>
             </button>
           ))}
         </nav>
         <div className="p-4 border-t border-[var(--border)]">
           <button onClick={handleLock} className="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-[var(--text-muted)] hover:bg-[var(--danger)]/10 hover:text-[var(--danger)] transition-all">
-            <LogOut size={20} />
+            <BarIcon name="lock" size={26} dim />
             <span className="font-medium">{t('logout')}</span>
           </button>
         </div>
@@ -5785,8 +5787,8 @@ const MainLayout = () => {
           {activeTab === 'passwords' ? (
             <h1 className="flex min-w-0 flex-1 items-baseline gap-2 font-display text-[22px] font-extrabold tracking-tight text-[var(--text)]"><span className="truncate">{t('passwords')}</span> <span className="font-sans text-[15px] font-medium tabular-nums tracking-normal text-[var(--text-muted)]">{passwordCount}</span></h1>
           ) : <span className="flex-1 font-display text-xl font-extrabold text-[var(--text)]">PassVault</span>}
-          <button type="button" onClick={() => setActiveTab('settings')} aria-label={t('settings')} aria-current={activeTab === 'settings' ? 'page' : undefined} className={`${ICON_BUTTON} ${activeTab === 'settings' ? '!text-[var(--primary)]' : ''}`}><Settings size={22} /></button>
-          <button type="button" onClick={handleLock} aria-label={t('logout')} className={ICON_BUTTON}><Lock size={22} /></button>
+          <button type="button" onClick={() => setActiveTab('settings')} aria-label={t('settings')} aria-current={activeTab === 'settings' ? 'page' : undefined} className={`${ICON_BUTTON} ${activeTab === 'settings' ? 'bg-[var(--surface-hover)]' : ''}`}><BarIcon name="settings" size={29} /></button>
+          <button type="button" onClick={handleLock} aria-label={t('logout')} className={ICON_BUTTON}><BarIcon name="lock" size={29} /></button>
         </header>
 
         <div className="md:hidden px-4 pt-1">
@@ -5818,7 +5820,7 @@ const MainLayout = () => {
                   </button>
                 )}
                 <button type="button" onClick={() => setActiveTab(item.id)} aria-current={activeTab === item.id ? 'page' : undefined} className={`relative flex h-12 min-w-0 flex-col items-center justify-center gap-px whitespace-nowrap rounded-[20px] transition-colors duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)] ${activeTab === item.id ? 'text-[color-mix(in_srgb,var(--primary)_68%,var(--text))]' : 'text-[var(--text-muted)]'}`}>
-                  <DockIcon name={item.id} active={activeTab === item.id} size={23} />
+                  <BarIcon name={item.id} size={28} dim={activeTab !== item.id} />
                   <span className="text-[11.5px] font-semibold tracking-tight">{item.label}</span>
                 </button>
               </React.Fragment>

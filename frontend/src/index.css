@@ -69,6 +69,12 @@ body {
   .pv-dock-indicator, .pv-dock-add { transition: none; }
 }
 
+/* Realistic icons of the bars; the ones not in use step back a little. */
+.pv-bar-icon { filter: drop-shadow(0 1.5px 2px rgb(0 0 0 / 0.28)); transition: opacity 200ms ease; }
+.pv-bar-icon.is-dim { opacity: 0.8; }
+/* The card is wide and low, so it needs more size to weigh the same as the others. */
+.pv-bar-icon.is-wide { transform: translateY(-12%) scale(1.26); }
+
 /* Raised glass surfaces, matching the dock. */
 .pv-panel {
   background: linear-gradient(180deg, color-mix(in srgb, var(--surface-hover) 78%, var(--surface)), var(--surface));
@@ -99,9 +105,6 @@ body {
     inset 0 0 0 1px color-mix(in srgb, var(--text) 13%, transparent);
   transition: box-shadow 200ms ease-out;
 }
-
-.pv-field-icon { color: var(--text-muted); transition: color 200ms ease-out; }
-.pv-field:focus-within .pv-field-icon { color: var(--primary); }
 
 .pv-field:focus-within {
   box-shadow:
