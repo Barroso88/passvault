@@ -133,6 +133,12 @@ const TRANSLATIONS = {
     cardHolder: 'Nome do Titular',
     expiry: 'Validade (MM/AA)',
     cvv: 'CVV',
+    cardLabel: 'Nome do cartão',
+    expiryShort: 'Validade',
+    cardSecurity: 'Validade e segurança',
+    cardColor: 'Cor do cartão',
+    cardFlipHint: 'Toca no cartão para ver o CVV',
+    cardsEmpty: 'Ainda não tens cartões guardados',
     pin: 'PIN / Código Secreto',
     theme: 'Tema Visual',
     language: 'Idioma',
@@ -280,6 +286,12 @@ const TRANSLATIONS = {
     cardHolder: 'Cardholder Name',
     expiry: 'Expiry (MM/YY)',
     cvv: 'CVV',
+    cardLabel: 'Card name',
+    expiryShort: 'Expiry',
+    cardSecurity: 'Expiry and security',
+    cardColor: 'Card colour',
+    cardFlipHint: 'Tap the card to see the CVV',
+    cardsEmpty: 'You have no cards saved yet',
     pin: 'PIN / Secret Code',
     theme: 'Visual Theme',
     language: 'Language',
@@ -427,6 +439,12 @@ const TRANSLATIONS = {
     cardHolder: 'Titular de la Tarjeta',
     expiry: 'Caducidad (MM/AA)',
     cvv: 'CVV',
+    cardLabel: 'Nombre de la tarjeta',
+    expiryShort: 'Caducidad',
+    cardSecurity: 'Caducidad y seguridad',
+    cardColor: 'Color de la tarjeta',
+    cardFlipHint: 'Toca la tarjeta para ver el CVV',
+    cardsEmpty: 'Aún no tienes tarjetas guardadas',
     pin: 'PIN / Código Secreto',
     theme: 'Tema Visual',
     language: 'Idioma',
@@ -1725,11 +1743,12 @@ const generateRandomPassword = (length = 18) => {
 const STRENGTH_LABELS = { weak: 'Fraca', medium: 'Média', strong: 'Forte' };
 
 const getCardType = (number) => {
-  const clean = number.replace(/\D/g, '');
+  const clean = String(number || '').replace(/\D/g, '');
   if (clean.startsWith('4')) return 'Visa';
-  if (/^5[1-5]/.test(clean)) return 'Mastercard';
+  if (/^5[1-5]/.test(clean) || /^2(22[1-9]|2[3-9]|[3-6]|7[01]|720)/.test(clean)) return 'Mastercard';
   if (/^3[47]/.test(clean)) return 'Amex';
-  return 'Card';
+  if (/^(50|5[6-9]|6)/.test(clean)) return 'Maestro';
+  return '';
 };
 
 const formatCardNumber = (number) => {
@@ -1944,6 +1963,17 @@ const FormField = ({ label, action, children }) => (
 const FORM_INPUT = 'mt-0.5 block w-full min-w-0 bg-transparent text-base font-medium text-[var(--text)] outline-none placeholder:font-normal placeholder:text-[var(--text-muted)]';
 const FORM_GROUP = 'pv-well divide-y divide-[color-mix(in_srgb,var(--text)_9%,transparent)] overflow-hidden rounded-[22px]';
 
+const FormFooter = ({ onCancel, onDelete }) => {
+  const { t } = useContext(AppContext);
+  return (
+    <div className="sticky bottom-0 z-10 -mx-3 !-mb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] flex gap-2.5 bg-[var(--surface)] px-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-3 shadow-[0_-1px_0_color-mix(in_srgb,var(--text)_9%,transparent)]">
+      {onDelete && <button type="button" onClick={onDelete} aria-label={t('delete')} title={t('delete')} className="pv-key flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl text-[var(--danger)]"><Trash size={20} /></button>}
+      <button type="button" onClick={onCancel} className="pv-key h-[52px] flex-1 rounded-2xl font-semibold text-[var(--text)]">{t('cancel')}</button>
+      <Button type="submit" className="h-[52px] flex-[1.4]">{t('save')}</Button>
+    </div>
+  );
+};
+
 // One form for creating and editing a password, wherever it is opened from.
 const PasswordForm = ({ form, setForm, onSubmit, onCancel, onDelete }) => {
   const { categories, t, showToast } = useContext(AppContext);
@@ -2065,11 +2095,7 @@ const PasswordForm = ({ form, setForm, onSubmit, onCancel, onDelete }) => {
 
       <CustomFieldsEditor fields={form.customFields} onChange={(customFields) => set({ customFields })} />
 
-      <div className="sticky bottom-0 z-10 -mx-3 !-mb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] flex gap-2.5 bg-[var(--surface)] px-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-3 shadow-[0_-1px_0_color-mix(in_srgb,var(--text)_9%,transparent)]">
-        {onDelete && <button type="button" onClick={onDelete} aria-label={t('delete')} title={t('delete')} className="pv-key flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl text-[var(--danger)]"><Trash size={20} /></button>}
-        <button type="button" onClick={onCancel} className="pv-key h-[52px] flex-1 rounded-2xl font-semibold text-[var(--text)]">{t('cancel')}</button>
-        <Button type="submit" className="h-[52px] flex-[1.4]">{t('save')}</Button>
-      </div>
+      <FormFooter onCancel={onCancel} onDelete={onDelete} />
     </form>
   );
 };
@@ -2357,32 +2383,112 @@ const PasswordDetail = ({ item, onEdit, onDelete, closeSpace = false }) => {
   );
 };
 
-const VisualCard = ({ card, onClick }) => {
-  const content = (
-    <>
-      <svg aria-hidden="true" viewBox="0 0 230 230" className="absolute -bottom-20 -right-12 h-60 w-60 text-white/10">
-        <path d="M65 110V78a50 50 0 0 1 100 0v32" fill="none" stroke="currentColor" strokeWidth="24" />
-        <rect x="38" y="112" width="154" height="118" rx="20" fill="currentColor" />
+// `id` is what gets stored on the card. It keeps the class names of earlier versions so older installs still colour it.
+const CARD_FINISHES = [
+  { id: 'from-blue-600 to-blue-900', name: 'Azul', from: '#2f6bff', to: '#142a78' },
+  { id: 'from-gray-700 to-blue-900', name: 'Noite', from: '#3d5a80', to: '#0c1b33' },
+  { id: 'from-gray-700 to-black', name: 'Grafite', from: '#4b515c', to: '#0b0c10' },
+  { id: 'from-orange-500 to-black', name: 'Bronze', from: '#a9793c', to: '#2b1a0c' },
+  { id: 'from-orange-500 to-red-600', name: 'Laranja', from: '#f0702a', to: '#a3260f' },
+  { id: 'from-orange-500 to-rose-900', name: 'Vermelho', from: '#dc2d2d', to: '#6b0b1a' },
+  { id: 'from-rose-500 to-rose-900', name: 'Rosa', from: '#e23d72', to: '#7a1038' },
+  { id: 'from-purple-600 to-purple-900', name: 'Roxo', from: '#8b3ff0', to: '#3a1075' },
+  { id: 'from-emerald-500 to-blue-900', name: 'Turquesa', from: '#128c94', to: '#0a3350' },
+  { id: 'from-emerald-500 to-emerald-900', name: 'Verde', from: '#159a62', to: '#07402d' },
+];
+
+const getCardFinish = (id) => CARD_FINISHES.find((finish) => finish.id === id) || CARD_FINISHES[0];
+
+const cardFinishStyle = (finish) => ({
+  background: `radial-gradient(110% 95% at 8% 0%, rgb(255 255 255 / 0.26), transparent 55%), linear-gradient(118deg, transparent 40%, rgb(255 255 255 / 0.1) 50%, transparent 60%), linear-gradient(145deg, ${finish.from}, ${finish.to})`,
+});
+
+// Suggested finish for a new card, from the bank's name.
+const BANK_FINISHES = [
+  [/millennium|bcp/i, 'from-rose-500 to-rose-900'],
+  [/santander/i, 'from-orange-500 to-rose-900'],
+  [/revolut|curve|black/i, 'from-gray-700 to-black'],
+  [/novo ?banco|agr[ií]cola|wise/i, 'from-emerald-500 to-emerald-900'],
+  [/moey|n26/i, 'from-emerald-500 to-blue-900'],
+  [/bpi|\bing\b/i, 'from-orange-500 to-red-600'],
+  [/montepio|gold/i, 'from-orange-500 to-black'],
+  [/nubank/i, 'from-purple-600 to-purple-900'],
+  [/caixa|cgd|activo/i, 'from-blue-600 to-blue-900'],
+];
+
+const maskedCardNumber = (number) => {
+  const digits = String(number || '').replace(/\D/g, '');
+  if (!digits) return '•••• •••• •••• ••••';
+  const masked = digits.replace(/\d(?=\d{4})/g, '•');
+  // Amex numbers have 15 digits, printed as 4-6-5.
+  return digits.length === 15 ? masked.replace(/^(.{4})(.{6})/, '$1 $2 ') : masked.replace(/(.{4})(?=.)/g, '$1 ');
+};
+
+const CardNetwork = ({ type }) => {
+  if (type === 'Visa') return <span className="font-display text-[8cqw] font-black italic leading-none tracking-[-0.06em]">VISA</span>;
+  if (type === 'Amex') return <span className="rounded-[1cqw] bg-white/95 px-[1.8cqw] py-[1.2cqw] font-display text-[4.4cqw] font-black leading-none text-[#1767b1]">AMEX</span>;
+  if (type === 'Mastercard' || type === 'Maestro') {
+    const [left, right, middle] = type === 'Maestro' ? ['#0f9bd8', '#e3202b', '#6c6bbd'] : ['#e3202b', '#f59d1c', '#ff5f1f'];
+    return (
+      <svg viewBox="0 0 48 30" className="h-[9.6cqw] w-auto" role="img" aria-label={type}>
+        <circle cx="15" cy="15" r="14" fill={left} />
+        <circle cx="33" cy="15" r="14" fill={right} />
+        <path d="M24 4.3a14 14 0 0 1 0 21.4 14 14 0 0 1 0-21.4z" fill={middle} />
       </svg>
-      <span className="relative flex h-full flex-col justify-between">
-        <span className="flex items-start justify-between gap-3">
-          <span className="min-w-0 truncate font-display text-lg font-bold">{card.name || 'My Card'}</span>
-          <span className="font-display text-lg font-extrabold">{getCardType(card.number || '')}</span>
+    );
+  }
+  return null;
+};
+
+const VisualCard = ({ card, onClick, flipped = false, plain = false, label }) => {
+  const style = cardFinishStyle(getCardFinish(card.color));
+  const Root = onClick ? 'button' : 'div';
+  return (
+    <Root {...(onClick ? { type: 'button', onClick, 'aria-label': label } : {})} className="pv-card block w-full text-left text-white">
+      <span className={`pv-card-inner ${flipped ? 'is-flipped' : ''}`}>
+        <span className="pv-card-face" style={style} aria-hidden={flipped}>
+          <svg aria-hidden="true" viewBox="0 0 200 200" className="absolute -bottom-[38%] -right-[16%] h-[135%] text-white/[0.09]" fill="none" stroke="currentColor">
+            {[34, 48, 62, 76, 90].map((radius) => <circle key={radius} cx="100" cy="100" r={radius} strokeWidth="1" />)}
+            <circle cx="100" cy="100" r="97" strokeWidth="5" strokeDasharray="1.6 8.56" />
+          </svg>
+          <span className="relative flex h-full flex-col justify-between p-[6.2cqw]">
+            <span className="flex items-start justify-between gap-3">
+              <span className="min-w-0 truncate font-display text-[5.6cqw] font-extrabold leading-tight">{card.name || 'O teu cartão'}</span>
+              {!plain && (
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[7.4cqw] w-[7.4cqw] shrink-0 text-white/85" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <path d="M6 9.2a6 6 0 0 1 0 5.6M10 6.8a10.5 10.5 0 0 1 0 10.4M14 4.4a15.5 15.5 0 0 1 0 15.2" />
+                </svg>
+              )}
+            </span>
+            <svg aria-hidden="true" viewBox="0 0 46 34" className="h-[9.8cqw] w-[13.2cqw]">
+              <defs><linearGradient id="pv-chip" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fbe7ab" /><stop offset="0.5" stopColor="#d9ae55" /><stop offset="1" stopColor="#a87a2a" /></linearGradient></defs>
+              <rect x="0.5" y="0.5" width="45" height="33" rx="7" fill="url(#pv-chip)" stroke="#8a6320" strokeOpacity="0.5" />
+              <path d="M0 11.5h14M0 22.5h14M32 11.5h14M32 22.5h14M14 4.5v25M32 4.5v25M14 4.5C14 2 16 .8 18 .8M32 4.5C32 2 30 .8 28 .8M14 29.5c0 2.500 2 3.700 4 3.700M32 29.500c0 2.500-2 3.700-4 3.700" fill="none" stroke="#6f4d14" strokeOpacity="0.6" strokeWidth="1.1" />
+            </svg>
+            <span className="block whitespace-nowrap font-mono text-[6.3cqw] font-semibold tracking-[0.02em] [text-shadow:0_1px_1px_rgb(0_0_0/0.35)]">{maskedCardNumber(card.number)}</span>
+            <span className="flex min-h-[9.6cqw] items-end justify-between gap-3">
+              <span className="flex min-w-0 items-end gap-[5cqw] text-[3.9cqw] font-semibold leading-tight">
+                <span className="truncate">{card.holder || 'NOME DO TITULAR'}</span>
+                <span className="shrink-0 font-mono">{card.expiry || 'MM/AA'}</span>
+              </span>
+              <span className="shrink-0"><CardNetwork type={getCardType(card.number)} /></span>
+            </span>
+          </span>
         </span>
-        <span className="block whitespace-nowrap font-mono text-[21px] font-semibold tracking-wide">
-          {card.number ? formatCardNumber(card.number).replace(/\d(?=\d{4})/g, '•').replace(/\d(?=.*\d{4}$)/g, '•') : '•••• •••• •••• ••••'}
-        </span>
-        <span className="flex justify-between gap-3 text-sm font-medium text-white/90">
-          <span className="truncate">{card.holder || 'NAME'}</span>
-          <span>{card.expiry || 'MM/YY'}</span>
+        <span className="pv-card-face pv-card-back" style={style} aria-hidden={!flipped}>
+          <span className="absolute inset-x-0 top-[13%] h-[21%] bg-black/80" />
+          <span className="absolute inset-x-[6.2cqw] top-[45%] flex h-[17%] items-stretch">
+            <span className="flex-1 rounded-l-[1.2cqw] bg-[repeating-linear-gradient(0deg,#f4f1ea_0_1.300cqw,#dfd9cc_1.300cqw_1.700cqw)]" />
+            <span className="flex min-w-[17cqw] items-center justify-center rounded-r-[1.2cqw] bg-white px-[2.4cqw] font-mono text-[5.6cqw] font-bold text-[#15181d]">{flipped ? (card.cvv || '•••') : '•••'}</span>
+          </span>
+          <span className="absolute inset-x-[6.2cqw] bottom-[6.2cqw] flex items-end justify-between text-[3.9cqw] font-semibold">
+            <span>Código de segurança (CVV)</span>
+            <CardNetwork type={getCardType(card.number)} />
+          </span>
         </span>
       </span>
-    </>
+    </Root>
   );
-  const className = `relative block h-52 w-full overflow-hidden rounded-3xl bg-gradient-to-br p-6 text-left text-white ${card.color}`;
-  return onClick
-    ? <button type="button" onClick={onClick} className={className}>{content}</button>
-    : <div className={className}>{content}</div>;
 };
 
 // ==========================================
@@ -3877,23 +3983,105 @@ const PasswordManager = () => {
   );
 };
 
+const EMPTY_CARD = { name: '', number: '', holder: '', expiry: '', cvv: '', pin: '', color: CARD_FINISHES[0].id };
+
+const formatExpiry = (value) => {
+  const digits = value.replace(/\D/g, '').replace(/^(\d{2})20(\d{2})$/, '$1$2').slice(0, 4);
+  return digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+};
+
+// One form for creating and editing a card, wherever it is opened from.
+const CardForm = ({ form, setForm, onSubmit, onCancel, onDelete }) => {
+  const { t } = useContext(AppContext);
+  const [revealed, setRevealed] = useState(false);
+  const [cvvFocused, setCvvFocused] = useState(false);
+  const finishChosen = useRef(!!form.id);
+  const set = (patch) => setForm((current) => ({ ...current, ...patch }));
+
+  const setName = (name) => {
+    const suggestion = finishChosen.current ? null : BANK_FINISHES.find(([pattern]) => pattern.test(name));
+    set(suggestion ? { name, color: suggestion[1] } : { name });
+  };
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-4">
+      <VisualCard card={revealed ? form : { ...form, cvv: '•'.repeat((form.cvv || '').length) }} flipped={cvvFocused} plain />
+
+      <div className={FORM_GROUP}>
+        <FormField label={t('cardLabel')}>
+          <input className={FORM_INPUT} value={form.name || ''} onChange={(e) => setName(e.target.value)} placeholder="ex.: Millennium débito" autoComplete="off" required />
+        </FormField>
+        <FormField label={t('cardNumber')}>
+          <input className={`${FORM_INPUT} font-mono`} value={formatCardNumber(form.number || '')} onChange={(e) => set({ number: e.target.value.replace(/\D/g, '') })} placeholder="0000 0000 0000 0000" inputMode="numeric" autoComplete="off" maxLength={19} required />
+        </FormField>
+        <FormField label={t('cardHolder')}>
+          <input className={FORM_INPUT} value={form.holder || ''} onChange={(e) => set({ holder: e.target.value.toUpperCase() })} autoCapitalize="characters" autoComplete="off" />
+        </FormField>
+      </div>
+
+      <section>
+        <div className="mb-2 flex items-center justify-between gap-3 pl-1">
+          <h3 className="text-[15px] font-semibold text-[var(--text)]">{t('cardSecurity')}</h3>
+          <button type="button" onClick={() => setRevealed((value) => !value)} aria-pressed={revealed} className="pv-key flex h-11 items-center gap-1.5 rounded-[14px] px-3.5 text-sm font-semibold text-[var(--text)]">
+            {revealed ? <EyeOff size={17} /> : <Eye size={17} />} {revealed ? t('hide') : t('show')}
+          </button>
+        </div>
+        <div className="pv-well grid grid-cols-3 divide-x divide-[color-mix(in_srgb,var(--text)_9%,transparent)] overflow-hidden rounded-[22px]">
+          <FormField label={t('expiryShort')}>
+            <input className={`${FORM_INPUT} font-mono`} value={form.expiry || ''} onChange={(e) => set({ expiry: formatExpiry(e.target.value) })} placeholder="MM/AA" inputMode="numeric" autoComplete="off" />
+          </FormField>
+          <FormField label="CVV">
+            <input className={`${FORM_INPUT} font-mono`} type={revealed ? 'text' : 'password'} value={form.cvv || ''} onFocus={() => setCvvFocused(true)} onBlur={() => setCvvFocused(false)} onChange={(e) => set({ cvv: e.target.value.replace(/\D/g, '') })} inputMode="numeric" autoComplete="off" maxLength={4} />
+          </FormField>
+          <FormField label="PIN">
+            <input className={`${FORM_INPUT} font-mono`} type={revealed ? 'text' : 'password'} value={form.pin || ''} onChange={(e) => set({ pin: e.target.value.replace(/\D/g, '') })} inputMode="numeric" autoComplete="off" maxLength={6} />
+          </FormField>
+        </div>
+      </section>
+
+      <fieldset>
+        <legend className="mb-2.5 pl-1 text-[15px] font-semibold text-[var(--text)]">{t('cardColor')}</legend>
+        <div className="grid grid-cols-5 gap-2.5">
+          {CARD_FINISHES.map((finish) => {
+            const selected = getCardFinish(form.color).id === finish.id;
+            return (
+              <label key={finish.id} className="relative cursor-pointer" title={finish.name}>
+                <input type="radio" name="card-finish" checked={selected} onChange={() => { finishChosen.current = true; set({ color: finish.id }); }} className="peer sr-only" aria-label={finish.name} />
+                <span className={`flex aspect-[1.5] items-center justify-center rounded-[13px] text-white peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--primary)] ${selected ? 'outline outline-2 outline-offset-2 outline-[var(--text)]' : ''}`} style={cardFinishStyle(finish)}>
+                  {selected && <Check size={20} strokeWidth={3} />}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      <FormFooter onCancel={onCancel} onDelete={onDelete} />
+    </form>
+  );
+};
+
 const CardManager = () => {
   const { cards, setCards, t, globalSearch, registerScreenBackHandler } = useContext(AppContext);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [detailCard, setDetailCard] = useState(null);
+  const [flipped, setFlipped] = useState(false);
+
+  useEffect(() => {
+    if (!flipped) return undefined;
+    const timer = setTimeout(() => setFlipped(false), 8000);
+    return () => clearTimeout(timer);
+  }, [flipped]);
+
+  const openDetail = (card) => { setFlipped(false); setDetailCard(card); };
   const globalTerms = useMemo(() => splitSearchTerms(globalSearch), [globalSearch]);
 
-  const [form, setForm] = useState({ name: '', number: '', holder: '', expiry: '', cvv: '', pin: '', color: 'from-blue-600 to-blue-900' });
-
-  const CARD_COLORS = [
-    'from-blue-600 to-blue-900', 'from-gray-700 to-black', 'from-emerald-500 to-emerald-900',
-    'from-rose-500 to-rose-900', 'from-purple-600 to-purple-900', 'from-orange-500 to-red-600'
-  ];
+  const [form, setForm] = useState(EMPTY_CARD);
 
   const handleOpenModal = (item = null) => {
     if (item) { setEditingItem(item); setForm(item); }
-    else { setEditingItem(null); setForm({ name: '', number: '', holder: '', expiry: '', cvv: '', pin: '', color: CARD_COLORS[0] }); }
+    else { setEditingItem(null); setForm(EMPTY_CARD); }
     setIsModalOpen(true);
   };
 
@@ -3927,85 +4115,69 @@ const CardManager = () => {
   }), [registerScreenBackHandler, isModalOpen, detailCard]);
 
   return (
-    <div className="space-y-4 animate-in fade-in h-full flex flex-col">
-      <div className="flex justify-between items-center mb-4">
-        <h1 className="font-display text-[26px] font-extrabold tracking-tight text-[var(--text)] sm:text-3xl">{t('cards')}</h1>
-        <Button onClick={() => handleOpenModal()} icon={Plus}>{t('addCard')}</Button>
+    <div className="mx-auto flex h-full max-w-6xl flex-col animate-in fade-in">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="truncate font-display text-[28px] font-extrabold leading-tight tracking-tight text-[var(--text)] sm:text-3xl">{t('cards')}</h1>
+          <p className="text-sm text-[var(--text-muted)]">{activeCards.length} {activeCards.length === 1 ? t('addCard').split(' ')[1].toLowerCase() : t('cards').toLowerCase()}</p>
+        </div>
+        <Button onClick={() => handleOpenModal()} icon={Plus} className="h-12 shrink-0 !rounded-[17px]">{t('addCard')}</Button>
       </div>
 
-      <div className="flex-1 overflow-y-auto pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] md:pb-20">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] md:pb-20">
         {filteredCards.length === 0 ? (
-          <div className="text-center text-[var(--text-muted)] py-10">{t('noData')}</div>
+          activeCards.length > 0 ? (
+            <p className="py-10 text-center text-[var(--text-muted)]">{t('noData')}</p>
+          ) : (
+            <button type="button" onClick={() => handleOpenModal()} className="flex aspect-[1.586] w-full max-w-md flex-col items-center justify-center gap-3 rounded-[22px] border-2 border-dashed border-[color-mix(in_srgb,var(--text)_22%,transparent)] px-6 text-center transition-colors hover:border-[var(--primary)]">
+              <DockIcon name="cards" active size={44} />
+              <span className="text-[var(--text-muted)]">{t('cardsEmpty')}</span>
+              <span className="font-bold text-[var(--text)]">{t('addCard')}</span>
+            </button>
+          )
         ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {filteredCards.map(card => <VisualCard key={card.id} card={card} onClick={() => setDetailCard(card)} />)}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-5 xl:grid-cols-3">
+            {filteredCards.map((card) => <VisualCard key={card.id} card={card} onClick={() => openDetail(card)} />)}
           </div>
         )}
       </div>
 
-      <Modal isOpen={!!detailCard} onClose={() => setDetailCard(null)} title={detailCard?.name || t('cards')}>
+      <Modal hero isOpen={!!detailCard} onClose={() => setDetailCard(null)} title={detailCard?.name || t('cards')}>
         {detailCard && (
           <div className="space-y-4">
-            <VisualCard card={detailCard} />
-
             <div>
+              <VisualCard card={detailCard} plain flipped={flipped} onClick={() => setFlipped((value) => !value)} label={`${detailCard.name}. ${t('cardFlipHint')}`} />
+              <p className="mt-3 flex items-center justify-center gap-1.5 text-sm text-[var(--text-muted)]"><RefreshCw size={14} /> {t('cardFlipHint')}</p>
+            </div>
+
+            <div className="pv-well divide-y divide-[color-mix(in_srgb,var(--text)_9%,transparent)] rounded-[22px] px-4 [&>*]:border-b-0">
               {[
-                { label: t('cardNumber'), value: detailCard.number ? formatCardNumber(detailCard.number) : '', mask: '•••• •••• •••• ••••' },
+                { label: t('cardNumber'), value: detailCard.number ? formatCardNumber(detailCard.number) : '', mask: maskedCardNumber(detailCard.number) },
                 { label: t('cvv'), value: detailCard.cvv, mask: '•••' },
                 { label: t('pin'), value: detailCard.pin, mask: '••••' },
               ].map((field) => (
                 <DetailField key={field.label} label={field.label}>
                   {field.value
-                    ? <SecretText text={field.value} mask={field.mask} containerClassName="-my-1" textClassName="min-w-0 flex-1 text-lg font-semibold" toggleClassName="flex h-11 w-11 items-center justify-center" copyClassName="-mr-2.5 flex h-11 w-11 items-center justify-center" />
+                    ? <SecretText text={field.value} mask={field.mask} containerClassName="-my-1" textClassName="min-w-0 flex-1 !tracking-normal text-[17px] font-semibold" toggleClassName="flex h-11 w-10 items-center justify-center" copyClassName="-mr-2.5 flex h-11 w-11 items-center justify-center" />
                     : '—'}
                 </DetailField>
               ))}
+              <div className="grid grid-cols-[1.7fr_1fr] gap-3 [&>*]:border-b-0">
+                <DetailField label={t('cardHolder')}>{detailCard.holder || '—'}</DetailField>
+                <DetailField label={t('expiryShort')}>{detailCard.expiry || '—'}</DetailField>
+              </div>
             </div>
 
             <div className="flex gap-2.5">
-              <Button type="button" variant="secondary" icon={Edit} onClick={() => { const card = detailCard; setDetailCard(null); handleOpenModal(card); }} className="h-12 flex-1">{t('edit')}</Button>
-              <Button type="button" variant="danger" icon={Trash} onClick={() => { const { id } = detailCard; setDetailCard(null); handleDelete(id); }} className="h-12 flex-1">{t('delete')}</Button>
+              <button type="button" onClick={() => { const card = detailCard; setDetailCard(null); handleOpenModal(card); }} className="pv-key flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl font-semibold text-[var(--text)]"><Edit size={18} /> {t('edit')}</button>
+              <button type="button" onClick={() => { const { id } = detailCard; setDetailCard(null); handleDelete(id); }} className="pv-key flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl font-semibold text-[var(--danger)]"><Trash size={18} /> {t('delete')}</button>
             </div>
           </div>
         )}
       </Modal>
 
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingItem ? t('edit') : t('addCard')}>
-        <div className="mb-6"><VisualCard card={form} /></div>
-        <form onSubmit={handleSave} className="space-y-4">
-          <Input label={t('serviceName')} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. Personal Visa" required />
-          <Input label={t('cardNumber')} value={formatCardNumber(form.number)} onChange={e => setForm({ ...form, number: e.target.value.replace(/\D/g, '') })} maxLength={19} required />
-          <Input label={t('cardHolder')} value={form.holder} onChange={e => setForm({ ...form, holder: e.target.value.toUpperCase() })} />
-
-          <div className="grid grid-cols-3 items-end gap-3">
-            <Input label={t('expiry')} value={form.expiry} onChange={e => setForm({ ...form, expiry: e.target.value })} placeholder="MM/YY" />
-            <Input label={t('cvv')} type="password" value={form.cvv} onChange={e => setForm({ ...form, cvv: e.target.value.replace(/\D/g, '') })} maxLength={4} />
-            <Input label={t('pin')} type="password" value={form.pin} onChange={e => setForm({ ...form, pin: e.target.value.replace(/\D/g, '') })} maxLength={6} />
-          </div>
-
-          <div>
-            <label className="text-sm font-medium text-[var(--text-muted)] mb-2 block">Card Style</label>
-            <div className="flex space-x-2">
-              {CARD_COLORS.map(color => (
-                <button key={color} type="button" onClick={() => setForm({ ...form, color })} className={`w-8 h-8 rounded-full bg-gradient-to-br ${color} ${form.color === color ? 'ring-2 ring-offset-2 ring-offset-[var(--surface)] ring-[var(--primary)]' : ''}`} />
-              ))}
-            </div>
-          </div>
-
-          {editingItem && (
-            <div className="bg-[var(--bg)] p-4 rounded-xl border border-[var(--border)] mt-4 space-y-2">
-              <div className="flex justify-between items-center"><span className="text-sm text-[var(--text-muted)]">{t('cardNumber')}</span> <SecretText text={editingItem.number} mask="•••• •••• •••• ••••" /></div>
-              <div className="flex justify-between items-center"><span className="text-sm text-[var(--text-muted)]">{t('cvv')}</span> <SecretText text={editingItem.cvv} mask="•••" /></div>
-              <div className="flex justify-between items-center"><span className="text-sm text-[var(--text-muted)]">{t('pin')}</span> <SecretText text={editingItem.pin} mask="••••" /></div>
-            </div>
-          )}
-
-          <div className="flex space-x-3 pt-4">
-            {editingItem && <Button type="button" variant="danger" icon={Trash} onClick={() => handleDelete(editingItem.id)} className="px-3" />}
-            <Button type="button" variant="secondary" onClick={() => setIsModalOpen(false)} className="flex-1">{t('cancel')}</Button>
-            <Button type="submit" className="flex-1">{t('save')}</Button>
-          </div>
-        </form>
+      <Modal hero="form" isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingItem ? t('edit') : t('addCard')}>
+        <CardForm form={form} setForm={setForm} onSubmit={handleSave} onCancel={() => setIsModalOpen(false)} onDelete={editingItem ? () => handleDelete(editingItem.id) : undefined} />
       </Modal>
     </div>
   );
@@ -4014,19 +4186,14 @@ const CardManager = () => {
 const GlobalQuickCreateModals = () => {
   const { quickCreate, setQuickCreate, setPasswords, setCards, t } = useContext(AppContext);
   const [passwordForm, setPasswordForm] = useState({ title: '', url: '', username: '', password: '', notes: '', category: 'Other', favorite: false });
-  const [cardForm, setCardForm] = useState({ name: '', number: '', holder: '', expiry: '', cvv: '', pin: '', color: 'from-blue-600 to-blue-900' });
-
-  const CARD_COLORS = [
-    'from-blue-600 to-blue-900', 'from-gray-700 to-black', 'from-emerald-500 to-emerald-900',
-    'from-rose-500 to-rose-900', 'from-purple-600 to-purple-900', 'from-orange-500 to-red-600'
-  ];
+  const [cardForm, setCardForm] = useState(EMPTY_CARD);
 
   useEffect(() => {
     if (quickCreate === 'password') {
       setPasswordForm({ title: '', url: '', username: '', password: '', notes: '', category: 'Other', favorite: false });
     }
     if (quickCreate === 'card') {
-      setCardForm({ name: '', number: '', holder: '', expiry: '', cvv: '', pin: '', color: CARD_COLORS[0] });
+      setCardForm(EMPTY_CARD);
     }
   }, [quickCreate]);
 
@@ -4050,35 +4217,8 @@ const GlobalQuickCreateModals = () => {
         <PasswordForm form={passwordForm} setForm={setPasswordForm} onSubmit={handleSavePassword} onCancel={() => setQuickCreate(null)} />
       </Modal>
 
-      <Modal isOpen={quickCreate === 'card'} onClose={() => setQuickCreate(null)} title={t('addCard')}>
-        <div className="mb-6">
-          <VisualCard card={cardForm} />
-        </div>
-
-        <form onSubmit={handleSaveCard} className="space-y-4">
-          <Input label={t('serviceName')} value={cardForm.name} onChange={e => setCardForm({ ...cardForm, name: e.target.value })} placeholder="e.g. Personal Visa" required />
-          <Input label={t('cardNumber')} value={formatCardNumber(cardForm.number)} onChange={e => setCardForm({ ...cardForm, number: e.target.value.replace(/\D/g, '') })} maxLength={19} required />
-          <Input label={t('cardHolder')} value={cardForm.holder} onChange={e => setCardForm({ ...cardForm, holder: e.target.value.toUpperCase() })} />
-          <div className="grid grid-cols-3 items-end gap-3">
-            <Input label={t('expiry')} value={cardForm.expiry} onChange={e => setCardForm({ ...cardForm, expiry: e.target.value })} placeholder="MM/YY" />
-            <Input label={t('cvv')} type="password" value={cardForm.cvv} onChange={e => setCardForm({ ...cardForm, cvv: e.target.value.replace(/\D/g, '') })} maxLength={4} />
-            <Input label={t('pin')} type="password" value={cardForm.pin} onChange={e => setCardForm({ ...cardForm, pin: e.target.value.replace(/\D/g, '') })} maxLength={6} />
-          </div>
-
-          <div>
-            <label className="text-sm font-medium text-[var(--text-muted)] mb-2 block">Card Style</label>
-            <div className="flex space-x-2">
-              {CARD_COLORS.map(color => (
-                <button key={color} type="button" onClick={() => setCardForm({ ...cardForm, color })} className={`w-8 h-8 rounded-full bg-gradient-to-br ${color} ${cardForm.color === color ? 'ring-2 ring-offset-2 ring-offset-[var(--surface)] ring-[var(--primary)]' : ''}`} />
-              ))}
-            </div>
-          </div>
-
-          <div className="flex space-x-3 pt-4">
-            <Button type="button" variant="secondary" onClick={() => setQuickCreate(null)} className="flex-1">{t('cancel')}</Button>
-            <Button type="submit" className="flex-1">{t('save')}</Button>
-          </div>
-        </form>
+      <Modal hero="form" isOpen={quickCreate === 'card'} onClose={() => setQuickCreate(null)} title={t('addCard')}>
+        <CardForm form={cardForm} setForm={setCardForm} onSubmit={handleSaveCard} onCancel={() => setQuickCreate(null)} />
       </Modal>
     </>
   );
@@ -4088,11 +4228,6 @@ const GlobalQuickEditModals = () => {
   const { quickEdit, setQuickEdit, setPasswords, setCards, t } = useContext(AppContext);
   const [passwordForm, setPasswordForm] = useState(null);
   const [cardForm, setCardForm] = useState(null);
-
-  const CARD_COLORS = [
-    'from-blue-600 to-blue-900', 'from-gray-700 to-black', 'from-emerald-500 to-emerald-900',
-    'from-rose-500 to-rose-900', 'from-purple-600 to-purple-900', 'from-orange-500 to-red-600'
-  ];
 
   useEffect(() => {
     if (!quickEdit) {
@@ -4132,39 +4267,8 @@ const GlobalQuickEditModals = () => {
         {passwordForm && <PasswordForm form={passwordForm} setForm={setPasswordForm} onSubmit={handleSavePassword} onCancel={() => setQuickEdit(null)} />}
       </Modal>
 
-      <Modal isOpen={quickEdit?.type === 'card'} onClose={() => setQuickEdit(null)} title={t('edit')}>
-        {cardForm && (
-          <>
-            <div className="mb-6">
-              <VisualCard card={cardForm} />
-            </div>
-
-            <form onSubmit={handleSaveCard} className="space-y-4">
-              <Input label={t('serviceName')} value={cardForm.name} onChange={e => setCardForm({ ...cardForm, name: e.target.value })} placeholder="e.g. Personal Visa" required />
-              <Input label={t('cardNumber')} value={formatCardNumber(cardForm.number)} onChange={e => setCardForm({ ...cardForm, number: e.target.value.replace(/\D/g, '') })} maxLength={19} required />
-              <Input label={t('cardHolder')} value={cardForm.holder} onChange={e => setCardForm({ ...cardForm, holder: e.target.value.toUpperCase() })} />
-              <div className="grid grid-cols-3 items-end gap-3">
-                <Input label={t('expiry')} value={cardForm.expiry} onChange={e => setCardForm({ ...cardForm, expiry: e.target.value })} placeholder="MM/YY" />
-                <Input label={t('cvv')} type="password" value={cardForm.cvv} onChange={e => setCardForm({ ...cardForm, cvv: e.target.value.replace(/\D/g, '') })} maxLength={4} />
-                <Input label={t('pin')} type="password" value={cardForm.pin} onChange={e => setCardForm({ ...cardForm, pin: e.target.value.replace(/\D/g, '') })} maxLength={6} />
-              </div>
-
-              <div>
-                <label className="text-sm font-medium text-[var(--text-muted)] mb-2 block">Card Style</label>
-                <div className="flex space-x-2">
-                  {CARD_COLORS.map(color => (
-                    <button key={color} type="button" onClick={() => setCardForm({ ...cardForm, color })} className={`w-8 h-8 rounded-full bg-gradient-to-br ${color} ${cardForm.color === color ? 'ring-2 ring-offset-2 ring-offset-[var(--surface)] ring-[var(--primary)]' : ''}`} />
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex space-x-3 pt-4">
-                <Button type="button" variant="secondary" onClick={() => setQuickEdit(null)} className="flex-1">{t('cancel')}</Button>
-                <Button type="submit" className="flex-1">{t('save')}</Button>
-              </div>
-            </form>
-          </>
-        )}
+      <Modal hero="form" isOpen={quickEdit?.type === 'card'} onClose={() => setQuickEdit(null)} title={t('edit')}>
+        {cardForm && <CardForm form={cardForm} setForm={setCardForm} onSubmit={handleSaveCard} onCancel={() => setQuickEdit(null)} />}
       </Modal>
     </>
   );
