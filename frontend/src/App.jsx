@@ -538,14 +538,14 @@ const getCategoryTone = (categories, name) => {
 
 // Deep category colour with a thin bright edge; white text stays readable on it in every theme.
 const tileStyle = (tone) => ({
-  background: `color-mix(in srgb, ${tone.dark} 85%, black)`,
-  boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${tone.base} 75%, white 10%)`,
+  background: `linear-gradient(165deg, color-mix(in srgb, ${tone.base} 26%, ${tone.dark}), color-mix(in srgb, ${tone.dark} 88%, black) 72%)`,
+  boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 0 0 1px color-mix(in srgb, ${tone.base} 60%, transparent), 0 10px 20px -14px rgb(0 0 0 / 0.6)`,
 });
 
 // Blurred light in the corner of a category tile, clipped to the tile.
 const TileOrb = ({ tone, large = false }) => (
   <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
-    <span className={`absolute rounded-full ${large ? '-right-8 -top-12 h-48 w-48 blur-[30px]' : '-right-7 -top-9 h-32 w-32 blur-[22px]'}`} style={{ background: `color-mix(in srgb, ${tone.base} 78%, black)` }} />
+    <span className={`absolute rounded-full ${large ? '-right-8 -top-12 h-48 w-48 blur-[30px]' : '-right-7 -top-9 h-32 w-32 blur-[22px]'}`} style={{ background: `color-mix(in srgb, ${tone.base} 68%, black)` }} />
   </span>
 );
 
@@ -2035,16 +2035,31 @@ const toExternalUrl = (url) => (url.startsWith('http') ? url : `https://${url}`)
 
 const ICON_BUTTON = 'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)]';
 
+// The first few sites of a category, overlapping, shown on its tile.
+const SiteStack = ({ items, tone }) => (
+  <span aria-hidden="true" className="flex shrink-0 -space-x-1.5">
+    {items.map((item) => (
+      <span
+        key={`${item.id}-${getFavicon(item.url)}`}
+        className="flex h-7 w-7 rounded-full"
+        style={{ background: `color-mix(in srgb, ${tone.base} 72%, black)`, boxShadow: `0 0 0 2px color-mix(in srgb, ${tone.dark} 88%, black)` }}
+      >
+        <EntryIcon url={item.url} title={item.title} className="!h-7 !w-7 !rounded-full !text-xs !text-white" imgClassName="h-[18px] w-[18px]" />
+      </span>
+    ))}
+  </span>
+);
+
 // One password in a list: opens the detail, with quick actions on the right.
-const EntryRow = ({ item, onOpen, active = false }) => {
+const EntryRow = ({ item, onOpen, active = false, panel = false }) => {
   const { categories, copyToClipboard, markUsed } = useContext(AppContext);
   return (
-    <div className={`flex items-center rounded-2xl transition-colors ${active ? 'bg-[var(--surface)] px-3' : ''}`}>
+    <div className={`flex items-center transition-colors ${panel ? 'gap-1 py-1 pl-3.5 pr-2.5' : ''} ${active ? 'bg-[color-mix(in_srgb,var(--primary)_13%,transparent)]' : panel ? 'hover:bg-[color-mix(in_srgb,var(--text)_4%,transparent)]' : ''}`} aria-current={active ? 'true' : undefined}>
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3.5 py-2.5 text-left">
-        <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} tone={getCategoryTone(categories, item.category)} />
+        <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} tone={getCategoryTone(categories, item.category)} className={panel ? 'h-12 w-12' : undefined} />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
-            <span className="truncate text-base font-semibold text-[var(--text)]">{item.title}</span>
+            <span className="truncate text-base font-bold text-[var(--text)]">{item.title}</span>
             {item.favorite && <Star size={14} className="shrink-0 fill-current text-yellow-500" />}
           </span>
           <span className="block truncate text-sm text-[var(--text-muted)]">{item.username || '—'}</span>
@@ -2058,11 +2073,11 @@ const EntryRow = ({ item, onOpen, active = false }) => {
       <button
         type="button"
         onClick={() => { markUsed(item.id); copyToClipboard(item.password); }}
-        className={`${ICON_BUTTON} ${active ? '' : '-mr-2.5'}`}
+        className={panel ? 'pv-key flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px] text-[var(--text)]' : `${ICON_BUTTON} -mr-2.5`}
         title="Copiar password"
         aria-label={`Copiar password de ${item.title}`}
       >
-        <Copy size={19} />
+        <Copy size={panel ? 18 : 19} />
       </button>
     </div>
   );
@@ -3511,6 +3526,18 @@ const PasswordManager = () => {
     orderedCategories.filter((cat) => categoryMatchesSearch(cat.name))
   ), [orderedCategories, categoryMatchesSearch]);
 
+  // Up to three sites per category, favourites first.
+  const categoryPreview = useMemo(() => {
+    const preview = new Map();
+    [...activePasswords]
+      .sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite) || (a.title || '').localeCompare(b.title || ''))
+      .forEach((item) => {
+        const list = preview.get(item.category) || [];
+        if (list.length < 3) preview.set(item.category, [...list, item]);
+      });
+    return preview;
+  }, [activePasswords]);
+
   const selectedTone = getCategoryTone(categories, selectedCategory);
   const SelectedCategoryIcon = getCategoryIcon(selectedCategory || '');
   const countLabel = (count) => `${count} ${count === 1 ? ({ itens: 'item', items: 'item', elementos: 'elemento' }[t('items')] || t('items')) : t('items')}`;
@@ -3545,32 +3572,39 @@ const PasswordManager = () => {
     const tone = getCategoryTone(categories, cat.name);
     const CategoryIcon = getCategoryIcon(cat.name);
     const menuOpen = folderMenu === cat.name;
+    const system = isSystemCategory(cat.name);
     return (
-      <div key={cat.name} className={`relative h-[136px] rounded-[22px] text-white ${menuOpen ? 'z-20' : ''}`} style={tileStyle(tone)}>
+      <div key={cat.name} className={`relative h-[150px] min-w-0 rounded-[24px] text-white ${menuOpen ? 'z-20' : ''}`} style={tileStyle(tone)}>
         <TileOrb tone={tone} />
-        <button type="button" onClick={() => openCategory(cat.name)} className="absolute inset-0 flex flex-col justify-between rounded-[22px] p-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]">
-          <span className="flex h-[46px] w-[46px] items-center justify-center self-end rounded-[15px] bg-white/20 ring-1 ring-inset ring-white/40">
-            <CategoryIcon size={24} strokeWidth={2} />
+        <button type="button" onClick={() => openCategory(cat.name)} className="absolute inset-0 flex flex-col justify-between rounded-[24px] p-3.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]">
+          <span className="flex w-full items-start justify-between">
+            <span className="pv-badge flex h-12 w-12 items-center justify-center rounded-[16px]">
+              <CategoryIcon size={24} strokeWidth={2} fill="currentColor" fillOpacity={0.2} />
+            </span>
+            {system && <span className="pr-0.5 pt-0.5 text-xs font-medium text-white/85">sistema</span>}
           </span>
-          <span className={`block min-w-0 ${isSystemCategory(cat.name) ? '' : 'pr-8'}`}>
-            <span className="block truncate font-display text-[19px] font-bold leading-tight">{cat.name}</span>
-            <span className="block truncate text-sm text-white/90">{countLabel(getCatCount(cat.name))}{isSystemCategory(cat.name) ? ' (sistema)' : ''}</span>
+          <span className="block w-full min-w-0">
+            <span className="block truncate font-display text-xl font-extrabold leading-tight tracking-tight">{cat.name}</span>
+            <span className="mt-1 flex h-7 items-center justify-between gap-2">
+              <span className="truncate text-sm font-medium text-white/90">{countLabel(getCatCount(cat.name))}</span>
+              <SiteStack items={categoryPreview.get(cat.name) || []} tone={tone} />
+            </span>
           </span>
         </button>
 
-        {!isSystemCategory(cat.name) && (
-          <div className="absolute bottom-1.5 right-1.5" data-folder-actions="true">
+        {!system && (
+          <div className="absolute right-1 top-1" data-folder-actions="true">
             <button
               type="button"
               onClick={() => setFolderMenu((current) => (current === cat.name ? null : cat.name))}
-              className="flex h-11 w-11 items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/15"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15"
               aria-label={`Opções de ${cat.name}`}
               aria-expanded={menuOpen}
             >
               <Ellipsis size={20} />
             </button>
             {menuOpen && (
-              <div className="absolute bottom-[calc(100%-12px)] right-0 z-40 w-36 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] py-1 shadow-xl shadow-black/40">
+              <div className="absolute right-1 top-[calc(100%-4px)] z-40 w-36 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] py-1 shadow-xl shadow-black/40">
                 <button type="button" onClick={() => { setFolderMenu(null); openEditCategory(cat); }} className="flex w-full items-center gap-2.5 px-3 py-2.5 text-sm text-[var(--text)] hover:bg-[var(--surface-hover)]">
                   <Edit size={16} /> {t('edit')}
                 </button>
@@ -3590,13 +3624,16 @@ const PasswordManager = () => {
       {!selectedCategory ? (
         <>
           <div className="flex items-center justify-between gap-3">
-            <h1 className="min-w-0 truncate font-display text-[26px] font-extrabold tracking-tight text-[var(--text)] sm:text-3xl">{t('passwords')}</h1>
+            <div className="min-w-0">
+              <h1 className="truncate font-display text-[28px] font-extrabold leading-tight tracking-tight text-[var(--text)] sm:text-3xl">{t('passwords')}</h1>
+              <p className="truncate text-sm text-[var(--text-muted)]">{countLabel(activePasswords.length)}, {orderedCategories.length} {t('categoriesLabel').toLowerCase()}</p>
+            </div>
             <div className="flex shrink-0 items-center gap-2">
-              <button type="button" onClick={openNewCategory} className="inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-xl bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface-hover)]" aria-label={t('newCategory')} title={t('newCategory')}>
-                <FolderPlus size={20} />
+              <button type="button" onClick={openNewCategory} className="pv-panel pv-press inline-flex h-12 min-w-[48px] items-center justify-center gap-2 rounded-[17px] px-3 text-sm font-semibold text-[var(--text)]" aria-label={t('newCategory')} title={t('newCategory')}>
+                <FolderPlus size={22} fill="currentColor" fillOpacity={0.16} className="text-[var(--primary)]" />
                 <span className="hidden sm:inline">{t('newCategory')}</span>
               </button>
-              <Button onClick={() => handleOpenModal()} icon={Plus} className="hidden h-11 sm:flex">{t('addPassword')}</Button>
+              <Button onClick={() => handleOpenModal()} icon={Plus} className="hidden h-12 !rounded-[17px] sm:flex">{t('addPassword')}</Button>
             </div>
           </div>
 
@@ -3624,7 +3661,7 @@ const PasswordManager = () => {
                     type="button"
                     onClick={() => openCategory(cat.name)}
                     aria-current={current ? 'true' : undefined}
-                    className={`flex h-11 items-center gap-2 rounded-xl px-3.5 text-sm font-semibold text-white transition-opacity ${current ? 'ring-2 ring-[var(--text)] ring-offset-2 ring-offset-[var(--bg)]' : 'opacity-80 hover:opacity-100'}`}
+                    className={`flex h-11 items-center gap-2 rounded-xl px-3.5 text-sm font-semibold text-white transition-opacity ${current ? 'outline outline-2 outline-offset-2 outline-[var(--text)]' : 'opacity-80 hover:opacity-100'}`}
                     style={tileStyle(tone)}
                   >
                     <CategoryIcon size={18} /> {cat.name}
@@ -3636,28 +3673,30 @@ const PasswordManager = () => {
 
           <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-start lg:gap-9">
             <div className="min-w-0">
-              <div className="relative rounded-[26px] px-4 pb-5 pt-3 text-white" style={tileStyle(selectedTone)}>
+              <div className="relative rounded-[28px] p-3 pb-4 text-white" style={tileStyle(selectedTone)}>
                 <TileOrb tone={selectedTone} large />
                 <div className="relative flex items-center justify-between">
-                  <button type="button" onClick={closeCategory} className="-ml-2 flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-white/15" aria-label={`Voltar a ${t('passwords')}`}>
-                    <ArrowLeft size={24} />
+                  <button type="button" onClick={closeCategory} className="pv-badge flex h-11 w-11 items-center justify-center rounded-[15px] transition-[filter] hover:brightness-125" aria-label={`Voltar a ${t('passwords')}`}>
+                    <ArrowLeft size={22} />
                   </button>
-                  <SelectedCategoryIcon size={32} className="mr-1" />
-                </div>
-                <div className="relative mt-4 flex items-end justify-between gap-3">
-                  <div className="min-w-0">
-                    <h1 className="truncate font-display text-3xl font-extrabold tracking-tight">{selectedCategory}</h1>
-                    <p className="text-[15px] text-white/90">{countLabel(selectedCategoryCount)}</p>
-                  </div>
                   <div className="flex shrink-0 items-center gap-2">
                     {selectedCategory === 'Other' && (
-                      <button type="button" onClick={handleRemoveOtherDuplicates} className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/20 ring-1 ring-inset ring-white/40 transition-colors hover:bg-white/30" title={t('removeOtherDuplicates')} aria-label={t('removeOtherDuplicates')}>
+                      <button type="button" onClick={handleRemoveOtherDuplicates} className="pv-badge flex h-11 w-11 items-center justify-center rounded-[15px] transition-[filter] hover:brightness-125" title={t('removeOtherDuplicates')} aria-label={t('removeOtherDuplicates')}>
                         <Trash size={20} />
                       </button>
                     )}
-                    <button type="button" onClick={() => handleOpenModal()} className="flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-xl bg-white/20 px-2.5 text-sm font-semibold ring-1 ring-inset ring-white/40 transition-colors hover:bg-white/30" title={t('addPassword')} aria-label={t('addPassword')}>
-                      <Plus size={22} />
+                    <button type="button" onClick={() => handleOpenModal()} className="flex h-11 items-center justify-center gap-1.5 rounded-[15px] bg-white pl-3 pr-4 text-[15px] font-bold transition-transform active:scale-[0.97]" style={{ color: `color-mix(in srgb, ${selectedTone.dark} 85%, black)` }} aria-label={t('addPassword')}>
+                      <Plus size={19} strokeWidth={2.8} /> {t('addPassword').split(' ')[0]}
                     </button>
+                  </div>
+                </div>
+                <div className="relative mt-5 flex items-center gap-3.5 px-1">
+                  <span className="pv-badge flex h-14 w-14 shrink-0 items-center justify-center rounded-[19px]">
+                    <SelectedCategoryIcon size={29} fill="currentColor" fillOpacity={0.2} />
+                  </span>
+                  <div className="min-w-0">
+                    <h1 className="truncate font-display text-[28px] font-extrabold leading-tight tracking-tight">{selectedCategory}</h1>
+                    <p className="text-[15px] text-white/90">{countLabel(selectedCategoryCount)}</p>
                   </div>
                 </div>
               </div>
@@ -3673,13 +3712,15 @@ const PasswordManager = () => {
                     )}
                   </div>
                 ) : (
-                  filtered.map((item) => <EntryRow key={item.id} item={item} active={isWide && panelItem?.id === item.id} onOpen={() => openDetail(item)} />)
+                  <div className="pv-panel divide-y divide-[color-mix(in_srgb,var(--text)_9%,transparent)] overflow-hidden rounded-[26px]">
+                    {filtered.map((item) => <EntryRow key={item.id} panel item={item} active={isWide && panelItem?.id === item.id} onOpen={() => openDetail(item)} />)}
+                  </div>
                 )}
               </div>
             </div>
 
             {isWide && panelItem && (
-              <section aria-label={panelItem.title} className="sticky top-0 rounded-[26px] bg-[var(--surface)] p-6">
+              <section aria-label={panelItem.title} className="pv-panel sticky top-0 rounded-[28px] p-6">
                 <PasswordDetail key={panelItem.id} item={panelItem} onEdit={() => editFromDetail(panelItem)} onDelete={() => deleteFromDetail(panelItem)} />
               </section>
             )}
