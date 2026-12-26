@@ -24,19 +24,6 @@ body {
   background: var(--bg);
 }
 
-/* Marks of the vault dial light up one after the other when the home screen opens. */
-@keyframes pv-dial-tick {
-  from { opacity: 0.22; }
-}
-
-.pv-dial-tick {
-  animation: pv-dial-tick 260ms ease-out backwards;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pv-dial-tick { animation: none; }
-}
-
 /* Mobile dock: frosted glass bar that floats over the lists. */
 .pv-dock {
   background: linear-gradient(180deg, color-mix(in srgb, var(--surface-hover) 82%, transparent), color-mix(in srgb, var(--surface) 90%, transparent));

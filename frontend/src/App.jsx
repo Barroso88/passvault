@@ -3528,37 +3528,6 @@ const getVaultHealth = (items) => {
   return { ...groups, total: withPassword.length };
 };
 
-const DIAL_TICKS = 60;
-
-// Vault dial: the share of lit marks around the padlock is the share of strong passwords.
-const VaultDial = ({ ratio }) => {
-  const lit = Math.round(ratio * DIAL_TICKS);
-  return (
-    <div className="relative h-[156px] w-[156px] shrink-0 md:h-[208px] md:w-[208px]" aria-hidden="true">
-      <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full">
-        <circle cx="100" cy="100" r="78" fill="currentColor" opacity="0.1" />
-        {Array.from({ length: DIAL_TICKS }, (_, index) => (
-          <line
-            key={index}
-            x1="100"
-            x2="100"
-            y1={index % 5 === 0 ? 3 : 6}
-            y2="15"
-            stroke="currentColor"
-            strokeWidth="3"
-            strokeLinecap="round"
-            opacity={index < lit ? 1 : 0.22}
-            transform={`rotate(${index * (360 / DIAL_TICKS)} 100 100)`}
-            className={index < lit ? 'pv-dial-tick' : undefined}
-            style={index < lit ? { animationDelay: `${index * 12}ms` } : undefined}
-          />
-        ))}
-      </svg>
-      <img src={vaultLock} alt="" className="absolute left-1/2 top-1/2 h-[68%] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_10px_12px_rgba(60,15,0,0.35)]" />
-    </div>
-  );
-};
-
 // Realistic 3D icons of the bars and the home page (Microsoft Fluent Emoji, MIT).
 const BAR_ICONS = { dashboard: iconHome, passwords: iconKey, cards: iconCard, generator: iconWand, settings: iconGear, lock: iconLock, search: iconSearch, safe: iconShield };
 const BarIcon = ({ name, size = 28, dim = false }) => (
@@ -3713,8 +3682,8 @@ const Dashboard = () => {
   };
 
   const stats = [
-    { tab: 'passwords', label: t('passwords'), count: activePasswords.length },
-    { tab: 'cards', label: t('cards'), count: activeCards.length },
+    { tab: 'passwords', label: t('passwords'), count: activePasswords.length, fill: '#1a64e8' },
+    { tab: 'cards', label: t('cards'), count: activeCards.length, fill: '#cf2478' },
   ];
   const health = useMemo(() => getVaultHealth(activePasswords), [activePasswords]);
   const strongCount = health.strong.length;
@@ -3729,43 +3698,41 @@ const Dashboard = () => {
     <div className="mx-auto flex max-w-5xl flex-col gap-7">
       <h1 className="sr-only">{t('dashboard')}</h1>
 
-      <section
-        className="pv-hero relative overflow-hidden rounded-[30px] text-[var(--on-primary)]"
-        style={{ background: 'linear-gradient(140deg, var(--hero-from), var(--primary) 48%, var(--hero-to))' }}
-      >
-        <div className="flex items-center justify-between gap-2 py-5 pl-5 pr-4 md:px-9 md:py-8">
-          <div className="min-w-0">
-            <h2 className="font-display text-base font-bold md:text-lg">{t('vaultTitle')}</h2>
+      <section aria-label={t('vaultTitle')} className="grid grid-cols-[1.45fr_1fr] grid-rows-2 gap-3 md:grid-cols-[1.9fr_1fr] md:gap-4">
+        <div
+          className="pv-hero relative row-span-2 flex min-h-[252px] flex-col justify-between overflow-hidden rounded-[28px] p-[18px] pt-3 text-[var(--on-primary)] md:min-h-[272px] md:p-8 md:pt-6"
+          style={{ background: 'linear-gradient(140deg, var(--hero-from), var(--primary) 48%, var(--hero-to))' }}
+        >
+          <img src={vaultLock} alt="" draggable={false} className="h-[104px] w-auto rotate-[8deg] self-end drop-shadow-[0_8px_9px_rgba(60,15,0,0.35)] md:absolute md:right-12 md:top-1/2 md:h-[190px] md:-translate-y-1/2" />
+          <div className="md:mt-auto">
             {health.total === 0 ? (
-              <p className="mt-2 text-base font-medium">{t('vaultEmpty')}</p>
+              <p className="text-base font-semibold leading-snug md:max-w-[50%] md:text-xl">{t('vaultEmpty')}</p>
             ) : (
               <>
-                <p className="mt-2 font-display font-extrabold leading-none tracking-tight">
-                  <span className="text-[52px] md:text-[76px]">{strongCount}</span>
-                  <span className="ml-1.5 whitespace-nowrap text-xl md:text-2xl">{t('vaultOf')} {health.total}</span>
+                <p className="font-display font-extrabold leading-none tracking-tight">
+                  <span className="text-[44px] md:text-[76px]">{strongCount}</span>
+                  <span className="ml-1.5 whitespace-nowrap text-[19px] md:text-2xl">{t('vaultOf')} {health.total}</span>
                 </p>
-                <p className="mt-1 text-[15px] font-medium leading-snug md:text-lg">{t('strongPasswords')}</p>
+                <p className="mt-0.5 text-[15px] font-semibold leading-snug md:text-lg">{t('strongPasswords')}</p>
                 {reviewCount > 0 ? (
-                  <button type="button" onClick={() => setReviewOpen(true)} className="mt-3.5 inline-flex h-11 items-center gap-1 rounded-full bg-[var(--on-primary)] pl-4 pr-3 text-sm font-bold text-[var(--primary)] transition-opacity hover:opacity-90">
+                  <button type="button" onClick={() => setReviewOpen(true)} className="mt-3 inline-flex h-11 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--on-primary)] pl-4 pr-3 text-sm font-bold text-[var(--primary)] transition-opacity hover:opacity-90">
                     {t('vaultReview')} {reviewCount} <ChevronRight size={17} />
                   </button>
                 ) : (
-                  <p className="mt-3.5 flex items-center gap-1.5 text-sm font-bold"><BarIcon name="safe" size={26} /> {t('vaultAllGood')}</p>
+                  <p className="mt-3 flex min-h-[44px] items-center gap-1.5 text-sm font-bold leading-tight"><BarIcon name="safe" size={28} /> {t('vaultAllGood')}</p>
                 )}
               </>
             )}
           </div>
-          <VaultDial ratio={health.total ? strongCount / health.total : 0} />
         </div>
 
-        <div className="relative grid grid-cols-[1.2fr_1fr] divide-x divide-[color-mix(in_srgb,var(--on-primary)_22%,transparent)] border-t border-[color-mix(in_srgb,var(--on-primary)_22%,transparent)]">
-          {stats.map((stat) => (
-            <button key={stat.tab} type="button" onClick={() => setActiveTab(stat.tab)} className="flex min-h-[68px] items-center gap-3 pl-5 pr-2 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--on-primary)_8%,transparent)] md:pl-9">
-              <BarIcon name={stat.tab} size={32} />
-              <span className="min-w-0"><span className="block font-display text-xl font-extrabold leading-tight">{stat.count}</span><span className="block truncate text-sm font-semibold">{stat.label}</span></span>
-            </button>
-          ))}
-        </div>
+        {stats.map((stat) => (
+          <button key={stat.tab} type="button" onClick={() => setActiveTab(stat.tab)} style={{ '--tone-fill': stat.fill }} className="pv-tint pv-on-tone pv-press relative flex min-w-0 flex-col justify-end overflow-hidden rounded-[24px] p-3.5 text-left text-[var(--text)] md:p-5">
+            <span className="absolute right-3.5 top-3 flex h-11 w-11 items-center justify-center md:right-5 md:top-4"><BarIcon name={stat.tab} size={stat.tab === 'cards' ? 36 : 44} /></span>
+            <span className="font-display text-[28px] font-extrabold leading-[1.05]">{stat.count}</span>
+            <span className="truncate text-[15px] font-semibold">{stat.label}</span>
+          </button>
+        ))}
       </section>
 
       <section aria-label={t('quickActions')} className="grid grid-cols-2 gap-3 md:gap-4">
