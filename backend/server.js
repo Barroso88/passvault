@@ -292,10 +292,12 @@ const searchAppStore = async (term, country) => {
     return (await response.json()).results || [];
 };
 
-// Only accepts an app that its maker links to the same site, or the top result when its id carries the site's name.
+// Accepts an app that its maker links to the same site or names after its reversed domain
+// ("seg-social.pt" -> "pt.segsocial..."), or the top result when its id carries the site's name.
 const lookUpAppIcon = async (domain) => {
     const site = getSiteDomain(domain);
     const label = site.split('.')[0];
+    const reversedSite = `${site.replace(/-/g, '').split('.').reverse().join('.')}.`;
     const subdomain = domain.slice(0, -site.length - 1).split('.').at(-1) || '';
     const terms = subdomain && !GENERIC_SUBDOMAINS.has(subdomain) ? [`${label} ${subdomain}`, label] : [label];
     for (const term of terms) {
@@ -304,6 +306,7 @@ const lookUpAppIcon = async (domain) => {
             const apps = await searchAppStore(term, country);
             const rank = apps.findIndex((app, index) => (
                 getSiteDomain(hostOf(app.sellerUrl)) === site
+                || String(app.bundleId || '').toLowerCase().startsWith(reversedSite)
                 || (index === 0 && String(app.bundleId || '').toLowerCase().split('.').includes(label))
             ));
             if (rank >= 0 && apps[rank].artworkUrl512 && (!best || rank < best.rank)) {
@@ -373,7 +376,8 @@ const probeImageUrl = async (url) => {
         },
     });
 
-    if (!response.ok) return null;
+    // icon.horse answers with a plain letter when it has no icon; that is not the site's icon.
+    if (!response.ok || response.headers.get('x-icon-fallback') === 'true') return null;
     const contentType = response.headers.get('content-type') || '';
     if (!contentType.toLowerCase().startsWith('image/')) return null;
 
