@@ -214,6 +214,8 @@ const TRANSLATIONS = {
     strong: 'Forte',
     noData: 'Nenhum registo encontrado.',
     confirmDelete: 'Tem a certeza que deseja apagar este registo?',
+    deletePasswordTitle: 'Apagar password?',
+    deletePasswordHint: 'Vai para o caixote do lixo. Podes recuperá-la nas Definições durante 30 dias.',
     listPick: 'Escolhe uma password para veres o detalhe.',
     listAll: 'Todas',
     listFavorites: 'Favoritas',
@@ -430,6 +432,8 @@ const TRANSLATIONS = {
     strong: 'Strong',
     noData: 'No records found.',
     confirmDelete: 'Are you sure you want to delete this record?',
+    deletePasswordTitle: 'Delete password?',
+    deletePasswordHint: 'It goes to the trash. You can restore it from Settings for 30 days.',
     listPick: 'Pick a password to see its details.',
     listAll: 'All',
     listFavorites: 'Favourites',
@@ -646,6 +650,8 @@ const TRANSLATIONS = {
     strong: 'Fuerte',
     noData: 'No se encontraron registros.',
     confirmDelete: '¿Está seguro de que desea borrar este registro?',
+    deletePasswordTitle: '¿Borrar contraseña?',
+    deletePasswordHint: 'Va a la papelera. Puedes recuperarla en Ajustes durante 30 días.',
     listPick: 'Elige una contraseña para ver el detalle.',
     listAll: 'Todas',
     listFavorites: 'Favoritas',
@@ -2549,8 +2555,8 @@ const toExternalUrl = (url) => (url.startsWith('http') ? url : `https://${url}`)
 
 const ICON_BUTTON = 'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)]';
 
-const EntryRow = ({ item, onOpen, active = false, list = false }) => {
-  const { categories, copyToClipboard, markUsed } = useContext(AppContext);
+const EntryRow = ({ item, onOpen, onDelete, active = false, list = false }) => {
+  const { t, categories, copyToClipboard, markUsed } = useContext(AppContext);
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef(null);
   useEffect(() => () => clearTimeout(copyTimer.current), []);
@@ -2581,6 +2587,11 @@ const EntryRow = ({ item, onOpen, active = false, list = false }) => {
       <button type="button" onClick={copyPassword} className={`${ICON_BUTTON} ${list ? '' : '-mr-2.5'}`} title="Copiar password" aria-label={`Copiar password de ${item.title}`}>
         {copied ? <Check size={20} strokeWidth={2.6} className="text-[#46b97a]" /> : <Copy size={19} />}
       </button>
+      {onDelete && (
+        <button type="button" onClick={onDelete} className={`${ICON_BUTTON} hover:!text-[var(--danger)]`} title={t('delete')} aria-label={`${t('delete')} ${item.title}`}>
+          <Trash size={19} />
+        </button>
+      )}
     </div>
   );
 };
@@ -3916,6 +3927,14 @@ const PasswordManager = () => {
   }), [registerScreenBackHandler, detailItem, isModalOpen, isCatModalOpen, view, openCategory]);
 
 
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const confirmPendingDelete = () => {
+    const { id } = pendingDelete;
+    setPasswords((prev) => prev.map((p) => (p.id === id ? { ...p, deletedAt: Date.now() } : p)));
+    setDetailItem((current) => (current?.id === id ? null : current));
+    setPendingDelete(null);
+  };
+
   const handleOpenModal = (item = null, category = 'Other') => {
     if (item) {
       setEditingItem(item);
@@ -4087,9 +4106,9 @@ const PasswordManager = () => {
     handleDelete(item.id);
   };
 
-  const renderRows = (items) => (
+  const renderRows = (items, onDelete) => (
     <div className="divide-y divide-[color-mix(in_srgb,var(--text)_9%,transparent)]">
-      {items.map((item) => <div key={item.id} className="py-0.5"><EntryRow list item={item} active={isWide && panelItem?.id === item.id} onOpen={() => openDetail(item)} /></div>)}
+      {items.map((item) => <div key={item.id} className="py-0.5"><EntryRow list item={item} active={isWide && panelItem?.id === item.id} onOpen={() => openDetail(item)} onDelete={onDelete && (() => onDelete(item))} /></div>)}
     </div>
   );
 
@@ -4173,7 +4192,7 @@ const PasswordManager = () => {
 
             {empty ? (
               <div className="flex min-h-[240px] flex-col items-center justify-center gap-4 px-6 text-center text-[var(--text-muted)]"><p>{empty.text}</p>{empty.action}</div>
-            ) : view === 'categories' ? <div className="space-y-1.5 md:space-y-2.5">{groups.map(renderCategory)}</div> : <div className="-mx-2 sm:-mx-3">{renderRows(shown)}</div>}
+            ) : view === 'categories' ? <div className="space-y-1.5 md:space-y-2.5">{groups.map(renderCategory)}</div> : <div className="-mx-2 sm:-mx-3">{renderRows(shown, view === 'all' ? setPendingDelete : undefined)}</div>}
 
             {view === 'categories' && !globalTerms.length && (
               <button type="button" onClick={openNewCategory} className="pv-press mt-1.5 flex h-[52px] w-full items-center gap-3 rounded-[18px] px-3 text-left md:mt-2.5 md:h-[68px] md:gap-3.5 md:rounded-[24px] md:px-4 font-semibold text-[var(--text)] outline-dashed outline-[1.5px] -outline-offset-2 outline-[color-mix(in_srgb,var(--text)_22%,transparent)]">
@@ -4202,6 +4221,25 @@ const PasswordManager = () => {
 
         <Modal hero="form" isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingItem ? t('edit') : t('addPassword')}>
           <PasswordForm form={form} setForm={setForm} onSubmit={handleSave} onCancel={() => setIsModalOpen(false)} onDelete={editingItem ? () => handleDelete(editingItem.id) : undefined} />
+        </Modal>
+
+        <Modal isOpen={!!pendingDelete} onClose={() => setPendingDelete(null)} title={t('deletePasswordTitle')}>
+          {pendingDelete && (
+            <div className="space-y-5">
+              <div className="flex items-center gap-3.5">
+                <EntryIcon url={pendingDelete.url} title={pendingDelete.title} tone={getCategoryTone(categories, pendingDelete.category)} className="h-12 w-12 rounded-[13px]" />
+                <div className="min-w-0">
+                  <p className="truncate text-[17px] font-semibold text-[var(--text)]">{pendingDelete.title}</p>
+                  <p className="truncate text-sm text-[var(--text-muted)]">{pendingDelete.username || '—'}</p>
+                </div>
+              </div>
+              <p className="text-[15px] text-[var(--text-muted)]">{t('deletePasswordHint')}</p>
+              <div className="flex gap-3">
+                <button type="button" autoFocus onClick={() => setPendingDelete(null)} className="pv-key h-12 flex-1 rounded-2xl font-semibold text-[var(--text)]">{t('cancel')}</button>
+                <button type="button" onClick={confirmPendingDelete} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#c62f3b] font-semibold text-white transition-colors hover:bg-[#ad2530]"><Trash size={18} /> {t('delete')}</button>
+              </div>
+            </div>
+          )}
         </Modal>
 
         <Modal isOpen={isCatModalOpen} onClose={() => setIsCatModalOpen(false)} title={editingCategory ? t('editCategory') : t('newCategory')}>
