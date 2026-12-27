@@ -11,6 +11,7 @@ const {
     generateAuthenticationOptions,
     verifyAuthenticationResponse,
 } = require('@simplewebauthn/server');
+const { createGemini } = require('./gemini');
 const { createSiteIcons, createIconStore } = require('./siteIcons');
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
 
@@ -141,6 +142,7 @@ const USER_ID = 'admin_vault';
 const USER_ID_BYTES = Buffer.from(USER_ID, 'utf8');
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+const callGemini = createGemini({ apiKey: GEMINI_API_KEY, models: [GEMINI_MODEL, 'gemini-3.6-flash', 'gemini-3.5-flash-lite'] });
 const WEBAUTHN_RP_ID = process.env.WEBAUTHN_RP_ID || 'localhost';
 const WEBAUTHN_ORIGIN = process.env.WEBAUTHN_ORIGIN || 'http://localhost:5173';
 const WEB_AUTHN_NAME = 'PassVault';
@@ -486,45 +488,6 @@ async function ensureSchema() {
             ]
         );
     }
-}
-
-async function callGemini(prompt, schema) {
-    if (!GEMINI_API_KEY) {
-        const err = new Error('GEMINI_API_KEY não configurada.');
-        err.status = 503;
-        throw err;
-    }
-
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
-    const payload = {
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-            responseMimeType: 'application/json',
-            responseSchema: schema
-        }
-    };
-
-    const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-    });
-
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-        const err = new Error(data?.error?.message || 'Falha ao contactar Gemini.');
-        err.status = res.status;
-        throw err;
-    }
-
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) {
-        const err = new Error('Gemini devolveu uma resposta vazia.');
-        err.status = 502;
-        throw err;
-    }
-
-    return JSON.parse(text);
 }
 
 async function loadVault() {

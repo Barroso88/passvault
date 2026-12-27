@@ -1,4 +1,4 @@
-// Run with: node --test backend/
+// Run with: node --test backend/*.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createSiteIcons, getSiteDomain, imageType } = require('./siteIcons');
