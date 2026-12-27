@@ -4264,7 +4264,7 @@ const PasswordManager = () => {
 
             {empty ? (
               <div className="flex min-h-[240px] flex-col items-center justify-center gap-4 px-6 text-center text-[var(--text-muted)]"><p>{empty.text}</p>{empty.action}</div>
-            ) : view === 'categories' ? <div className="space-y-1.5 md:space-y-2.5">{groups.map(renderCategory)}</div> : <div className="-mx-2 sm:-mx-3">{view === 'all' && selectedIds ? renderSelectableRows(shown) : renderRows(shown, view === 'all' ? (item) => setPendingDelete([item]) : undefined)}</div>}
+            ) : view === 'categories' ? <div className="space-y-2.5 md:space-y-3.5">{groups.map(renderCategory)}</div> : <div className="-mx-2 sm:-mx-3">{view === 'all' && selectedIds ? renderSelectableRows(shown) : renderRows(shown, view === 'all' ? (item) => setPendingDelete([item]) : undefined)}</div>}
 
             {view === 'categories' && !globalTerms.length && (
               <button type="button" onClick={openNewCategory} className="pv-press mt-1.5 flex h-[52px] w-full items-center gap-3 rounded-[18px] px-3 text-left md:mt-2.5 md:h-[68px] md:gap-3.5 md:rounded-[24px] md:px-4 font-semibold text-[var(--text)] outline-dashed outline-[1.5px] -outline-offset-2 outline-[color-mix(in_srgb,var(--text)_22%,transparent)]">
