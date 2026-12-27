@@ -4842,9 +4842,9 @@ const SettingsError = ({ children }) => (
 
 // Colours of the three views of the passwords page.
 const VIEW_TONES = {
-  categories: { fill: '#0a827b', ink: '#ffffff' },
-  all: { fill: '#d92b7f', ink: '#ffffff' },
-  favorites: { fill: '#f9772b', ink: '#2a1002' },
+  categories: { fill: '#d32a3f', ink: '#ffffff' },
+  all: { fill: '#1d63dc', ink: '#ffffff' },
+  favorites: { fill: '#1a8446', ink: '#ffffff' },
 };
 
 const SegmentedChoice = ({ name, label, options, value, onChange, tones }) => (
