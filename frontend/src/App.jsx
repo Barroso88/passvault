@@ -2611,7 +2611,8 @@ const EntryIcon = ({ url, title, icon, tone, className = 'h-11 w-11 rounded-[12p
   const brand = getBrandKey(title);
   const sources = [
     isChosenIcon(icon) && icon,
-    host && `${API_URL}/favicon?domain=${encodeURIComponent(host)}`,
+    // The version skips answers that browsers kept from the older icon service.
+    host && `${API_URL}/favicon?v=2&domain=${encodeURIComponent(host)}`,
     brand && CATEGORY_PICTURES[`./assets/brands/${brand}.webp`],
   ].filter(Boolean);
   return <IconImage key={sources.join(' ') || 'none'} sources={sources} title={title} tone={tone} className={className} emptyClassName={emptyClassName} />;
