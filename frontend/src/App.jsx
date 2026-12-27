@@ -11,7 +11,7 @@ import {
   Fingerprint, Folder, FolderPlus, ArrowLeft, Upload, FileText, ArrowLeftRight, Ellipsis, ExternalLink,
   ShieldCheck, LayoutGrid, List, Image as ImageIcon } from 'lucide-react';
 import { CATEGORY_BRANDS, CATEGORY_OBJECTS, cleanCategoryIcon, getCategoryIconKey, isBrandIcon, suggestCategoryIcon } from './categoryIcons';
-import { getBrandKey, getIconHost, isChosenIcon, readIconFile } from './entryIcon';
+import { getBrandKey, getFixedBrand, getIconHost, isChosenIcon, readIconFile } from './entryIcon';
 import { useNativeAutofill } from './nativeAutofill';
 import { mergeRecords, mergeVault, sameData } from './vaultMerge';
 import vaultLock from './assets/vault-lock.webp';
@@ -2645,11 +2645,12 @@ const IconImage = ({ sources, title, tone, className, emptyClassName }) => {
 // The coloured initial only shows when there is none.
 const EntryIcon = ({ url, title, icon, tone, className = 'h-11 w-11 rounded-[12px]', emptyClassName = 'text-lg' }) => {
   const host = getIconHost(url, title);
-  const brand = getBrandKey(title);
+  const fixed = getFixedBrand(host);
+  const brand = fixed || getBrandKey(title);
   const sources = [
     isChosenIcon(icon) && icon,
     // The version skips answers that browsers kept from the older icon service.
-    host && `${API_URL}/favicon?v=4&domain=${encodeURIComponent(host)}`,
+    host && !fixed && `${API_URL}/favicon?v=4&domain=${encodeURIComponent(host)}`,
     brand && CATEGORY_PICTURES[`./assets/brands/${brand}.webp`],
   ].filter(Boolean);
   return <IconImage key={sources.join(' ') || 'none'} sources={sources} title={title} tone={tone} className={className} emptyClassName={emptyClassName} />;

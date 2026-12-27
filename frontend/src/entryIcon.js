@@ -40,6 +40,9 @@ export const getIconHost = (url, title) => {
   return SERVICES.find(([pattern]) => pattern.test(name))?.[1] || '';
 };
 
+// Sites whose own pictures are not the brand's logo: Samsung's are a blue "S" or the SmartThings app.
+export const getFixedBrand = (host) => (/(^|\.)samsung\.com$/.test(host) ? 'samsung' : '');
+
 // Logo shipped with the app for a known brand, which needs no network.
 export const getBrandKey = (title) => {
   const key = suggestCategoryIcon(title);
