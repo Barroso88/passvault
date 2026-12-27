@@ -266,6 +266,7 @@ const TRANSLATIONS = {
     trashDeleteFailed: 'Não foi possível apagar o item.',
     trashEmptyFailed: 'Não foi possível esvaziar o caixote do lixo.',
     bitwardenImportSection: 'Importar do Chrome ou Bitwarden',
+    importPanelTitle: 'Importar passwords',
     bitwardenImportDescription: 'Importa ficheiros CSV do Chrome ou do Bitwarden para a categoria Other. Podes rever duplicados antes de gravar.',
     bitwardenImportSelect: 'Selecionar ficheiro CSV',
     bitwardenImportSelected: 'CSV selecionado',
@@ -481,6 +482,7 @@ const TRANSLATIONS = {
     trashDeleteFailed: 'Could not delete the item.',
     trashEmptyFailed: 'Could not empty the trash.',
     bitwardenImportSection: 'Import from Chrome or Bitwarden',
+    importPanelTitle: 'Import passwords',
     bitwardenImportDescription: 'Import Chrome or Bitwarden CSV files into the Other category. You can review duplicates before saving.',
     bitwardenImportSelect: 'Select CSV file',
     bitwardenImportSelected: 'CSV selected',
@@ -696,6 +698,7 @@ const TRANSLATIONS = {
     trashDeleteFailed: 'No se pudo borrar el elemento.',
     trashEmptyFailed: 'No se pudo vaciar la papelera.',
     bitwardenImportSection: 'Importar desde Chrome o Bitwarden',
+    importPanelTitle: 'Importar contraseñas',
     bitwardenImportDescription: 'Importa archivos CSV de Chrome o Bitwarden a la categoría Other. Puedes revisar duplicados antes de guardar.',
     bitwardenImportSelect: 'Seleccionar archivo CSV',
     bitwardenImportSelected: 'CSV seleccionado',
@@ -5561,7 +5564,7 @@ const SettingsScreen = () => {
         </div>
       </Modal>
 
-      <Modal isOpen={panel === 'import'} onClose={() => setPanel(null)} title={t('bitwardenImportSection')}>
+      <Modal isOpen={panel === 'import'} onClose={() => setPanel(null)} title={t('importPanelTitle')}>
         <div className="space-y-4">
           <p className="text-[15px] text-[var(--text-muted)]">{t('bitwardenImportDescription')}</p>
           {bitwardenImportError && <SettingsError>{bitwardenImportError}</SettingsError>}
