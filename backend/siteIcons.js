@@ -34,6 +34,10 @@ const MOVED_SITES = {
     'endesaclientes.pt': 'endesa.pt',
 };
 
+// Apple's own addresses match the Apple Store app, whose picture is a shopping bag and not the apple.
+// TV and Music are apps of their own.
+const wantsSiteIcon = (domain) => getSiteDomain(domain) === 'apple.com' && !/^(tv|music)\./.test(domain);
+
 const normalizeDomain = (value = '') => {
     try {
         const raw = String(value || '').trim();
@@ -215,6 +219,12 @@ function createSiteIcons({ store, fetch = globalThis.fetch, now = Date.now, spac
     };
 
     const lookUp = async (domain, old) => {
+        if (wantsSiteIcon(domain)) {
+            const icon = await findSiteIcon(domain);
+            if (icon) return keep(domain, old, icon);
+            if (old) return keep(domain, old, icon, LIFETIME.unsure);
+            return { domain, kind: 'none', type: null, image: null, expiresAt: 0 };
+        }
         const patient = appsWaiting <= 2; // A whole vault shows site icons first and catches up afterwards.
         const appJob = findAppIcon(domain);
         let timer;
@@ -251,6 +261,7 @@ function createSiteIcons({ store, fetch = globalThis.fetch, now = Date.now, spac
             });
             if (row) remember(row);
         }
+        if (row?.kind === 'app' && wantsSiteIcon(domain)) row = null; // The bag saved earlier.
         const fresh = row && row.expiresAt > now();
         if (!fresh && !jobs.has(domain) && !row?.image) beforeLookup();
         if (!fresh && row?.image) inBackground(refresh(domain, row));
