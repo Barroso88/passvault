@@ -216,6 +216,14 @@ const TRANSLATIONS = {
     confirmDelete: 'Tem a certeza que deseja apagar este registo?',
     deletePasswordTitle: 'Apagar password?',
     deletePasswordHint: 'Vai para o caixote do lixo. Podes recuperá-la nas Definições durante 30 dias.',
+    deletePasswordsTitle: 'Apagar {n} passwords?',
+    deletePasswordsHint: 'Vão para o caixote do lixo. Podes recuperá-las nas Definições durante 30 dias.',
+    deleteMore: 'e mais {n}',
+    listSelect: 'Selecionar',
+    listSelectAll: 'Selecionar todas',
+    listSelectNone: 'Limpar seleção',
+    listSelectedMany: '{n} selecionadas',
+    listSelectedOne: '1 selecionada',
     listPick: 'Escolhe uma password para veres o detalhe.',
     listAll: 'Todas',
     listFavorites: 'Favoritas',
@@ -434,6 +442,14 @@ const TRANSLATIONS = {
     confirmDelete: 'Are you sure you want to delete this record?',
     deletePasswordTitle: 'Delete password?',
     deletePasswordHint: 'It goes to the trash. You can restore it from Settings for 30 days.',
+    deletePasswordsTitle: 'Delete {n} passwords?',
+    deletePasswordsHint: 'They go to the trash. You can restore them from Settings for 30 days.',
+    deleteMore: 'and {n} more',
+    listSelect: 'Select',
+    listSelectAll: 'Select all',
+    listSelectNone: 'Clear selection',
+    listSelectedMany: '{n} selected',
+    listSelectedOne: '1 selected',
     listPick: 'Pick a password to see its details.',
     listAll: 'All',
     listFavorites: 'Favourites',
@@ -652,6 +668,14 @@ const TRANSLATIONS = {
     confirmDelete: '¿Está seguro de que desea borrar este registro?',
     deletePasswordTitle: '¿Borrar contraseña?',
     deletePasswordHint: 'Va a la papelera. Puedes recuperarla en Ajustes durante 30 días.',
+    deletePasswordsTitle: '¿Borrar {n} contraseñas?',
+    deletePasswordsHint: 'Van a la papelera. Puedes recuperarlas en Ajustes durante 30 días.',
+    deleteMore: 'y {n} más',
+    listSelect: 'Seleccionar',
+    listSelectAll: 'Seleccionar todas',
+    listSelectNone: 'Quitar selección',
+    listSelectedMany: '{n} seleccionadas',
+    listSelectedOne: '1 seleccionada',
     listPick: 'Elige una contraseña para ver el detalle.',
     listAll: 'Todas',
     listFavorites: 'Favoritas',
@@ -3928,11 +3952,14 @@ const PasswordManager = () => {
 
 
   const [pendingDelete, setPendingDelete] = useState(null);
+  // null while the list is normal; a Set of ids while choosing several passwords.
+  const [selectedIds, setSelectedIds] = useState(null);
   const confirmPendingDelete = () => {
-    const { id } = pendingDelete;
-    setPasswords((prev) => prev.map((p) => (p.id === id ? { ...p, deletedAt: Date.now() } : p)));
-    setDetailItem((current) => (current?.id === id ? null : current));
+    const ids = new Set(pendingDelete.map((item) => item.id));
+    setPasswords((prev) => prev.map((p) => (ids.has(p.id) ? { ...p, deletedAt: Date.now() } : p)));
+    setDetailItem((current) => (ids.has(current?.id) ? null : current));
     setPendingDelete(null);
+    setSelectedIds(null);
   };
 
   const handleOpenModal = (item = null, category = 'Other') => {
@@ -4112,6 +4139,35 @@ const PasswordManager = () => {
     </div>
   );
 
+  // Only what is on the list counts, so a search never hides something about to be deleted.
+  const selectedItems = selectedIds ? shown.filter((item) => selectedIds.has(item.id)) : [];
+  const allSelected = shown.length > 0 && selectedItems.length === shown.length;
+  const toggleSelected = (id) => setSelectedIds((current) => {
+    const next = new Set(current);
+    if (!next.delete(id)) next.add(id);
+    return next;
+  });
+
+  const renderSelectableRows = (items) => (
+    <div className="divide-y divide-[color-mix(in_srgb,var(--text)_9%,transparent)]">
+      {items.map((item) => {
+        const checked = selectedIds.has(item.id);
+        return (
+          <div key={item.id} className="py-0.5">
+            <button type="button" role="checkbox" aria-checked={checked} aria-label={[item.title, item.username].filter(Boolean).join(', ')} onClick={() => toggleSelected(item.id)} className={`flex w-full items-center gap-3.5 rounded-[18px] px-2 py-3 text-left transition-colors sm:px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)] ${checked ? 'bg-[color-mix(in_srgb,var(--primary)_14%,transparent)]' : ''}`}>
+              <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} tone={getCategoryTone(categories, item.category)} className="h-12 w-12 rounded-[13px]" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[17px] font-semibold leading-snug text-[var(--text)]">{item.title}</span>
+                <span className="block truncate text-sm text-[var(--text-muted)]">{item.username || '—'}</span>
+              </span>
+              <span aria-hidden="true" className={`mr-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${checked ? 'bg-[var(--primary)] text-[var(--on-primary)]' : 'ring-2 ring-inset ring-[color-mix(in_srgb,var(--text)_35%,transparent)]'}`}>{checked && <Check size={17} strokeWidth={3} />}</span>
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+
   const renderCategory = ({ cat, items }) => {
     const tone = getCategoryTone(categories, cat.name);
     const menuOpen = folderMenu === cat.name;
@@ -4187,12 +4243,28 @@ const PasswordManager = () => {
             </div>
 
             <div className="sticky -top-0.5 z-10 -mx-2 bg-[var(--bg)] px-2 pb-2 pt-0.5 sm:-mx-3 sm:px-3 md:pt-3.5">
-              <SegmentedChoice tones={VIEW_TONES} name="passwords-view" label={t('listView')} options={[['categories', t('categoriesLabel')], ['all', t('listAll')], ['favorites', t('listFavorites')]]} value={view} onChange={(next) => { setFolderMenu(null); setView(next); scrollerRef.current?.scrollTo(0, 0); }} />
+              <SegmentedChoice tones={VIEW_TONES} name="passwords-view" label={t('listView')} options={[['categories', t('categoriesLabel')], ['all', t('listAll')], ['favorites', t('listFavorites')]]} value={view} onChange={(next) => { setFolderMenu(null); setSelectedIds(null); setView(next); scrollerRef.current?.scrollTo(0, 0); }} />
+              {view === 'all' && !empty && (selectedIds ? (
+                <div className="mt-2">
+                  <div className="flex min-h-[44px] items-center justify-between gap-2">
+                    <p aria-live="polite" className="min-w-0 truncate pl-1 text-[15px] font-semibold tabular-nums text-[var(--text)]">{selectedItems.length === 1 ? t('listSelectedOne') : t('listSelectedMany').replace('{n}', selectedItems.length)}</p>
+                    <button type="button" onClick={() => setSelectedIds(new Set(allSelected ? [] : shown.map((item) => item.id)))} className="h-11 shrink-0 rounded-xl px-2 text-[15px] font-semibold text-[var(--primary)]">{t(allSelected ? 'listSelectNone' : 'listSelectAll')}</button>
+                  </div>
+                  <div className="mt-1 flex gap-2.5">
+                    <button type="button" onClick={() => setSelectedIds(null)} className="pv-key h-12 flex-1 rounded-2xl font-semibold text-[var(--text)]">{t('cancel')}</button>
+                    <button type="button" disabled={!selectedItems.length} onClick={() => setPendingDelete(selectedItems)} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#c62f3b] font-semibold text-white transition-colors hover:bg-[#ad2530] disabled:opacity-45"><Trash size={18} /> {t('delete')}</button>
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-1 flex justify-end">
+                  <button type="button" onClick={() => setSelectedIds(new Set())} className="flex h-11 items-center gap-2 rounded-xl px-2 text-[15px] font-semibold text-[var(--primary)]"><Check size={18} /> {t('listSelect')}</button>
+                </div>
+              ))}
             </div>
 
             {empty ? (
               <div className="flex min-h-[240px] flex-col items-center justify-center gap-4 px-6 text-center text-[var(--text-muted)]"><p>{empty.text}</p>{empty.action}</div>
-            ) : view === 'categories' ? <div className="space-y-1.5 md:space-y-2.5">{groups.map(renderCategory)}</div> : <div className="-mx-2 sm:-mx-3">{renderRows(shown, view === 'all' ? setPendingDelete : undefined)}</div>}
+            ) : view === 'categories' ? <div className="space-y-1.5 md:space-y-2.5">{groups.map(renderCategory)}</div> : <div className="-mx-2 sm:-mx-3">{view === 'all' && selectedIds ? renderSelectableRows(shown) : renderRows(shown, view === 'all' ? (item) => setPendingDelete([item]) : undefined)}</div>}
 
             {view === 'categories' && !globalTerms.length && (
               <button type="button" onClick={openNewCategory} className="pv-press mt-1.5 flex h-[52px] w-full items-center gap-3 rounded-[18px] px-3 text-left md:mt-2.5 md:h-[68px] md:gap-3.5 md:rounded-[24px] md:px-4 font-semibold text-[var(--text)] outline-dashed outline-[1.5px] -outline-offset-2 outline-[color-mix(in_srgb,var(--text)_22%,transparent)]">
@@ -4223,17 +4295,22 @@ const PasswordManager = () => {
           <PasswordForm form={form} setForm={setForm} onSubmit={handleSave} onCancel={() => setIsModalOpen(false)} onDelete={editingItem ? () => handleDelete(editingItem.id) : undefined} />
         </Modal>
 
-        <Modal isOpen={!!pendingDelete} onClose={() => setPendingDelete(null)} title={t('deletePasswordTitle')}>
+        <Modal isOpen={!!pendingDelete} onClose={() => setPendingDelete(null)} title={pendingDelete?.length > 1 ? t('deletePasswordsTitle').replace('{n}', pendingDelete.length) : t('deletePasswordTitle')}>
           {pendingDelete && (
             <div className="space-y-5">
-              <div className="flex items-center gap-3.5">
-                <EntryIcon url={pendingDelete.url} title={pendingDelete.title} tone={getCategoryTone(categories, pendingDelete.category)} className="h-12 w-12 rounded-[13px]" />
-                <div className="min-w-0">
-                  <p className="truncate text-[17px] font-semibold text-[var(--text)]">{pendingDelete.title}</p>
-                  <p className="truncate text-sm text-[var(--text-muted)]">{pendingDelete.username || '—'}</p>
-                </div>
+              <div className="space-y-3">
+                {pendingDelete.slice(0, 4).map((item) => (
+                  <div key={item.id} className="flex items-center gap-3.5">
+                    <EntryIcon url={item.url} title={item.title} tone={getCategoryTone(categories, item.category)} className="h-12 w-12 rounded-[13px]" />
+                    <div className="min-w-0">
+                      <p className="truncate text-[17px] font-semibold text-[var(--text)]">{item.title}</p>
+                      <p className="truncate text-sm text-[var(--text-muted)]">{item.username || '—'}</p>
+                    </div>
+                  </div>
+                ))}
+                {pendingDelete.length > 4 && <p className="text-[15px] font-semibold text-[var(--text)]">{t('deleteMore').replace('{n}', pendingDelete.length - 4)}</p>}
               </div>
-              <p className="text-[15px] text-[var(--text-muted)]">{t('deletePasswordHint')}</p>
+              <p className="text-[15px] text-[var(--text-muted)]">{t(pendingDelete.length > 1 ? 'deletePasswordsHint' : 'deletePasswordHint')}</p>
               <div className="flex gap-3">
                 <button type="button" autoFocus onClick={() => setPendingDelete(null)} className="pv-key h-12 flex-1 rounded-2xl font-semibold text-[var(--text)]">{t('cancel')}</button>
                 <button type="button" onClick={confirmPendingDelete} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#c62f3b] font-semibold text-white transition-colors hover:bg-[#ad2530]"><Trash size={18} /> {t('delete')}</button>
