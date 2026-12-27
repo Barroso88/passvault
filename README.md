@@ -112,6 +112,15 @@ Current setup:
 - the generated debug APK is at:
   - [`frontend/android/app/build/outputs/apk/debug/app-debug.apk`](./frontend/android/app/build/outputs/apk/debug/app-debug.apk)
 
+### Autofill in other apps
+
+Turn it on in the app: Settings, "Preencher noutras apps". PassVault then offers logins in other apps and browsers.
+
+- The copy used for filling holds only names, usernames, passwords and addresses. It is encrypted with a key in the phone's secure hardware that works only right after the fingerprint, face or PIN.
+- A login is suggested only for its own site or app. Using it elsewhere needs a search and a confirmation.
+- Chrome also needs Settings, Autofill services, "Autofill using another service".
+- On Android 13, "Force stop" makes Android forget the service: pick another one in Android's settings, then PassVault again.
+
 To refresh the Android project after web changes:
 
 ```bash

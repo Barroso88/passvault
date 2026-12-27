@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="autofill_offer">Fill with PassVault</string>
+    <string name="autofill_unlock_for">Fill in %1$s</string>
+    <string name="autofill_fill_in">Fill in %1$s</string>
+    <string name="autofill_search">Search the vault</string>
+    <string name="autofill_none_for">No password is saved for %1$s. Search for it by name.</string>
+    <string name="autofill_no_results">Nothing found in the vault.</string>
+    <string name="autofill_failed">The passwords could not be opened. Open PassVault and try again.</string>
+    <string name="autofill_other_title">Check where it goes</string>
+    <string name="autofill_other">This password belongs to %1$s. Use it in %2$s?</string>
+    <string name="autofill_other_unknown">The password “%1$s” is not linked to %2$s. Use it here?</string>
+    <string name="autofill_use">Use here</string>
+    <string name="autofill_cancel">Cancel</string>
+    <string name="autofill_tap">Tap to unlock</string>
+</resources>

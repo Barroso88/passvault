@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="autofill_offer">Rellenar con PassVault</string>
+    <string name="autofill_unlock_for">Rellenar en %1$s</string>
+    <string name="autofill_fill_in">Rellenar en %1$s</string>
+    <string name="autofill_search">Buscar en la bóveda</string>
+    <string name="autofill_none_for">No hay ninguna contraseña guardada para %1$s. Búscala por su nombre.</string>
+    <string name="autofill_no_results">No se encontró nada en la bóveda.</string>
+    <string name="autofill_failed">No se pudieron abrir las contraseñas. Abre PassVault e inténtalo de nuevo.</string>
+    <string name="autofill_other_title">Confirma el destino</string>
+    <string name="autofill_other">Esta contraseña es de %1$s. ¿Quieres usarla en %2$s?</string>
+    <string name="autofill_other_unknown">La contraseña “%1$s” no está vinculada a %2$s. ¿Quieres usarla aquí?</string>
+    <string name="autofill_use">Usar aquí</string>
+    <string name="autofill_cancel">Cancelar</string>
+    <string name="autofill_tap">Toca para desbloquear</string>
+</resources>

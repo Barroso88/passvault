@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="autofill_surface">#1B2A31</color>
+    <color name="autofill_well">#24363E</color>
+    <color name="autofill_text">#F4F7F8</color>
+    <color name="autofill_muted">#B5C3C9</color>
+    <color name="autofill_accent">#F08A3C</color>
+
+    <style name="AutofillPicker" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.55</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/autofill_surface</item>
+        <item name="colorAccent">@color/autofill_accent</item>
+    </style>
+
+    <style name="AutofillDialog" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="android:background">@color/autofill_well</item>
+        <item name="colorAccent">@color/autofill_accent</item>
+    </style>
+</resources>

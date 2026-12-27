@@ -12,6 +12,7 @@ import {
   ShieldCheck, LayoutGrid, List, Image as ImageIcon } from 'lucide-react';
 import { CATEGORY_BRANDS, CATEGORY_OBJECTS, cleanCategoryIcon, getCategoryIconKey, isBrandIcon, suggestCategoryIcon } from './categoryIcons';
 import { getBrandKey, getIconHost, isChosenIcon, readIconFile } from './entryIcon';
+import { useNativeAutofill } from './nativeAutofill';
 import { mergeRecords, mergeVault, sameData } from './vaultMerge';
 import vaultLock from './assets/vault-lock.webp';
 import iconHome from './assets/categories/house.webp';
@@ -193,6 +194,17 @@ const TRANSLATIONS = {
     setBioOn: 'Ligada',
     setBioOff: 'Desligada',
     setBioHint: 'Abre o cofre com a impressão digital ou o rosto.',
+    setFill: 'Preencher noutras apps',
+    setFillHint: 'Preenche o utilizador e a password nas apps e nos sites, depois da impressão digital.',
+    setFillChoose: 'Falta escolher o PassVault nas definições do Android. Se já lá estiver marcado, marca outro e volta a marcar o PassVault.',
+    setFillChrome: 'No Chrome falta mais um passo: Definições, Serviços de preenchimento automático, Preencher com outro serviço.',
+    setFillOn: 'Ligado',
+    setFillOff: 'Desligado',
+    setFillTurnOn: 'Ligar',
+    setFillPick: 'Escolher PassVault',
+    setFillTurnOff: 'Desligar',
+    setFillNeedsLock: 'Protege primeiro o telemóvel com PIN, padrão ou impressão digital.',
+    setFillError: 'Não foi possível mudar o preenchimento. Tenta outra vez.',
     setBioAdd: 'Adicionar este dispositivo',
     setBackupHint: 'Guardar ou restaurar um ficheiro encriptado',
     setBackupWarn: 'Guarda esta password. Sem ela não consegues abrir o backup.',
@@ -424,6 +436,17 @@ const TRANSLATIONS = {
     setBioOn: 'On',
     setBioOff: 'Off',
     setBioHint: 'Open the vault with your fingerprint or face.',
+    setFill: 'Fill in other apps',
+    setFillHint: 'Fills the username and password in apps and sites, after your fingerprint.',
+    setFillChoose: "PassVault still has to be chosen in Android's settings. If it is already marked there, mark another one and then PassVault again.",
+    setFillChrome: 'Chrome needs one more step: Settings, Autofill services, Autofill using another service.',
+    setFillOn: 'On',
+    setFillOff: 'Off',
+    setFillTurnOn: 'Turn on',
+    setFillPick: 'Choose PassVault',
+    setFillTurnOff: 'Turn off',
+    setFillNeedsLock: 'First protect the phone with a PIN, pattern or fingerprint.',
+    setFillError: 'Filling could not be changed. Try again.',
     setBioAdd: 'Add this device',
     setBackupHint: 'Save or restore an encrypted file',
     setBackupWarn: 'Keep this password. Without it you cannot open the backup.',
@@ -655,6 +678,17 @@ const TRANSLATIONS = {
     setBioOn: 'Activada',
     setBioOff: 'Desactivada',
     setBioHint: 'Abre la bóveda con la huella o el rostro.',
+    setFill: 'Rellenar en otras apps',
+    setFillHint: 'Rellena el usuario y la contraseña en apps y sitios, después de la huella.',
+    setFillChoose: 'Falta elegir PassVault en los ajustes de Android. Si ya está marcado, marca otro y vuelve a marcar PassVault.',
+    setFillChrome: 'En Chrome falta un paso más: Ajustes, Servicios de autocompletar, Autocompletar con otro servicio.',
+    setFillOn: 'Activado',
+    setFillOff: 'Desactivado',
+    setFillTurnOn: 'Activar',
+    setFillPick: 'Elegir PassVault',
+    setFillTurnOff: 'Desactivar',
+    setFillNeedsLock: 'Protege primero el teléfono con PIN, patrón o huella.',
+    setFillError: 'No se pudo cambiar el relleno. Inténtalo de nuevo.',
     setBioAdd: 'Añadir este dispositivo',
     setBackupHint: 'Guardar o restaurar un archivo cifrado',
     setBackupWarn: 'Guarda esta contraseña. Sin ella no podrás abrir la copia.',
@@ -1954,7 +1988,10 @@ const AppProvider = ({ children }) => {
     }
   }, []);
 
+  const nativeAutofill = useNativeAutofill(!isLocked && masterHash ? getVaultStorageScope(userId, getPersistedAuthIdentifier()) : '', passwords);
+
   const contextValue = {
+    nativeAutofill,
     theme, setTheme, lang, setLang, timeoutMinutes, setTimeoutMinutes,
     isLocked, setIsLocked, userId, setUserId, masterHash, setMasterHash, vaultSalt, setVaultSalt, vaultVersion, setVaultVersion, vaultKey, setVaultKey, vaultKeyRaw, setVaultKeyRaw, vaultKeyWrapMaster, setVaultKeyWrapMaster, hasPasskeys, setHasPasskeys, passkeyCredentials, setPasskeyCredentials,
     categories, setCategories,
@@ -4956,7 +4993,7 @@ const SettingsScreen = () => {
     t, showToast,
     setIsLocked, setMasterHash, setVaultKey, setVaultKeyRaw, setVaultKeyWrapMaster, setVaultSalt, setVaultVersion, setActiveTab,
     userId, masterHash, vaultSalt, vaultVersion, vaultKey, vaultKeyRaw, vaultKeyWrapMaster, passwords, setPasswords, cards, setCards, categories, setCategories,
-    passkeyCredentials, setPasskeyCredentials, hasPasskeys, setHasPasskeys, nativeBiometricsEnabled, setNativeBiometricsEnabled, syncVault, adoptSyncBase, getSyncBase, registerScreenBackHandler,
+    passkeyCredentials, setPasskeyCredentials, hasPasskeys, setHasPasskeys, nativeBiometricsEnabled, setNativeBiometricsEnabled, syncVault, adoptSyncBase, getSyncBase, registerScreenBackHandler, nativeAutofill,
   } = useContext(AppContext);
   const [isMasterModalOpen, setIsMasterModalOpen] = useState(false);
   const [showMasterPwd, setShowMasterPwd] = useState(false);
@@ -4969,6 +5006,8 @@ const SettingsScreen = () => {
   const [masterChangeError, setMasterChangeError] = useState('');
   const [isBiometricBusy, setIsBiometricBusy] = useState(false);
   const [biometricError, setBiometricError] = useState('');
+  const [isAutofillBusy, setIsAutofillBusy] = useState(false);
+  const [autofillError, setAutofillError] = useState('');
   const [backupPassword, setBackupPassword] = useState('');
   const [isBackupBusy, setIsBackupBusy] = useState(false);
   const [backupError, setBackupError] = useState('');
@@ -5416,6 +5455,25 @@ const SettingsScreen = () => {
     }
   };
 
+  const changeAutofill = async (action) => {
+    setIsAutofillBusy(true);
+    setAutofillError('');
+    try {
+      await action();
+    } catch {
+      setAutofillError(t('setFillError'));
+    } finally {
+      setIsAutofillBusy(false);
+    }
+  };
+  const turnAutofillOn = () => {
+    if (!nativeAutofill.deviceSecure) {
+      setAutofillError(t('setFillNeedsLock'));
+      return;
+    }
+    changeAutofill(nativeAutofill.turnOn);
+  };
+
   const handleRegisterBiometrics = async () => {
     if (!masterHash || !vaultKey || !vaultKeyRaw) {
       setBiometricError('Não foi possível preparar a biometria neste cofre.');
@@ -5672,6 +5730,17 @@ const SettingsScreen = () => {
               {hasPasskeys && <button type="button" onClick={handleDisableBiometrics} disabled={isBiometricBusy} className={`${keyButton} grow text-[var(--danger)]`}>{t('disableBiometrics')}</button>}
             </div>
           </SettingsBlock>
+          {nativeAutofill.supported && (
+            <SettingsBlock icon={FileText} label={t('setFill')} detail={nativeAutofill.isOn && !nativeAutofill.selected ? t('setFillChoose') : t('setFillHint')} status={nativeAutofill.isOn && nativeAutofill.selected ? t('setFillOn') : t('setFillOff')} statusOn={nativeAutofill.isOn && nativeAutofill.selected}>
+              {autofillError && <SettingsError>{autofillError}</SettingsError>}
+              {nativeAutofill.isOn && nativeAutofill.selected && <p className="text-sm leading-snug text-[var(--text-muted)]">{t('setFillChrome')}</p>}
+              <div className="flex flex-wrap gap-2.5">
+                {!nativeAutofill.isOn && <button type="button" onClick={turnAutofillOn} disabled={isAutofillBusy} className={`${keyButton} grow text-[var(--text)]`}>{t('setFillTurnOn')}</button>}
+                {nativeAutofill.isOn && !nativeAutofill.selected && <button type="button" onClick={() => changeAutofill(nativeAutofill.choose)} disabled={isAutofillBusy} className={`${keyButton} grow text-[var(--text)]`}>{t('setFillPick')}</button>}
+                {nativeAutofill.isOn && <button type="button" onClick={() => changeAutofill(nativeAutofill.turnOff)} disabled={isAutofillBusy} className={`${keyButton} grow text-[var(--danger)]`}>{t('setFillTurnOff')}</button>}
+              </div>
+            </SettingsBlock>
+          )}
           <SettingsRow icon={Key} label={t('changeMasterPassword')} detail={t('setMasterHint')} onClick={openMasterModal} />
         </SettingsGroup>
 

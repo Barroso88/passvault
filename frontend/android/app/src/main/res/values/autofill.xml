@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="autofill_offer">Preencher com PassVault</string>
+    <string name="autofill_unlock_for">Preencher em %1$s</string>
+    <string name="autofill_fill_in">Preencher em %1$s</string>
+    <string name="autofill_search">Procurar no cofre</string>
+    <string name="autofill_none_for">Não há nenhuma password guardada para %1$s. Procura-a pelo nome.</string>
+    <string name="autofill_no_results">Nada encontrado no cofre.</string>
+    <string name="autofill_failed">Não foi possível abrir as passwords. Abre o PassVault e tenta outra vez.</string>
+    <string name="autofill_other_title">Confirma o destino</string>
+    <string name="autofill_other">Esta password é de %1$s. Queres usá-la em %2$s?</string>
+    <string name="autofill_other_unknown">A password “%1$s” não está ligada a %2$s. Queres usá-la aqui?</string>
+    <string name="autofill_use">Usar aqui</string>
+    <string name="autofill_cancel">Cancelar</string>
+    <string name="autofill_tap">Toca para desbloquear</string>
+</resources>
