@@ -1869,7 +1869,6 @@ const AppProvider = ({ children }) => {
       '--pv-symbol': light ? '#c2410c' : '#ff9a62',
       '--pv-search-edge': light ? themeVars['--primary'] : 'transparent',
       '--pv-status': light ? `color-mix(in srgb, ${themeVars['--primary']} 80%, black)` : 'transparent',
-      '--pv-channel': light ? 'color-mix(in srgb, var(--text) 14%, var(--bg))' : 'color-mix(in srgb, var(--bg) 58%, black)',
       '--pv-cat-ink': light ? '#14232b' : '#ffffff',
       ...themeVars,
     };
@@ -4848,7 +4847,7 @@ const VIEW_TONES = {
 };
 
 const SegmentedChoice = ({ name, label, options, value, onChange, tones }) => (
-  <div role="radiogroup" aria-label={label} className={`flex ${tones ? 'pv-tabs gap-1 rounded-full p-[5px]' : 'gap-1 rounded-[16px] bg-[color-mix(in_srgb,var(--text)_6%,transparent)] p-1'}`}>
+  <div role="radiogroup" aria-label={label} className={`flex ${tones ? 'gap-2' : 'gap-1 rounded-[16px] bg-[color-mix(in_srgb,var(--text)_6%,transparent)] p-1'}`}>
     {options.map(([id, text]) => (
       <label key={id} className={`min-w-0 cursor-pointer ${tones ? 'flex-auto' : 'flex-1'}`}>
         <input type="radio" name={name} checked={value === id} onChange={() => onChange(id)} className="peer sr-only" />
