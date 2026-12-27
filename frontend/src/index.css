@@ -322,6 +322,11 @@ button.pv-card:focus-visible {
 .pv-plus-low { stop-color: color-mix(in srgb, var(--tone-fill) 34%, white); }
 
 /* Coloured tabs: see-through while idle, solid when chosen. */
+/* The view buttons sit in a sunken channel, so they read as a switch and not as more category cards. */
+.pv-tabs {
+  background: var(--pv-channel);
+  box-shadow: inset 0 3px 7px rgb(0 0 0 / 0.3);
+}
 .pv-tab {
   color: var(--pv-cat-ink);
   background:

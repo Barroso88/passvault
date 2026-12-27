@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useContext, createContext, useMemo, useRef, useCallback } from 'react';
+import React, { createElement, useState, useEffect, useLayoutEffect, useContext, createContext, useMemo, useRef, useCallback } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { startRegistration, startAuthentication, base64URLStringToBuffer } from '@simplewebauthn/browser';
@@ -9,8 +9,7 @@ import {
   Search, Eye, EyeOff, Copy, Trash, Edit, Check, Star, AlertTriangle,
   Clock, Globe, Menu, X, ChevronRight, ChevronDown, RefreshCw, Palette, Sparkles, Loader2,
   Fingerprint, Folder, FolderPlus, ArrowLeft, Upload, FileText, ArrowLeftRight, Ellipsis, ExternalLink,
-  ShieldCheck
-} from 'lucide-react';
+  ShieldCheck, LayoutGrid, List } from 'lucide-react';
 import { CATEGORY_BRANDS, CATEGORY_OBJECTS, cleanCategoryIcon, getCategoryIconKey, isBrandIcon, suggestCategoryIcon } from './categoryIcons';
 import { mergeRecords, mergeVault, sameData } from './vaultMerge';
 import vaultLock from './assets/vault-lock.webp';
@@ -1870,6 +1869,7 @@ const AppProvider = ({ children }) => {
       '--pv-symbol': light ? '#c2410c' : '#ff9a62',
       '--pv-search-edge': light ? themeVars['--primary'] : 'transparent',
       '--pv-status': light ? `color-mix(in srgb, ${themeVars['--primary']} 80%, black)` : 'transparent',
+      '--pv-channel': light ? 'color-mix(in srgb, var(--text) 14%, var(--bg))' : 'color-mix(in srgb, var(--bg) 58%, black)',
       '--pv-cat-ink': light ? '#14232b' : '#ffffff',
       ...themeVars,
     };
@@ -4242,7 +4242,7 @@ const PasswordManager = () => {
               </div>
             </div>
 
-            <div className="sticky -top-0.5 z-10 -mx-2 bg-[var(--bg)] px-2 pb-2 pt-0.5 sm:-mx-3 sm:px-3 md:pt-3.5">
+            <div className="sticky -top-0.5 z-10 -mx-2 bg-[var(--bg)] px-2 pb-4 pt-0.5 sm:-mx-3 sm:px-3 md:pb-5 md:pt-3.5">
               <SegmentedChoice tones={VIEW_TONES} name="passwords-view" label={t('listView')} options={[['categories', t('categoriesLabel')], ['all', t('listAll')], ['favorites', t('listFavorites')]]} value={view} onChange={(next) => { setFolderMenu(null); setSelectedIds(null); setView(next); scrollerRef.current?.scrollTo(0, 0); }} />
               {view === 'all' && !empty && (selectedIds ? (
                 <div className="mt-2">
@@ -4842,22 +4842,22 @@ const SettingsError = ({ children }) => (
 
 // Colours of the three views of the passwords page.
 const VIEW_TONES = {
-  categories: { fill: '#d32a3f', ink: '#ffffff' },
-  all: { fill: '#1d63dc', ink: '#ffffff' },
-  favorites: { fill: '#1a8446', ink: '#ffffff' },
+  categories: { fill: '#d32a3f', ink: '#ffffff', icon: LayoutGrid },
+  all: { fill: '#1d63dc', ink: '#ffffff', icon: List },
+  favorites: { fill: '#1a8446', ink: '#ffffff', icon: Star },
 };
 
 const SegmentedChoice = ({ name, label, options, value, onChange, tones }) => (
-  <div role="radiogroup" aria-label={label} className={`flex ${tones ? 'gap-1.5' : 'gap-1 rounded-[16px] bg-[color-mix(in_srgb,var(--text)_6%,transparent)] p-1'}`}>
+  <div role="radiogroup" aria-label={label} className={`flex ${tones ? 'pv-tabs gap-1 rounded-full p-[5px]' : 'gap-1 rounded-[16px] bg-[color-mix(in_srgb,var(--text)_6%,transparent)] p-1'}`}>
     {options.map(([id, text]) => (
-      <label key={id} className="min-w-0 flex-1 cursor-pointer">
+      <label key={id} className={`min-w-0 cursor-pointer ${tones ? 'flex-auto' : 'flex-1'}`}>
         <input type="radio" name={name} checked={value === id} onChange={() => onChange(id)} className="peer sr-only" />
         <span
           style={tones && { '--tone-fill': tones[id].fill, '--tone-ink': tones[id].ink }}
           className={`flex items-center justify-center whitespace-nowrap text-[15px] tracking-tight transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--primary)] ${tones
-            ? `pv-tab h-12 rounded-[16px] font-bold ${value === id ? 'is-on' : ''}`
+            ? `pv-tab h-11 gap-1.5 rounded-full px-1.5 font-bold ${value === id ? 'is-on' : ''}`
             : `h-11 rounded-[13px] font-semibold ${value === id ? 'pv-primary text-[var(--on-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'}`}`}
-        >{text}</span>
+        >{tones && createElement(tones[id].icon, { size: 16, strokeWidth: 2.6, 'aria-hidden': true, className: 'hidden shrink-0 min-[360px]:block' })}{text}</span>
       </label>
     ))}
   </div>
