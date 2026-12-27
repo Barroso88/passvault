@@ -17,6 +17,23 @@ const GENERIC_SUBDOMAINS = new Set(['www', 'm', 'app', 'web', 'my', 'id', 'login
 const SHARED_SECOND_LEVELS = new Set(['com', 'co', 'gov', 'gob', 'gouv', 'gv', 'org', 'net', 'edu', 'ac', 'mil', 'nom', 'or', 'ne', 'go', 'ltd', 'plc', 'nhs']);
 const GOOGLE_GLOBE_BYTES = 726;
 
+// Addresses still saved in old passwords, for services that were renamed, bought or moved.
+const MOVED_SITES = {
+    'telecom.pt': 'meo.pt',
+    'altice.pt': 'meo.pt',
+    'nordaccount.com': 'nordvpn.com',
+    'jumbo.pt': 'auchan.pt',
+    'minipreco.pt': 'auchan.pt',
+    'sef.pt': 'aima.gov.pt',
+    'min-saude.pt': 'sns24.gov.pt',
+    'lgaccount.com': 'lg.com',
+    'tuyaus.com': 'tuya.com',
+    'tplinkra.com': 'tp-link.com',
+    'immedia-semi.com': 'blinkforhome.com',
+    'coolkit.cc': 'ewelink.cc',
+    'endesaclientes.pt': 'endesa.pt',
+};
+
 const normalizeDomain = (value = '') => {
     try {
         const raw = String(value || '').trim();
@@ -222,7 +239,8 @@ function createSiteIcons({ store, fetch = globalThis.fetch, now = Date.now, spac
 
     // The icon of a site, or null. `beforeLookup` runs only when other services have to be asked, and may throw.
     const get = async (address, beforeLookup = () => {}) => {
-        const domain = normalizeDomain(address);
+        let domain = normalizeDomain(address);
+        domain = MOVED_SITES[getSiteDomain(domain)] || domain;
         // Addresses on the home network have no public icon and are never sent to outside services.
         if (!domain || domain.length > 253 || !isPublicDomain(domain)) return null;
         let row = memory.get(domain);

@@ -44,6 +44,13 @@ test('uses the official app icon and keeps the image itself', async () => {
     assert.deepEqual(saved.get('seg-social.pt').image, png(300));
 });
 
+test('an old address gets the icon of the service that replaced it', async () => {
+    const { icons, asked, saved } = setup({ 'domain=meo.pt': () => reply(png(256)) });
+    assert.deepEqual((await icons.get('logincorp.telecom.pt')).image, png(256));
+    assert.ok(saved.has('meo.pt'));
+    assert.ok(!asked.some((url) => url.includes('telecom.pt')));
+});
+
 test('a saved icon is served after a restart with every source down', async () => {
     const first = setup({ 'google.com/s2': () => reply(png(256)) });
     await first.icons.get('example.com');

@@ -14,7 +14,8 @@ const SERVICES = [
   [/\bcontinente\b/, 'continente.pt'], [/\bpingo doce\b/, 'pingodoce.pt'], [/\bikea\b/, 'ikea.com'], [/\bvia verde\b/, 'viaverde.pt'],
   [/\bedp\b/, 'edp.pt'], [/\bvodafone\b/, 'vodafone.pt'], [/\bmb ?way\b/, 'mbway.pt'], [/\bactivobank\b/, 'activobank.pt'],
   [/\bmillennium\b/, 'millenniumbcp.pt'], [/\bsantander\b/, 'santander.pt'], [/\bbpi\b/, 'bancobpi.pt'], [/\bcaixa geral\b|\bcgd\b/, 'cgd.pt'],
-  [/\bnovo ?banco\b/, 'novobanco.pt'], [/\bapple\b|\bicloud\b/, 'apple.com'], [/\bmicrosoft\b/, 'microsoft.com'], [/\bsamsung\b/, 'samsung.com'],
+  [/\bnovo ?banco\b/, 'novobanco.pt'], [/\bmoey\b/, 'moey.pt'], [/\buniverso\b/, 'universo.pt'], [/\bmeo\b/, 'meo.pt'],
+  [/\btuya\b|\bsmart life\b/, 'tuya.com'], [/\bblueticket\b/, 'blueticket.pt'], [/\bskrill\b/, 'skrill.com'], [/\bintelcia\b/, 'intelcia.com'], [/\bsap\b/, 'sap.com'], [/\bapple\b|\bicloud\b/, 'apple.com'], [/\bmicrosoft\b/, 'microsoft.com'], [/\bsamsung\b/, 'samsung.com'],
   [/\bplay ?station\b|\bpsn\b/, 'playstation.com'], [/\bseguranca social\b/, 'seg-social.pt'], [/\bportal das financas\b/, 'portaldasfinancas.gov.pt'],
 ];
 
