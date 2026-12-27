@@ -265,9 +265,9 @@ const TRANSLATIONS = {
     trashRestoreFailed: 'Não foi possível restaurar o item.',
     trashDeleteFailed: 'Não foi possível apagar o item.',
     trashEmptyFailed: 'Não foi possível esvaziar o caixote do lixo.',
-    bitwardenImportSection: 'Importar do Bitwarden',
-    bitwardenImportDescription: 'Importa ficheiros CSV do Bitwarden para a categoria Other. Podes rever duplicados antes de gravar.',
-    bitwardenImportSelect: 'Selecionar CSV do Bitwarden',
+    bitwardenImportSection: 'Importar do Chrome ou Bitwarden',
+    bitwardenImportDescription: 'Importa ficheiros CSV do Chrome ou do Bitwarden para a categoria Other. Podes rever duplicados antes de gravar.',
+    bitwardenImportSelect: 'Selecionar ficheiro CSV',
     bitwardenImportSelected: 'CSV selecionado',
     bitwardenImportHint: 'Os itens importados entram em Other. Os duplicados podem ser ignorados ou substituídos antes de gravar.',
     bitwardenImportReview: 'Revisão da importação',
@@ -281,7 +281,7 @@ const TRANSLATIONS = {
     bitwardenImportIgnore: 'Ignorar',
     bitwardenImportToOther: 'Importar para Other',
     bitwardenImportClear: 'Limpar importação',
-    bitwardenImportNoFile: 'Seleciona um CSV exportado do Bitwarden para continuar.',
+    bitwardenImportNoFile: 'Seleciona um CSV exportado do Chrome ou do Bitwarden para continuar.',
     removeOtherDuplicates: 'Eliminar duplicados em Other',
     removeOtherDuplicatesHint: 'Remove itens repetidos dentro da pasta Other.',
     removeOtherDuplicatesDone: 'Duplicados em Other removidos.',
@@ -480,9 +480,9 @@ const TRANSLATIONS = {
     trashRestoreFailed: 'Could not restore the item.',
     trashDeleteFailed: 'Could not delete the item.',
     trashEmptyFailed: 'Could not empty the trash.',
-    bitwardenImportSection: 'Import from Bitwarden',
-    bitwardenImportDescription: 'Import Bitwarden CSV files into the Other category. You can review duplicates before saving.',
-    bitwardenImportSelect: 'Select Bitwarden CSV',
+    bitwardenImportSection: 'Import from Chrome or Bitwarden',
+    bitwardenImportDescription: 'Import Chrome or Bitwarden CSV files into the Other category. You can review duplicates before saving.',
+    bitwardenImportSelect: 'Select CSV file',
     bitwardenImportSelected: 'CSV selected',
     bitwardenImportHint: 'Imported items go into Other. Duplicates can be ignored or replaced before saving.',
     bitwardenImportReview: 'Import review',
@@ -496,7 +496,7 @@ const TRANSLATIONS = {
     bitwardenImportIgnore: 'Ignore',
     bitwardenImportToOther: 'Import to Other',
     bitwardenImportClear: 'Clear import',
-    bitwardenImportNoFile: 'Select a Bitwarden CSV export to continue.',
+    bitwardenImportNoFile: 'Select a Chrome or Bitwarden CSV export to continue.',
     removeOtherDuplicates: 'Remove duplicates in Other',
     removeOtherDuplicatesHint: 'Removes repeated items inside the Other folder.',
     removeOtherDuplicatesDone: 'Duplicates in Other removed.',
@@ -695,9 +695,9 @@ const TRANSLATIONS = {
     trashRestoreFailed: 'No se pudo restaurar el elemento.',
     trashDeleteFailed: 'No se pudo borrar el elemento.',
     trashEmptyFailed: 'No se pudo vaciar la papelera.',
-    bitwardenImportSection: 'Importar desde Bitwarden',
-    bitwardenImportDescription: 'Importa archivos CSV de Bitwarden a la categoría Other. Puedes revisar duplicados antes de guardar.',
-    bitwardenImportSelect: 'Seleccionar CSV de Bitwarden',
+    bitwardenImportSection: 'Importar desde Chrome o Bitwarden',
+    bitwardenImportDescription: 'Importa archivos CSV de Chrome o Bitwarden a la categoría Other. Puedes revisar duplicados antes de guardar.',
+    bitwardenImportSelect: 'Seleccionar archivo CSV',
     bitwardenImportSelected: 'CSV seleccionado',
     bitwardenImportHint: 'Los elementos importados entran en Other. Los duplicados pueden ignorarse o sustituirse antes de guardar.',
     bitwardenImportReview: 'Revisión de importación',
@@ -711,7 +711,7 @@ const TRANSLATIONS = {
     bitwardenImportIgnore: 'Ignorar',
     bitwardenImportToOther: 'Importar a Other',
     bitwardenImportClear: 'Limpiar importación',
-    bitwardenImportNoFile: 'Selecciona un CSV exportado de Bitwarden para continuar.',
+    bitwardenImportNoFile: 'Selecciona un CSV exportado de Chrome o Bitwarden para continuar.',
     removeOtherDuplicates: 'Eliminar duplicados en Other',
     removeOtherDuplicatesHint: 'Elimina elementos repetidos dentro de la carpeta Other.',
     removeOtherDuplicatesDone: 'Duplicados en Other eliminados.',
@@ -1434,26 +1434,26 @@ const parseBitwardenCsv = (text = '') => {
     .filter((record) => Object.values(record).some((value) => String(value || '').trim() !== ''));
 };
 
-const normalizePasswordImportKey = (item = {}) => {
-  const title = normalizeText(item.title || '');
-  const username = normalizeText(item.username || '');
-  const host = normalizeText(getHostname(item.url || ''));
-  const rawUrl = normalizeText(item.url || '');
-  return [
-    [title, username, host].join('|'),
-    [title, username, rawUrl].join('|'),
-    [title, '', host].join('|'),
-    ['', username, host].join('|'),
-  ].filter((value, index, array) => value && array.indexOf(value) === index);
+// Site identity used to compare accounts: keeps the port (several services can share one address)
+// and leaves non-web addresses, such as the android:// ones Chrome exports, as they are.
+const getSiteKey = (url = '') => {
+  const raw = String(url || '').trim();
+  if (!raw) return '';
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) && !/^https?:/i.test(raw)) return raw.toLowerCase();
+  try {
+    return new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`).host.replace(/^www\./, '');
+  } catch {
+    return raw.toLowerCase();
+  }
 };
 
-const buildPasswordDedupeKey = (item = {}) => {
-  const title = normalizeText(item.title || '');
-  const username = normalizeText(item.username || '');
-  const host = normalizeText(getHostname(item.url || ''));
-  const rawUrl = normalizeText(item.url || '');
-  return [title, username, host || rawUrl].join('|');
-};
+// Exact copies only: entries with different passwords are never treated as the same one.
+const buildPasswordDedupeKey = (item = {}) => JSON.stringify([
+  normalizeText(item.title || ''),
+  normalizeText(item.username || ''),
+  getSiteKey(item.url),
+  item.password || '',
+]);
 
 const TRASH_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const getDeletedAtValue = (item = {}) => Number(item?.deletedAt || 0);
@@ -1489,23 +1489,17 @@ const dedupePasswordsByCategory = (records = [], categoryName = 'Other') => {
   return { kept, removed };
 };
 
+// An imported account is a duplicate only when both the site and the username are the same.
+// Without a site or a username there is less to go on, so the title has to match too.
 const findPasswordImportMatch = (item = {}, existing = []) => {
-  const lookup = new Map();
-  (Array.isArray(existing) ? existing : []).forEach((password) => {
-    normalizePasswordImportKey(password).forEach((key) => {
-      if (!lookup.has(key)) {
-        lookup.set(key, password);
-      }
-    });
-  });
-
-  for (const key of normalizePasswordImportKey(item)) {
-    if (lookup.has(key)) {
-      return lookup.get(key);
-    }
-  }
-
-  return null;
+  const title = normalizeText(item.title || '');
+  const username = normalizeText(item.username || '');
+  const site = getSiteKey(item.url);
+  const sameAccount = (Array.isArray(existing) ? existing : []).filter((password) => (
+    normalizeText(password.username || '') === username && getSiteKey(password.url) === site
+  ));
+  const sameTitle = sameAccount.find((password) => normalizeText(password.title || '') === title);
+  return sameTitle || (site && username ? sameAccount[0] : null) || null;
 };
 
 const mapBitwardenRecordToPassword = (record = {}) => {
@@ -1514,7 +1508,7 @@ const mapBitwardenRecordToPassword = (record = {}) => {
   const username = String(record.login_username || record.username || '').trim();
   const password = String(record.login_password || record.password || '').trim();
   const notes = String(record.notes || record.note || '').trim();
-  const title = String(record.name || record.title || '').trim() || getHostname(url) || username || 'Bitwarden';
+  const title = String(record.name || record.title || '').trim() || getHostname(url) || username || 'Sem nome';
   const favorite = ['1', 'true', 'yes', 'sim'].includes(normalizeText(record.favorite || ''));
   const hasLoginData = title || url || username || password || notes;
 
@@ -4901,17 +4895,17 @@ const SettingsScreen = () => {
       });
 
       if (!previewRows.length) {
-        throw new Error('Não encontrei acessos do Bitwarden para importar.');
+        throw new Error('Não encontrei acessos para importar neste ficheiro.');
       }
 
       setBitwardenImportRows(previewRows);
       setBitwardenImportFileName(file.name || 'bitwarden.csv');
       setBitwardenImportError('');
-      showToast('Importação Bitwarden preparada.');
+      showToast('Ficheiro lido. Revê a lista antes de importar.');
     } catch (err) {
       setBitwardenImportRows([]);
       setBitwardenImportFileName('');
-      setBitwardenImportError(err.message || 'Não foi possível ler o CSV do Bitwarden.');
+      setBitwardenImportError(err.message || 'Não foi possível ler o ficheiro CSV.');
     } finally {
       setBitwardenImportBusy(false);
       if (bitwardenInputRef.current) {
@@ -4931,7 +4925,7 @@ const SettingsScreen = () => {
 
   const handleConfirmBitwardenImport = async () => {
     if (!bitwardenImportRows.length) {
-      setBitwardenImportError('Seleciona primeiro um CSV do Bitwarden.');
+      setBitwardenImportError('Seleciona primeiro um ficheiro CSV.');
       return;
     }
 
@@ -4943,6 +4937,7 @@ const SettingsScreen = () => {
       let created = 0;
       let replaced = 0;
       let ignored = 0;
+      const replacedIds = new Set();
 
       bitwardenImportRows.forEach((row) => {
         if (row.duplicateId) {
@@ -4952,7 +4947,8 @@ const SettingsScreen = () => {
           }
 
           const duplicateIndex = nextPasswords.findIndex((item) => item.id === row.duplicateId);
-          if (duplicateIndex === -1) {
+          // Two rows for the same saved entry: the second one is added instead of overwriting the first.
+          if (duplicateIndex === -1 || replacedIds.has(row.duplicateId)) {
             created += 1;
             nextPasswords.push({
               ...row,
@@ -4963,14 +4959,18 @@ const SettingsScreen = () => {
             return;
           }
 
+          // Chrome names entries after the site and has no favourites, so what is already saved is kept.
+          const current = nextPasswords[duplicateIndex];
+          const titleIsSite = getSiteKey(row.title) === getSiteKey(row.url);
+          replacedIds.add(row.duplicateId);
           nextPasswords[duplicateIndex] = {
-            ...nextPasswords[duplicateIndex],
-            title: row.title,
+            ...current,
+            title: titleIsSite && current.title ? current.title : row.title,
             url: row.url,
             username: row.username,
-            password: row.password,
-            notes: row.notes,
-            favorite: row.favorite,
+            password: row.password || current.password,
+            notes: row.notes || current.notes,
+            favorite: row.favorite || current.favorite,
             date: Date.now(),
           };
           replaced += 1;
@@ -4995,7 +4995,7 @@ const SettingsScreen = () => {
       showToast(`Importados ${created} registos${replaced ? `, ${replaced} substituídos` : ''}${ignored ? `, ${ignored} ignorados` : ''}.`);
       resetBitwardenImport();
     } catch (err) {
-      setBitwardenImportError(err.message || 'Não foi possível importar o CSV do Bitwarden.');
+      setBitwardenImportError(err.message || 'Não foi possível importar o ficheiro CSV.');
     } finally {
       setBitwardenImportBusy(false);
     }
