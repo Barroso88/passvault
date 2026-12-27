@@ -54,7 +54,8 @@ test('an old address gets the icon of the service that replaced it', async () =>
 test('Apple addresses show the apple, not the Apple Store bag', async () => {
     const saved = new Map([['apple.com', { domain: 'apple.com', kind: 'app', type: 'image/png', image: png(300), expiresAt: 2e12 }]]);
     const { icons, asked } = setup({ 'google.com/s2': () => reply(png(256)) }, saved);
-    assert.deepEqual((await icons.get('www.apple.com')).image, png(256));
+    assert.deepEqual((await icons.get('idmsa.apple.com')).image, png(256));
+    assert.ok(!asked.some((url) => url.includes('idmsa')));
     assert.ok(!asked.some((url) => url.includes('itunes')));
 });
 

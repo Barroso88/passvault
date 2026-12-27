@@ -251,6 +251,7 @@ function createSiteIcons({ store, fetch = globalThis.fetch, now = Date.now, spac
     const get = async (address, beforeLookup = () => {}) => {
         let domain = normalizeDomain(address);
         domain = MOVED_SITES[getSiteDomain(domain)] || domain;
+        if (wantsSiteIcon(domain)) domain = 'apple.com'; // Login addresses have variants of the logo.
         // Addresses on the home network have no public icon and are never sent to outside services.
         if (!domain || domain.length > 253 || !isPublicDomain(domain)) return null;
         let row = memory.get(domain);
