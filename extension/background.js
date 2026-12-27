@@ -186,7 +186,7 @@ const forPage = (entries, pageUrl) => {
   const exact = (item) => (parseUrl(item.url)?.host === host ? 1 : 0);
   return entries.filter((item) => belongsTo(item.url, pageUrl)).sort((a, b) => exact(b) - exact(a) || Number(!!b.favorite) - Number(!!a.favorite));
 };
-const publicEntry = ({ id, title, url, username, category, favorite }) => ({ id, title, url, username, category, favorite: !!favorite, host: parseUrl(url)?.url.hostname || '' });
+const publicEntry = ({ id, title, url, username, category, favorite, icon }) => ({ id, title, url, username, category, favorite: !!favorite, icon: /^data:image\/(png|webp|jpeg);base64,/.test(icon || '') ? icon : '', host: parseUrl(url)?.url.hostname || '' });
 
 // The address comes from Chrome, not from the page. Frames from another site get nothing.
 const senderUrl = (sender) => {

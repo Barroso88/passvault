@@ -9,8 +9,9 @@ import {
   Search, Eye, EyeOff, Copy, Trash, Edit, Check, Star, AlertTriangle,
   Clock, Globe, Menu, X, ChevronRight, ChevronDown, RefreshCw, Palette, Sparkles, Loader2,
   Fingerprint, Folder, FolderPlus, ArrowLeft, Upload, FileText, ArrowLeftRight, Ellipsis, ExternalLink,
-  ShieldCheck, LayoutGrid, List } from 'lucide-react';
+  ShieldCheck, LayoutGrid, List, Image as ImageIcon } from 'lucide-react';
 import { CATEGORY_BRANDS, CATEGORY_OBJECTS, cleanCategoryIcon, getCategoryIconKey, isBrandIcon, suggestCategoryIcon } from './categoryIcons';
+import { getBrandKey, getIconHost, isChosenIcon, readIconFile } from './entryIcon';
 import { mergeRecords, mergeVault, sameData } from './vaultMerge';
 import vaultLock from './assets/vault-lock.webp';
 import iconHome from './assets/categories/house.webp';
@@ -238,6 +239,11 @@ const TRANSLATIONS = {
     categoryName: 'Nome da Categoria',
     categoryIcon: 'Ícone',
     categoryIconAuto: 'Segue o nome da categoria',
+    entryIconAuto: 'Segue o site',
+    entryIconChoose: 'Escolher imagem',
+    entryIconChange: 'Trocar',
+    entryIconReset: 'Voltar ao ícone automático',
+    entryIconError: 'Não foi possível ler essa imagem.',
     categoryIconChosen: 'Escolhido por ti',
     categoryIconReset: 'Automático',
     categoryIconObjects: 'Objetos',
@@ -464,6 +470,11 @@ const TRANSLATIONS = {
     categoryName: 'Category Name',
     categoryIcon: 'Icon',
     categoryIconAuto: 'Follows the category name',
+    entryIconAuto: 'Follows the site',
+    entryIconChoose: 'Choose image',
+    entryIconChange: 'Change',
+    entryIconReset: 'Back to the automatic icon',
+    entryIconError: 'That image could not be read.',
     categoryIconChosen: 'Chosen by you',
     categoryIconReset: 'Automatic',
     categoryIconObjects: 'Objects',
@@ -690,6 +701,11 @@ const TRANSLATIONS = {
     categoryName: 'Nombre de la Categoría',
     categoryIcon: 'Icono',
     categoryIconAuto: 'Sigue el nombre de la categoría',
+    entryIconAuto: 'Sigue el sitio',
+    entryIconChoose: 'Elegir imagen',
+    entryIconChange: 'Cambiar',
+    entryIconReset: 'Volver al icono automático',
+    entryIconError: 'No se pudo leer esa imagen.',
     categoryIconChosen: 'Elegido por ti',
     categoryIconReset: 'Automático',
     categoryIconObjects: 'Objetos',
@@ -2083,14 +2099,6 @@ const inferUrlFallback = (title = '', url = '') => {
   return '';
 };
 
-const getFavicon = (url) => {
-  if (!url) return null;
-  try {
-    const domain = new URL(url.startsWith('http') ? url : `https://${url}`).hostname;
-    return `${API_URL}/favicon?domain=${encodeURIComponent(domain)}`;
-  } catch { return null; }
-};
-
 const generateRandomPassword = (length = 18) => {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*?-_';
   const values = new Uint32Array(length);
@@ -2371,6 +2379,7 @@ const PasswordForm = ({ form, setForm, onSubmit, onCancel, onDelete }) => {
         title={form.title || t('addPassword')}
         iconTitle={form.title}
         url={iconUrl}
+        icon={form.icon}
         category={form.category}
         closeSpace
         action={(
@@ -2394,6 +2403,10 @@ const PasswordForm = ({ form, setForm, onSubmit, onCancel, onDelete }) => {
         >
           <input className={FORM_INPUT} value={form.url || ''} onChange={(e) => set({ url: e.target.value })} placeholder="https://" inputMode="url" autoCapitalize="none" autoComplete="off" />
         </FormField>
+      </div>
+
+      <div className={FORM_GROUP}>
+        <EntryIconPicker icon={form.icon} url={iconUrl} title={form.title} tone={getCategoryTone(categories, form.category)} onChange={(icon) => set({ icon })} />
       </div>
 
       {notice && (
@@ -2548,28 +2561,90 @@ const AppLogo = ({ className = 'h-9 w-9' }) => (
 // App Store artwork arrives at this width (see APP_ICON_SIZE in the backend) with a light rim drawn into it.
 const APP_ICON_WIDTH = 300;
 
-// Site icon at full size with no frame; the coloured initial only shows when there is no icon.
-const EntryIcon = ({ url, title, tone, className = 'h-11 w-11 rounded-[12px]', emptyClassName = 'text-lg' }) => {
-  const src = getFavicon(url);
+const ICON_RETRY_MS = [4000, 20000, 90000];
+
+// Tries each address in turn, then the first ones again later in case the network was down.
+const IconImage = ({ sources, title, tone, className, emptyClassName }) => {
+  const [index, setIndex] = useState(0);
+  const [round, setRound] = useState(0);
   const [status, setStatus] = useState('loading');
   const initial = (title || '').trim().charAt(0).toUpperCase();
   const loaded = status === 'ok' || status === 'app';
+  const exhausted = index >= sources.length;
+
+  useEffect(() => {
+    if (!exhausted || !sources.length) return undefined;
+    const again = () => { setIndex(0); setRound((value) => value + 1); };
+    const timer = round < ICON_RETRY_MS.length ? setTimeout(again, ICON_RETRY_MS[round]) : null;
+    window.addEventListener('online', again);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('online', again);
+    };
+  }, [exhausted, round, sources.length]);
+
   return (
     <div
       className={`relative flex shrink-0 items-center justify-center overflow-hidden font-display font-extrabold text-white ${className} ${loaded ? '' : `${emptyClassName} ${tone ? '' : 'bg-white/20'}`}`}
       style={!loaded && tone ? { background: tileStyle(tone).background } : undefined}
     >
       {!loaded && (initial || <Lock size={16} />)}
-      {src && status !== 'failed' && (
+      {!exhausted && (
         <img
-          src={src}
+          key={`${index}-${round}`}
+          src={sources[index]}
           alt=""
           loading="lazy"
           className={`h-full w-full object-contain ${status === 'app' ? 'scale-[1.09]' : ''} ${loaded ? '' : 'absolute inset-0 opacity-0'}`}
           onLoad={(event) => setStatus(event.currentTarget.naturalWidth === APP_ICON_WIDTH ? 'app' : 'ok')}
-          onError={() => setStatus('failed')}
+          onError={() => { setStatus('loading'); setIndex((value) => value + 1); }}
         />
       )}
+    </div>
+  );
+};
+
+// Icon at full size with no frame: the one chosen by hand, the site's, or the brand's own logo.
+// The coloured initial only shows when there is none.
+const EntryIcon = ({ url, title, icon, tone, className = 'h-11 w-11 rounded-[12px]', emptyClassName = 'text-lg' }) => {
+  const host = getIconHost(url, title);
+  const brand = getBrandKey(title);
+  const sources = [
+    isChosenIcon(icon) && icon,
+    host && `${API_URL}/favicon?domain=${encodeURIComponent(host)}`,
+    brand && CATEGORY_PICTURES[`./assets/brands/${brand}.webp`],
+  ].filter(Boolean);
+  return <IconImage key={sources.join(' ') || 'none'} sources={sources} title={title} tone={tone} className={className} emptyClassName={emptyClassName} />;
+};
+
+const EntryIconPicker = ({ icon, url, title, tone, onChange }) => {
+  const { t, showToast } = useContext(AppContext);
+  const input = useRef(null);
+  const chosen = isChosenIcon(icon);
+  const choose = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      onChange(await readIconFile(file));
+    } catch {
+      showToast(t('entryIconError'));
+    }
+  };
+  return (
+    <div className="flex min-h-[64px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
+      <EntryIcon url={url} title={title} icon={icon} tone={tone} />
+      <div className="min-w-[88px] flex-1">
+        <p className="text-sm font-semibold text-[var(--text)]">{t('categoryIcon')}</p>
+        <p className="text-sm text-[var(--text-muted)]">{t(chosen ? 'categoryIconChosen' : 'entryIconAuto')}</p>
+      </div>
+      {chosen && (
+        <button type="button" onClick={() => onChange('')} aria-label={t('entryIconReset')} title={t('entryIconReset')} className={ICON_BUTTON}><X size={19} /></button>
+      )}
+      <button type="button" onClick={() => input.current?.click()} className="pv-key flex h-11 shrink-0 items-center gap-1.5 rounded-[14px] px-3 text-sm font-semibold text-[var(--text)]">
+        <ImageIcon size={17} className="text-[var(--primary)]" /> {t(chosen ? 'entryIconChange' : 'entryIconChoose')}
+      </button>
+      <input ref={input} type="file" accept="image/*" onChange={choose} className="hidden" aria-label={t('entryIconChoose')} />
     </div>
   );
 };
@@ -2593,7 +2668,7 @@ const EntryRow = ({ item, onOpen, onDelete, active = false, list = false }) => {
   return (
     <div className={`flex items-center transition-colors ${list ? 'rounded-[18px] px-2 sm:px-3' : ''} ${active ? 'bg-[color-mix(in_srgb,var(--primary)_14%,transparent)]' : list ? 'hover:bg-[color-mix(in_srgb,var(--text)_5%,transparent)]' : ''}`} aria-current={active ? 'true' : undefined}>
       <button type="button" onClick={onOpen} className={`flex min-w-0 flex-1 items-center gap-3.5 rounded-[16px] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)] ${list ? 'py-3' : 'py-2.5'}`}>
-        <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} tone={getCategoryTone(categories, item.category)} className={list ? 'h-12 w-12 rounded-[13px]' : undefined} />
+        <EntryIcon url={item.url} icon={item.icon} title={item.title} tone={getCategoryTone(categories, item.category)} className={list ? 'h-12 w-12 rounded-[13px]' : undefined} />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
             <span className={`truncate font-semibold text-[var(--text)] ${list ? 'text-[17px] leading-snug' : 'text-base'}`}>{item.title}</span>
@@ -2636,14 +2711,14 @@ const CopyFieldButton = ({ label, onClick }) => (
 );
 
 // Coloured header shared by the password detail and the password form.
-const EntryHero = ({ title, iconTitle = title, url, category, action, closeSpace = false }) => {
+const EntryHero = ({ title, iconTitle = title, url, icon, category, action, closeSpace = false }) => {
   const { categories } = useContext(AppContext);
   const tone = getCategoryTone(categories, category);
   return (
     <div className="relative rounded-[22px] p-4 text-white transition-[background] duration-300" style={tileStyle(tone)}>
       <TileOrb tone={tone} large />
       <div className={`relative ${closeSpace ? 'pr-14' : ''}`}>
-        <EntryIcon key={getFavicon(url) || 'none'} url={url} title={iconTitle} className="h-16 w-16 rounded-[17px]" emptyClassName="text-[28px] [&>svg]:h-7 [&>svg]:w-7" />
+        <EntryIcon url={url} icon={icon} title={iconTitle} className="h-16 w-16 rounded-[17px]" emptyClassName="text-[28px] [&>svg]:h-7 [&>svg]:w-7" />
       </div>
       <div className="relative mt-4 flex items-end justify-between gap-3">
         <div className="min-w-0">
@@ -2691,6 +2766,7 @@ const PasswordDetail = ({ item, onEdit, onDelete, closeSpace = false }) => {
       <EntryHero
         title={item.title}
         url={item.url}
+        icon={item.icon}
         category={item.category}
         closeSpace={closeSpace}
         action={item.favorite && <Star size={22} aria-label={t('favorites')} className="mb-1 shrink-0 fill-current text-yellow-300" />}
@@ -3608,7 +3684,7 @@ const FavoriteTile = ({ item, onOpen }) => {
     <div className="relative h-[124px] min-w-0 rounded-[22px] text-white md:h-[148px]" style={tileStyle(tone)}>
       <TileOrb tone={tone} />
       <button type="button" onClick={onOpen} className="absolute inset-0 flex flex-col justify-between rounded-[22px] p-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] md:p-4">
-        <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} />
+        <EntryIcon url={item.url} icon={item.icon} title={item.title} />
         <span className="block w-full min-w-0">
           <span className="block truncate font-display text-base font-bold leading-tight md:text-lg">{item.title}</span>
           <span className="block truncate text-xs text-white/90 md:text-sm">{item.username || '—'}</span>
@@ -3643,7 +3719,7 @@ const RecentRow = ({ item, at, onOpen }) => {
   return (
     <div className="flex items-center gap-2 py-1 pl-3.5 pr-2.5 transition-colors hover:bg-[color-mix(in_srgb,var(--text)_4%,transparent)]">
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3.5 py-2 text-left">
-        <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} tone={getCategoryTone(categories, item.category)} className="h-12 w-12 rounded-[13px]" />
+        <EntryIcon url={item.url} icon={item.icon} title={item.title} tone={getCategoryTone(categories, item.category)} className="h-12 w-12 rounded-[13px]" />
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
             <span className="truncate text-base font-bold text-[var(--text)]">{item.title}</span>
@@ -4154,7 +4230,7 @@ const PasswordManager = () => {
         return (
           <div key={item.id} className="py-0.5">
             <button type="button" role="checkbox" aria-checked={checked} aria-label={[item.title, item.username].filter(Boolean).join(', ')} onClick={() => toggleSelected(item.id)} className={`flex w-full items-center gap-3.5 rounded-[18px] px-2 py-3 text-left transition-colors sm:px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)] ${checked ? 'bg-[color-mix(in_srgb,var(--primary)_14%,transparent)]' : ''}`}>
-              <EntryIcon key={getFavicon(item.url) || item.id} url={item.url} title={item.title} tone={getCategoryTone(categories, item.category)} className="h-12 w-12 rounded-[13px]" />
+              <EntryIcon url={item.url} icon={item.icon} title={item.title} tone={getCategoryTone(categories, item.category)} className="h-12 w-12 rounded-[13px]" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[17px] font-semibold leading-snug text-[var(--text)]">{item.title}</span>
                 <span className="block truncate text-sm text-[var(--text-muted)]">{item.username || '—'}</span>
@@ -4300,7 +4376,7 @@ const PasswordManager = () => {
               <div className="space-y-3">
                 {pendingDelete.slice(0, 4).map((item) => (
                   <div key={item.id} className="flex items-center gap-3.5">
-                    <EntryIcon url={item.url} title={item.title} tone={getCategoryTone(categories, item.category)} className="h-12 w-12 rounded-[13px]" />
+                    <EntryIcon url={item.url} icon={item.icon} title={item.title} tone={getCategoryTone(categories, item.category)} className="h-12 w-12 rounded-[13px]" />
                     <div className="min-w-0">
                       <p className="truncate text-[17px] font-semibold text-[var(--text)]">{item.title}</p>
                       <p className="truncate text-sm text-[var(--text-muted)]">{item.username || '—'}</p>
@@ -5656,7 +5732,7 @@ const SettingsScreen = () => {
                     <div key={`${kind}-${item.id}`} className="py-3 pl-3.5 pr-2.5">
                       <div className="flex items-center gap-3">
                         {kind === 'password'
-                          ? <EntryIcon url={item.url} title={title} tone={getCategoryTone(categories, item.category)} />
+                          ? <EntryIcon url={item.url} icon={item.icon} title={title} tone={getCategoryTone(categories, item.category)} />
                           : <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] text-white" style={cardFinishStyle(getCardFinish(item.color))}><CreditCard size={20} /></span>}
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-semibold text-[var(--text)]">{title}</p>

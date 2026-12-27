@@ -11,6 +11,7 @@ const {
     generateAuthenticationOptions,
     verifyAuthenticationResponse,
 } = require('@simplewebauthn/server');
+const { createSiteIcons, createIconStore } = require('./siteIcons');
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
 
 const app = express();
@@ -118,33 +119,23 @@ app.use(express.static(DIST_DIR));
 
 app.get('/api/favicon', async (req, res) => {
     try {
-        const domain = normalizeFaviconDomain(req.query.domain || req.query.url || '');
-        // Addresses on the home network have no public icon and are never sent to outside services.
-        if (!domain || !isPublicDomain(domain)) {
-            return res.sendStatus(204);
-        }
-
-        // The official app icon is a full, borderless square; use it whenever the site has an app.
-        const appIcon = await findAppIcon(domain);
-        if (appIcon) {
-            res.set('Cache-Control', 'private, max-age=2592000');
-            return res.redirect(302, appIcon);
-        }
-
-        const siteIcon = await findSiteIcon(domain);
-        if (!siteIcon) return res.sendStatus(204);
-        // Checked again soon while the app icon is still being looked up.
-        res.set('Cache-Control', appIcon === null ? 'private, max-age=86400' : 'no-store');
-        return res.redirect(302, siteIcon);
+        const icon = await siteIcons.get(req.query.domain || req.query.url, () => limitRate(`icons:${clientIp(req)}`, 1000, 60 * 60 * 1000));
+        if (!icon) return res.set('Cache-Control', 'no-store').sendStatus(204);
+        // Asked again soon while a better icon may still turn up.
+        res.set('Cache-Control', icon.final ? `private, max-age=${icon.kind === 'app' ? 2592000 : 86400}` : 'no-store');
+        return res.type(icon.type).send(icon.image);
     } catch (error) {
-        console.error('Favicon probe failed:', error);
-        return res.sendStatus(204);
+        if (error.status === 429) return res.status(429).json({ error: error.message });
+        console.error('Icon lookup failed:', error);
+        return res.set('Cache-Control', 'no-store').sendStatus(204);
     }
 });
 
 const pool = new Pool({
     connectionString: process.env.DATABASE_URL
 });
+const iconStore = createIconStore(pool);
+const siteIcons = createSiteIcons({ store: iconStore });
 
 const USER_ID = 'admin_vault';
 const USER_ID_BYTES = Buffer.from(USER_ID, 'utf8');
@@ -170,8 +161,6 @@ const ALLOWED_EMAILS = new Set(
 );
 const AUTH_MAX_FAILED_ATTEMPTS = Number(process.env.AUTH_MAX_FAILED_ATTEMPTS || 5);
 const AUTH_LOCKOUT_MINUTES = Number(process.env.AUTH_LOCKOUT_MINUTES || 15);
-const FAVICON_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
-const faviconCache = new Map();
 
 const CHALLENGE_TTL = 5 * 60000;
 const pendingWebAuthn = new Map(); // challenge -> { kind, userId, expiresAt, ... }
@@ -228,164 +217,6 @@ const normalizeJson = (value, fallback) => {
 };
 
 const normalizeEmail = (value = '') => String(value || '').trim().toLowerCase();
-const normalizeFaviconDomain = (value = '') => {
-    try {
-        const raw = String(value || '').trim();
-        if (!raw) return '';
-        const parsed = new URL(raw.startsWith('http') ? raw : `https://${raw}`);
-        return parsed.hostname.toLowerCase();
-    } catch {
-        return '';
-    }
-};
-
-const getCachedFaviconUrl = (domain) => {
-    const cached = faviconCache.get(domain);
-    if (!cached) return null;
-    if (cached.expiresAt <= Date.now()) {
-        faviconCache.delete(domain);
-        return null;
-    }
-    return cached.url;
-};
-
-const setCachedFaviconUrl = (domain, url) => {
-    faviconCache.set(domain, {
-        url,
-        expiresAt: Date.now() + FAVICON_CACHE_TTL_MS,
-    });
-};
-
-// Domain without subdomains: "www.portaldasfinancas.gov.pt" -> "portaldasfinancas.gov.pt".
-const getSiteDomain = (host = '') => {
-    const parts = host.replace(/^www\./, '').split('.');
-    const hasSecondLevel = parts.length > 2 && parts.at(-1).length === 2 && parts.at(-2).length <= 3;
-    return parts.slice(hasSecondLevel ? -3 : -2).join('.');
-};
-
-const isPublicDomain = (host) => host.includes('.') && !/^[\d.]+$/.test(host) && !host.startsWith('[')
-    && !/\.(local|localdomain|localhost|lan|home|internal|arpa|test)$/.test(host);
-
-const hostOf = (url = '') => {
-    try { return new URL(url).hostname.toLowerCase(); } catch { return ''; }
-};
-
-const APP_ICON_STORES = ['pt', 'us'];
-const APP_ICON_SIZE = 300; // The frontend recognises app icons by this width and crops their built-in rim.
-const APP_ICON_SPACING_MS = 3200; // The App Store search allows about 20 requests a minute.
-const APP_ICON_QUEUE_LIMIT = 500;
-const GENERIC_SUBDOMAINS = new Set(['www', 'm', 'app', 'web', 'my', 'id', 'login', 'signin', 'auth', 'sso', 'account', 'accounts', 'secure', 'portal']);
-const appIconCache = new Map(); // domain -> { url: string | null, expiresAt }
-const appIconJobs = new Map(); // domain -> Promise
-let appIconQueue = Promise.resolve();
-let nextAppIconRequestAt = 0;
-
-const searchAppStore = async (term, country) => {
-    const wait = nextAppIconRequestAt - Date.now();
-    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-    nextAppIconRequestAt = Date.now() + APP_ICON_SPACING_MS;
-    const response = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=software&limit=10&country=${country}`, { signal: AbortSignal.timeout(8000) });
-    if (!response.ok) {
-        nextAppIconRequestAt = Date.now() + 60 * 1000;
-        throw new Error(`App Store search returned ${response.status}`);
-    }
-    return (await response.json()).results || [];
-};
-
-// Accepts an app that its maker links to the same site or names after its reversed domain
-// ("seg-social.pt" -> "pt.segsocial..."), or the top result when its id carries the site's name.
-const lookUpAppIcon = async (domain) => {
-    const site = getSiteDomain(domain);
-    const label = site.split('.')[0];
-    const reversedSite = `${site.replace(/-/g, '').split('.').reverse().join('.')}.`;
-    const subdomain = domain.slice(0, -site.length - 1).split('.').at(-1) || '';
-    const terms = subdomain && !GENERIC_SUBDOMAINS.has(subdomain) ? [`${label} ${subdomain}`, label] : [label];
-    for (const term of terms) {
-        let best = null;
-        for (const country of APP_ICON_STORES) {
-            const apps = await searchAppStore(term, country);
-            const rank = apps.findIndex((app, index) => (
-                getSiteDomain(hostOf(app.sellerUrl)) === site
-                || String(app.bundleId || '').toLowerCase().startsWith(reversedSite)
-                || (index === 0 && String(app.bundleId || '').toLowerCase().split('.').includes(label))
-            ));
-            if (rank >= 0 && apps[rank].artworkUrl512 && (!best || rank < best.rank)) {
-                best = { rank, url: apps[rank].artworkUrl512.replace(/\/[^/]+$/, `/${APP_ICON_SIZE}x${APP_ICON_SIZE}bb.png`) };
-            }
-            if (best?.rank === 0) break;
-        }
-        if (best) return best.url;
-    }
-    return null;
-};
-
-// Resolves to the icon, to null when the site has no app, or to undefined while that is not known yet.
-const findAppIcon = async (domain) => {
-    const cached = appIconCache.get(domain);
-    if (cached && cached.expiresAt > Date.now()) return cached.url;
-    if (!appIconJobs.has(domain)) {
-        if (appIconJobs.size >= APP_ICON_QUEUE_LIMIT) return undefined;
-        const job = appIconQueue.then(() => lookUpAppIcon(domain)).then((url) => {
-            appIconCache.set(domain, { url, expiresAt: Date.now() + (url ? 30 : 7) * FAVICON_CACHE_TTL_MS });
-            return url;
-        }).catch((error) => {
-            console.warn('App icon lookup failed:', error.message);
-            return undefined;
-        }).finally(() => appIconJobs.delete(domain));
-        appIconJobs.set(domain, job);
-        appIconQueue = job;
-    }
-    // Wait briefly for a single new site; a whole vault shows site icons first and catches up on later visits.
-    if (appIconJobs.size > 2) return undefined;
-    return Promise.race([appIconJobs.get(domain), new Promise((resolve) => setTimeout(resolve, 2500))]);
-};
-
-const findSiteIcon = async (domain) => {
-    const cached = getCachedFaviconUrl(domain);
-    if (cached) return cached;
-
-    // Some sites (e.g. www.portaldasfinancas.gov.pt) only have an icon under the exact
-    // host they serve, so try the host as typed, then the bare domain, then the www variant.
-    const bareHost = domain.replace(/^www\./, '');
-    const hosts = [...new Set([domain, bareHost, `www.${bareHost}`])];
-    const probeFirst = async (urls) => {
-        for (const url of urls) {
-            const probe = await probeImageUrl(url).catch(() => null);
-            if (probe && probe.size !== 726) return probe; // 726 bytes is Google's generic globe.
-        }
-        return null;
-    };
-    const google = await probeFirst(hosts.map((host) => `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=256`));
-    let best = google;
-    if (!google || google.width < 128) {
-        const horse = await probeFirst(hosts.map((host) => `https://icon.horse/icon/${encodeURIComponent(host)}`));
-        if (horse && (!google || horse.width > google.width)) best = horse;
-    }
-    if (!best) return null;
-    setCachedFaviconUrl(domain, best.url);
-    return best.url;
-};
-
-const probeImageUrl = async (url) => {
-    const response = await fetch(url, {
-        redirect: 'follow',
-        signal: AbortSignal.timeout(6000),
-        headers: {
-            'User-Agent': 'Mozilla/5.0 (PassVault favicon probe)',
-            'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
-        },
-    });
-
-    // icon.horse answers with a plain letter when it has no icon; that is not the site's icon.
-    if (!response.ok || response.headers.get('x-icon-fallback') === 'true') return null;
-    const contentType = response.headers.get('content-type') || '';
-    if (!contentType.toLowerCase().startsWith('image/')) return null;
-
-    const buffer = Buffer.from(await response.arrayBuffer());
-    const isPng = buffer.length > 24 && buffer.readUInt32BE(0) === 0x89504e47;
-    return buffer.length ? { url, size: buffer.length, width: isPng ? buffer.readUInt32BE(16) : 0 } : null;
-};
-
 const isValidEmail = (value = '') => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || '').trim());
 
 const generateVerificationCode = () => String(crypto.randomInt(0, 1000000)).padStart(6, '0');
@@ -484,6 +315,7 @@ async function removeStoredKeys() {
 }
 
 async function ensureSchema() {
+    await iconStore.ensure();
     await pool.query(`
         CREATE TABLE IF NOT EXISTS users (
             id VARCHAR(50) PRIMARY KEY,

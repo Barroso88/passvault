@@ -91,7 +91,7 @@ const renderUnlock = () => {
 // ---------- Passwords ----------
 const logo = (entry) => {
   const box = h('span', { className: 'logo' }, (entry.title || '?').charAt(0).toUpperCase());
-  if (entry.host.includes('.')) {
+  if (entry.icon || entry.host.includes('.')) {
     const img = h('img', { alt: '' });
     img.addEventListener('load', () => {
       if (img.naturalWidth < 2) return;
@@ -99,13 +99,13 @@ const logo = (entry) => {
       box.classList.toggle('app', img.naturalWidth === 300); // official app icon, rim cropped as in the app
       box.replaceChildren(img);
     });
-    img.src = `${state.server}/api/favicon?domain=${encodeURIComponent(entry.host)}`;
+    img.src = entry.icon || `${state.server}/api/favicon?domain=${encodeURIComponent(entry.host)}`;
   }
   return box;
 };
 const logos = new Map();
 const logoFor = (entry) => {
-  const key = `${entry.id}|${entry.host}|${entry.title}`;
+  const key = `${entry.id}|${entry.host}|${entry.title}|${entry.icon}`;
   if (!logos.has(key)) logos.set(key, logo(entry));
   return logos.get(key);
 };
